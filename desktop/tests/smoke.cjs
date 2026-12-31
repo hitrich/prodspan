@@ -4,7 +4,7 @@ const { createServer } = require("node:http");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { _electron } = require("playwright-core");
-const { START } = require("../src/policy.cjs");
+const { START, LOCAL } = require("../src/policy.cjs");
 
 // Electron canonicalizes the profile path, including /var → /private/var on macOS.
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "prodspan-desktop-")));
@@ -99,16 +99,22 @@ async function capture(page, name) {
 async function run(first, second) {
   const url = first + "/overview";
   await start();
+  const fresh = await findPage(LOCAL);
+  await fresh.getByTestId("local-ready").waitFor();
+  await fresh.locator('[data-action="connect"]').click();
   const setup = await findPage(START);
-  await setup.locator("#get-started").waitFor();
+  await setup.locator("#server").waitFor();
   assert.deepEqual(await setup.evaluate(() => Object.keys(window.prodspanDesktop).sort()), [
     "cancel",
     "connect",
-    "copyLocalCommand",
     "forget",
+    "openLocal",
     "state",
   ]);
-  assert.equal(await setup.evaluate(() => typeof require), "undefined");
+  assert.deepEqual(await setup.evaluate(() => [typeof require, typeof window.prodspanLocal]), [
+    "undefined",
+    "undefined",
+  ]);
   const mascot = setup.locator(".span-turn");
   await mascot.waitFor();
   const views = await mascot.evaluate(async (el) => {
@@ -118,37 +124,13 @@ async function run(first, second) {
     return image.naturalWidth / image.naturalHeight;
   });
   assert.equal(views, 13);
-  await capture(setup, "welcome");
-  const helpers = setup.locator(".ensemble .helper-body");
-  assert.equal(await helpers.count(), 5);
-  const strips = await helpers.evaluateAll((items) =>
-    Promise.all(
-      items.map(async (item) => {
-        const image = new Image();
-        image.src = getComputedStyle(item).backgroundImage.slice(5, -2);
-        await image.decode();
-        return image.naturalWidth / image.naturalHeight;
-      }),
-    ),
-  );
-  assert.deepEqual(strips, [13, 13, 13, 13, 13]);
   await setup.emulateMedia({ reducedMotion: "no-preference" });
-  const scout = setup.locator(".ensemble .scout");
+  const scout = setup.locator(".relay .scout");
   await scout.click();
-  await setup.locator('.ensemble .scout[data-reaction="play"]').waitFor();
+  await setup.locator('.relay .scout[data-reaction="play"]').waitFor();
   await setup.emulateMedia({ reducedMotion: "reduce" });
-  // Several helpers can be reacting at once. Reduced motion must stop all of them.
-  await setup.waitForFunction(() => !document.querySelector(".ensemble [data-reaction]"));
-  await setup.click("#need-link");
-  await setup.waitForSelector("#local-help[open] summary:focus");
-  assert.equal(await setup.textContent("#terminal"), process.platform === "win32" ? "PowerShell" : "Terminal");
-  await capture(setup, "local-setup");
-  await setup.keyboard.press("Escape");
-  assert.equal(await setup.isVisible("#copy-command"), false);
-  await setup.keyboard.press("Escape");
-  await setup.waitForSelector("#welcome h1:focus");
+  await setup.waitForFunction(() => !document.querySelector(".relay [data-reaction]"));
   await setup.emulateMedia({ reducedMotion: null });
-  await setup.click("#get-started");
   await setup.fill("#server", first + "/signals?q=onboarding");
   assert.equal(await setup.textContent("#use-origin"), "Use " + first);
   await setup.press("#server", "Enter");
@@ -160,17 +142,6 @@ async function run(first, second) {
   assert.equal(await setup.locator("#use-origin").isVisible(), false);
   await setup.fill("#server", "https://user:pass@demo.invalid/signals");
   assert.equal(await setup.locator("#use-origin").isVisible(), false);
-  await setup.click("details summary");
-  if (process.platform === "linux" && process.env.PRODSPAN_TEST_CLIPBOARD === "1") {
-    await setup.click("#copy-command");
-    await setup.locator("#copy-command[data-copied]").waitFor();
-    assert.equal(
-      await application.evaluate(({ clipboard }) => clipboard.readText()),
-      await setup.textContent(".command code"),
-    );
-  }
-  await setup.click("#local");
-  assert.equal(await setup.inputValue("#server"), "http://localhost:3000");
   await setup.fill("#server", "http://bad.example.com/");
   await setup.click("#connect");
   await setup.locator('#server[aria-invalid="true"]').waitFor();
@@ -179,8 +150,13 @@ async function run(first, second) {
   await setup.click("#connect");
   const page = await findPage(url + "?welcome=1");
   assert.deepEqual(
-    await page.evaluate(() => [typeof window.prodspanDesktop, typeof require, typeof process]),
-    ["undefined", "undefined", "undefined"],
+    await page.evaluate(() => [
+      typeof window.prodspanDesktop,
+      typeof window.prodspanLocal,
+      typeof require,
+      typeof process,
+    ]),
+    ["undefined", "undefined", "undefined", "undefined"],
   );
   assert.deepEqual(JSON.parse(readFileSync(path.join(profile, "connection.json"))), { server: first });
   await page.evaluate(() => localStorage.setItem("marker", "first"));
@@ -267,6 +243,26 @@ async function run(first, second) {
   await offline.click("#retry");
   await retried;
   await findPage(url);
+  await command("Open Local Workspace");
+  const personal = await findPage(LOCAL);
+  await personal.getByTestId("local-ready").waitFor();
+  assert.deepEqual(JSON.parse(readFileSync(path.join(profile, "connection.json"))), {
+    server: first,
+    local: true,
+  });
+  await application.close();
+  await start();
+  const personalAgain = await findPage(LOCAL);
+  await personalAgain.getByTestId("local-ready").waitFor();
+  await command("Connect to a Team…");
+  const resume = await findPage(START);
+  assert.equal(await resume.inputValue("#server"), first);
+  const resumed = resume.waitForEvent("close");
+  await resume.click("#connect");
+  await resumed;
+  const restored = await findPage(url);
+  assert.equal(await restored.evaluate(() => localStorage.getItem("marker")), "first");
+  assert.deepEqual(JSON.parse(readFileSync(path.join(profile, "connection.json"))), { server: first });
   await command("Change Server…");
   const edit = await findPage(START);
   await edit.fill("#server", second);
@@ -284,13 +280,21 @@ async function run(first, second) {
   await application.evaluate(({ dialog }) => {
     dialog.showMessageBox = async () => ({ response: 0 });
   });
-  await retry.click("#forget");
-  await retry.locator("#get-started").waitFor();
-  assert.equal((await retry.evaluate(() => window.prodspanDesktop.state())).server, "");
+  await retry.click("#local");
+  const local = await findPage(LOCAL);
+  await local.getByTestId("local-ready").waitFor();
+  await local.locator('[data-action="connect"]').click();
+  const forgetting = await findPage(START);
+  const forgot = forgetting.waitForEvent("close");
+  await forgetting.click("#forget");
+  await forgot;
+  await local.locator('[data-action="connect"]').click();
+  const empty = await findPage(START);
+  await empty.locator("#server").waitFor();
+  assert.equal((await empty.evaluate(() => window.prodspanDesktop.state())).server, "");
   online = true;
-  await retry.click("#get-started");
-  await retry.fill("#server", second);
-  await retry.click("#connect");
+  await empty.fill("#server", second);
+  await empty.click("#connect");
   const cleared = await findPage(second + "/overview?welcome=1");
   assert.equal(await cleared.evaluate(() => localStorage.getItem("marker")), null);
   console.log("Offline startup, forgetting and clean reconnection passed");

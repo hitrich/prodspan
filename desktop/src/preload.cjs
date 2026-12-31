@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("prodspanDesktop", {
   state: () => ipcRenderer.invoke("desktop:state"),
   connect: (address) => ipcRenderer.invoke("desktop:connect", address),
-  copyLocalCommand: () => ipcRenderer.invoke("desktop:copyLocalCommand"),
+  openLocal: () => ipcRenderer.invoke("desktop:openLocal"),
   cancel: () => ipcRenderer.invoke("desktop:cancel"),
   forget: () => ipcRenderer.invoke("desktop:forget"),
 });

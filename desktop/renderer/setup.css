@@ -99,14 +99,12 @@ p {
   max-width: 440px;
 }
 button,
-input,
-summary {
+input {
   font: inherit;
   letter-spacing: inherit;
   color: inherit;
 }
-button,
-summary {
+button {
   cursor: pointer;
   user-select: none;
 }
@@ -141,7 +139,7 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-:is(button, input, summary, a):focus-visible {
+:is(button, input):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -156,43 +154,16 @@ svg {
 #forget {
   margin-right: -12px;
 }
-#welcome {
-  width: min(100%, 790px);
-}
-#welcome h1 {
-  font-size: clamp(40px, 4vw, 58px);
-  letter-spacing: -0.062em;
-}
-#welcome p {
-  font-size: clamp(16px, 1.5vw, 18px);
-  line-height: 1.45;
-  max-width: 29em;
-  text-wrap: balance;
-}
-#get-started,
 #reload {
   font-size: 15px;
   margin-top: 32px;
   min-height: 46px;
   padding-inline: 28px 26px;
 }
-#need-link {
-  display: flex;
-  margin: 10px auto 0;
-  padding-inline: 14px;
-  min-height: 36px;
-  background: transparent;
-  color: var(--sub);
-  font-weight: 500;
-}
-#need-link:is(:hover, :focus-visible) {
-  color: var(--text);
-}
 #address p {
   max-width: 410px;
 }
-form,
-details {
+form {
   text-align: left;
   width: min(414px, 100%);
   margin: 28px auto 0;
@@ -237,55 +208,6 @@ input[aria-invalid] {
 form .row {
   justify-content: space-between;
 }
-details {
-  margin-top: 20px;
-  font-size: 14px;
-  padding: 2px 0;
-}
-summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--sub);
-  width: fit-content;
-  margin: auto;
-  padding: 6px 0;
-  list-style: none;
-}
-summary::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 1.5px 1.5px 0 0;
-  transform: rotate(45deg);
-}
-details[open] summary::before {
-  transform: rotate(135deg);
-}
-details[open] {
-  padding-bottom: 12px;
-}
-code {
-  display: block;
-  font:
-    13px / 1.5 ui-monospace,
-    monospace;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  padding: 8px 4px 8px 9px;
-  user-select: all;
-}
-details a,
-#local {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-#local {
-  margin: 8px 0 0 -12px;
-}
 .host {
   font-size: 16px;
   overflow-wrap: anywhere;
@@ -317,67 +239,14 @@ section > .actor {
   width: 124px;
   margin: 0 auto 20px;
 }
-.ensemble {
-  margin: 0 auto clamp(24px, 4vh, 44px);
-  width: min(100%, 65vh, 620px);
-  min-width: min(420px, 100%);
-  aspect-ratio: 2.6;
-  position: relative;
-  isolation: isolate;
-}
-.ensemble .actor {
-  position: absolute;
-  rotate: var(--angle);
-}
 .forge {
   --strip: url("../assets/forge.webp");
-  --angle: -18deg;
-}
-.pico {
-  --strip: url("../assets/pico.webp");
-  --angle: 18deg;
 }
 .scout {
   --strip: url("../assets/scout.webp");
-  --angle: -12deg;
-}
-.bloom {
-  --strip: url("../assets/bloom.webp");
-  --angle: 12deg;
 }
 .orbit {
   --strip: url("../assets/orbit.webp");
-  --angle: -4deg;
-}
-.ensemble .forge {
-  width: 22%;
-  left: 0;
-  top: 12%;
-  --delay: 240ms;
-}
-.ensemble .pico {
-  width: 22%;
-  right: 0;
-  top: 15%;
-  --delay: 310ms;
-}
-.ensemble .scout {
-  width: 27%;
-  left: 14%;
-  top: 28%;
-  --delay: 130ms;
-}
-.ensemble .bloom {
-  width: 27%;
-  right: 14%;
-  top: 25%;
-  --delay: 180ms;
-}
-.ensemble .orbit {
-  width: 34%;
-  left: 33%;
-  top: 0%;
-  --delay: 50ms;
 }
 @media (hover: hover) {
   button:enabled:not(.primary):hover {
@@ -386,9 +255,6 @@ section > .actor {
   }
   .primary:enabled:hover {
     background: color-mix(in srgb, var(--text) 89%, var(--ground));
-  }
-  summary:hover {
-    color: var(--text);
   }
 }
 @media (max-height: 700px) {
@@ -404,23 +270,11 @@ section > .actor {
   #address h1 {
     font-size: 30px;
   }
-  #get-started,
   form {
     margin-top: 22px;
   }
-  details {
-    margin-top: 14px;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #get-started svg,
-  summary::before {
-    transition: transform 190ms var(--ease);
-  }
-  #get-started:is(:hover, :focus-visible) svg {
-    transform: translateX(4px);
-  }
-  details[open] > :not(summary),
   #use-origin:not([hidden]) {
     animation: disclose 175ms var(--ease) both;
   }
@@ -438,7 +292,7 @@ section > .actor {
   button:enabled:active {
     transform: scale(0.96);
   }
-  section:not([hidden]) > :not(.ensemble) {
+  section:not([hidden]) > * {
     animation: arrive 300ms ease-out var(--stagger, 0ms) both;
   }
   section > :nth-child(2) {
@@ -449,9 +303,6 @@ section > .actor {
   }
   section > :nth-child(n + 4) {
     --stagger: 300ms;
-  }
-  .ensemble .actor {
-    animation: assemble 540ms var(--ease) var(--delay) both;
   }
   .relay circle {
     opacity: 0;
@@ -467,16 +318,6 @@ section > .actor {
       opacity: 0;
       filter: blur(4px);
       transform: translateY(12px);
-    }
-  }
-  @keyframes assemble {
-    from {
-      opacity: 0;
-      filter: blur(4px);
-      transform: translateY(25%) scale(0.73) rotate(-9deg);
-    }
-    64% {
-      transform: translateY(-3%) scale(1.02);
     }
   }
   @keyframes packet {
@@ -499,40 +340,6 @@ section > .actor {
   }
 }
 
-.command {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 12px;
-  gap: 8px;
-  background: var(--panel);
-  padding: 4px;
-  border-radius: 12px;
-}
-.command button {
-  border-radius: 8px;
-  min-width: 90px;
-  padding: 0 8px;
-  min-height: 36px;
-  font-size: 13px;
-  background: var(--ground);
-  gap: 6px;
-}
-.command svg > path,
-.command [data-copied] svg > g {
-  opacity: 0;
-}
-.command [data-copied] svg > path {
-  opacity: 1;
-}
-#copy-status {
-  color: var(--sub);
-  font-size: 13px;
-}
-#copy-status:not(:empty) {
-  display: block;
-  margin-top: 6px;
-}
 #use-origin {
   max-width: 100%;
   min-height: 36px;
@@ -553,84 +360,19 @@ section > .actor {
   border-width: 1.5px 1.5px 0 0;
   transform: rotate(45deg);
 }
-details summary {
-  min-height: 36px;
+#local {
+  margin-top: 22px;
+  color: var(--text);
+  font-size: 15px;
 }
-@media (max-width: 365px) {
-  .command {
-    align-items: stretch;
-    flex-direction: column;
-  }
+.hint {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+@media (max-width: 460px) {
   .row {
     flex-wrap: wrap;
-  }
-}
-@media (max-height: 880px) {
-  #address:has(details[open]) .relay {
-    margin-bottom: 8px;
-  }
-  #address:has(details[open]) .relay .actor {
-    width: 62px;
-  }
-}
-@media (max-height: 790px) {
-  #address:has(details[open]) .relay {
-    display: none;
-  }
-}
-@media (min-width: 800px) and (max-height: 735px) {
-  #address:has(details[open]) {
-    display: grid;
-    width: min(100%, 850px);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr);
-    column-gap: 38px;
-    align-items: start;
-  }
-  #address:has(details[open]) :is(h1, #instructions) {
-    grid-column: 1 / -1;
-  }
-  details[open] summary {
-    margin-inline: 0;
-    font-weight: 560;
-    color: var(--text);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .command svg > * {
-    transform-origin: center;
-    transition:
-      opacity 300ms var(--ease),
-      scale 300ms var(--ease),
-      filter 300ms var(--ease);
-  }
-  .command svg > path,
-  .command [data-copied] svg > g {
-    scale: 0.25;
-    filter: blur(4px);
-  }
-  .command [data-copied] svg > path {
-    scale: 1;
-    filter: blur(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .command svg > * {
-    transition: opacity 100ms;
-  }
-  section:not([hidden]) {
-    animation: fade-in 100ms ease-out both;
-  }
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-}
-@media (forced-colors: active) {
-  button {
-    border-color: ButtonText;
-  }
-  button:disabled {
-    border-color: GrayText;
   }
 }

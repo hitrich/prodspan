@@ -25,22 +25,6 @@
     <button type="button" id="forget" hidden>Forget server</button>
   </header>
   <main>
-    <section id="welcome" hidden>
-      <div class="ensemble" aria-hidden="true">
-        <div class="actor forge helper-figure" data-figure="forge" data-animate="true"></div>
-        <div class="actor pico helper-figure" data-figure="pico" data-animate="true"></div>
-        <div class="actor scout helper-figure" data-figure="scout" data-animate="true"></div>
-        <div class="actor bloom helper-figure" data-figure="bloom" data-animate="true"></div>
-        <div class="actor orbit helper-figure" data-figure="orbit" data-animate="true"></div>
-      </div>
-      <h1 tabindex="-1">Welcome to ProdSpan</h1>
-      <p>You’ll need a link to a workspace running on your team’s server or this computer.</p>
-      <button id="get-started" class="primary" type="button">
-        Get started <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10H17M11 4L17 10L11 16"/></svg>
-      </button>
-      <button id="need-link" type="button">I don’t have a link</button>
-    </section>
-
     <section id="address" hidden>
       <div class="relay" aria-hidden="true">
         <div class="actor scout helper-figure" data-figure="scout" data-animate="true"></div>
@@ -51,8 +35,8 @@
           <circle cx="0" cy="22" r="3" fill="currentColor"/>
         </svg>
       </div>
-      <h1 tabindex="-1">Connect to your workspace</h1>
-      <p id="instructions">Paste the address you use to open ProdSpan in your browser, or ask whoever set it up for your team.</p>
+      <h1 tabindex="-1">Connect to a team</h1>
+      <p id="instructions">Paste your team’s ProdSpan link. If you don’t have one, you can keep working on this computer.</p>
       <form>
         <label for="server">Workspace address</label>
         <input id="server" type="text" autocomplete="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="2048" placeholder="https://prodspan.example.com" required aria-describedby="instructions failure">
@@ -63,35 +47,20 @@
           <button type="submit" class="primary" id="connect">Connect</button>
         </div>
       </form>
-      <details id="local-help">
-        <summary>How do I run ProdSpan locally?</summary>
-        <p>To start a demo server, you’ll need Docker with Compose and the <a href="https://github.com/hitrich/prodspan#run-locally" target="_blank" rel="noopener noreferrer">ProdSpan source files</a>.</p>
-        <p>Open <span id="terminal">Terminal</span> in the folder with <strong>compose.yaml</strong> and run this command.</p>
-        <div class="command">
-          <code>docker compose up --build --wait</code>
-          <button type="button" id="copy-command" aria-label="Copy command">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24">
-              <g><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16a2 2 0 0 1-1-2V6a3 3 0 0 1 3-3h8a2 2 0 0 1 2 1"/></g>
-              <path d="M4 12.5l5 5L20 6"/>
-            </svg>
-            <span>Copy</span>
-          </button>
-        </div>
-        <span id="copy-status" role="status"></span>
-        <p>Then use the address below and select <strong>Connect</strong>. The demo signs you in automatically. Use sample data only.</p>
-        <button type="button" id="local">Use http://localhost:3000</button>
-      </details>
+      <p class="hint">Your products on this computer stay separate. Connecting won’t upload them.</p>
     </section>
 
     <section id="offline" hidden>
       <div class="actor forge helper-figure" data-figure="forge" data-animate="true" aria-hidden="true"></div>
-      <h1 tabindex="-1">Can’t reach your workspace</h1>
+      <h1 tabindex="-1">Can’t reach your team</h1>
       <p class="host"></p>
       <p id="reason" role="alert"></p>
       <div class="row">
         <button id="change" type="button">Change server</button>
         <button id="retry" type="button" class="primary">Try again</button>
       </div>
+      <button id="local" type="button">Open local workspace</button>
+      <p class="hint">Your local products are available offline. You can reconnect to your team later.</p>
     </section>
     <section id="connecting" role="status" hidden>
       <div class="actor orbit helper-figure" data-figure="orbit" data-animate="true" aria-hidden="true"></div>

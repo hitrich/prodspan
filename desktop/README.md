@@ -1,14 +1,14 @@
 # ProdSpan Desktop
 
-Open your team’s ProdSpan workspace in its own window. **Get the workspace link from the person who set up ProdSpan.** If you already use ProdSpan in a browser, copy that address. You can connect without installing any developer tools.
+**Install once and start a product on your computer.** You can collect feedback, plan a design and track a launch offline. There’s no account to create, server to set up or AI key to enter.
 
 ## Install
 
-Choose the installer for your computer on [GitHub Releases](https://github.com/hitrich/prodspan/releases). You only need one file.
+[Download ProdSpan for Mac or Windows](https://github.com/hitrich/prodspan/releases/latest). Choose one installer under **Assets**. You can ignore the source code and checksum files.
 
 ### Mac
 
-1. Open the Apple menu and choose **About This Mac**. If **Chip** says Apple M1, M2 or another Apple chip, choose **Apple silicon**. If **Processor** says Intel, choose **Intel**. [Apple’s guide](https://support.apple.com/en-us/116943) shows where to look.
+1. On macOS 13 or later, open the Apple menu and choose **About This Mac**. If **Chip** says Apple M1, M2 or another Apple chip, choose **Apple silicon**. If **Processor** says Intel, choose **Intel**. [Apple’s guide](https://support.apple.com/en-us/116943) shows where to look.
 2. Open the downloaded `.dmg` file. Drag **ProdSpan** onto **Applications** in the same window.
 3. Open **Applications** in Finder and double-click **ProdSpan**. You can eject the installer.
 
@@ -20,61 +20,71 @@ Choose the installer for your computer on [GitHub Releases](https://github.com/h
 
 ### If your computer blocks installation
 
-The Mac app has an ad hoc signature and no Apple notarization. The Windows installer is unsigned. Your computer may show an unidentified developer or unknown publisher warning. If it blocks the app, you can **open your workspace link in your browser** and continue working. Keep security protections enabled. On a managed computer, ask your IT team for help.
+Use the installer from [ProdSpan’s GitHub releases](https://github.com/hitrich/prodspan/releases). If you’re unsure where the file came from or your computer reports malware or damage, stop. On a managed computer, ask your IT team for help.
 
-[Apple’s app safety guide](https://support.apple.com/en-us/102445) · [Microsoft’s SmartScreen guide](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+- **Mac** — This build has an ad hoc signature and no Apple notarization. If macOS can’t verify the developer, [Apple’s guide](https://support.apple.com/en-us/102445) explains how to review that specific app in **System Settings → Privacy & Security**.
+- **Windows** — The installer is unsigned. You may see an unknown publisher warning, and some computers block unsigned installers. See [Microsoft’s SmartScreen guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+
+Keep your system protections enabled. If you already use a team workspace, you can also open its link in a browser.
+
+## Try your first product
+
+Open ProdSpan to explore **Cutroom**, a fictional video review app. Everything in the sample is editable. Choose **Quick guide** in the sidebar any time.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/local-overview-dark.png">
+  <img src="../docs/readme/local-overview.png" width="100%" alt="Cutroom’s first screen shows the next idea, the customer notes behind it and the launch checklist.">
+</picture>
+
+1. Open **Feedback → Find patterns**. Expand the notes behind the first suggestion to see why some clients leave before approving a video.
+2. Open **Ideas** and choose the one about approving a cut without signing up. You can see the customer comments that support it.
+3. Go to **Product brief → Draft a brief**. Read the draft, then edit the problem, proposed design and success measure. Save the version you want to build.
+4. Choose **Copy design prompt** to take the saved brief into an AI tool of your choice. Check the text for anything sensitive before pasting it elsewhere.
+5. Under **Launch**, try **Suggest tasks**. Add the ones you need, check them off and record how the test went.
+
+Choose **New product** to start with your own idea. Click the product name in the sidebar to switch between projects. **Ask expert** works offline. It groups related notes, finds relevant quotes and suggests next steps using this product’s information. It runs on-device and doesn’t call an AI service.
+
+## Keep a backup
+
+Your saved changes stay on this computer. **Backups → Save a backup** creates a file with all local products, including customer comments. Store it privately. To move to another computer, install ProdSpan there and choose **Backups → Restore a backup**. Restoring adds copies and keeps existing work.
 
 ## Connect
 
-![The welcome screen with Get started and I don’t have a link below the five helpers](../docs/assets/welcome.png)
+Use this optional step if your team already shares a ProdSpan workspace. Team projects, connected AI models and integrations live in that workspace. Connecting leaves your local projects on this computer. The two workspaces don’t sync.
 
-1. Open **ProdSpan** and select **Get started**. Paste your **Workspace address**. A typical link looks like `https://prodspan.example.org`. If you pasted a page link, check the suggested address and select **Use**.
-2. Select **Connect**. If you don’t know the address, choose **I don’t have a link** on the welcome screen. The desktop app needs a running workspace. It does not start a server.
-3. Sign in if prompted. Choose **I have an idea**, **I’m building a product** or **I already have customers** to open a [personalized checklist](../docs/setup-paths.md). Choose **Continue** for the tour or **Skip guide** to go straight to your workspace.
-4. Select **Finish later** to pause. Use **Continue setup** on Overview or **Product setup** in the account menu to resume. **Change path** keeps your saved work.
-5. Replay the guide with **Help → Getting Started**. On an ordinary launch, the desktop client reconnects to your saved server.
+1. Choose **Connect to a team**. Paste the address your team uses in a browser, such as `https://prodspan.example.org`. Check the suggested address if you pasted a link to a particular page.
+2. Select **Connect** and sign in if prompted. On your first visit you can [pick a starting point](../docs/setup-paths.md), take a short tour or skip the guide. **Help → Getting Started** replays it.
+3. To work offline again, choose **File → Open Local Workspace**. ProdSpan remembers which workspace you used last.
 
-For a local demo, run this in the [repository root](../README.md) with Docker and Compose installed.
-
-```sh
-docker compose up --build --wait
-```
-
-Choose **How do I run ProdSpan locally?** on the address screen, then **Use http://localhost:3000**. The demo automatically signs you in to synthetic data. Keep it on loopback.
-
-### Server compatibility
-
-Use the **ProdSpan 0.1.0 web and API builds from this checkout**, or compatible newer builds. Host the web UI and API on the same origin. The client checks `GET /v1/auth/options` for JSON containing boolean `signup` and `oidc` values, then opens `/overview`. This is a compatibility check. Confirm the address with your team before entering any credentials. The first connection and **Help → Getting Started** use `/overview?welcome=1`, which requires the web guide in this revision. An earlier web build might connect without displaying it.
-
-Use HTTPS and a trusted certificate. Loopback HTTP works for local development. An explicit HTTP address on a private IPv4 network requires confirmation. Anyone with access to that traffic could see credentials and workspace data. Use that exception only for isolated test networks.
+**Upgrading from 0.1.0?** ProdSpan still opens your saved team workspace. If it’s unavailable, choose **Open local workspace** on the connection screen. Use **Connect to a team** to return later.
 
 ### Reconnect or change servers
 
-A failed startup, failed main page load or closed renderer opens the local recovery screen. Check your network or VPN, then choose **Try again**. For first connections, the server is saved only after both checks pass. If a proxy blocks the public sign-in options endpoint, allow it through or ask your administrator for the correct address.
+Choose **Try again** after checking your connection. **File → Change Server** lets you enter another address. **Cancel** takes you back. Each team address has its own sign-in and preferences. Use **File → Forget Server** to clear the saved connection and its local sign-in. Your personal projects and the team’s records stay in place. Sign out in the team workspace first if you also need to end the session on the server.
 
-**File → Change Server** keeps your current workspace open until you connect elsewhere. **Cancel** returns to it. Each server has its own cookies, preferences and browser storage. Switching preserves the previous server’s local session. To remove one, connect to it and choose **File → Forget Server**, or choose **Forget server** on the recovery screen. Confirm to clear that server’s local data and return to setup. This leaves workspace records on the server intact. Sign out in the workspace first if you also need to end the server session.
+### Server compatibility
 
-| Action | macOS | Windows |
-| --- | --- | --- |
-| Change server | Cmd+, | Ctrl+, |
-| Overview | Cmd+Shift+O | Ctrl+Shift+O |
-| Back or forward | Cmd+[ or Cmd+] | Alt+Left or Alt+Right |
-| Reload | Cmd+R | Ctrl+R |
-| Commands | Cmd+K | Ctrl+K |
-| Ask expert | Cmd+J | Ctrl+J |
+<details>
+<summary>For people running a team workspace</summary>
+
+Use compatible ProdSpan web and API builds on the same HTTPS address. The desktop app checks `GET /v1/auth/options` for boolean `signup` and `oidc` values and opens `/overview`. The first connection and **Help → Getting Started** open `/overview?welcome=1`. A server running an older version may omit the guide.
+
+For the [optional developer demo](../docs/demo.md), enter `http://localhost:3000`. Loopback HTTP works for development. An HTTP address on a private IPv4 network requires confirmation and should be used only for isolated tests.
+
+</details>
 
 ## Update or uninstall
 
 To update, quit ProdSpan and install the new version using the same steps. On Mac, replace the old app when Finder asks. On Windows, run the new installer. This version has no automatic updater.
 
-Before removing ProdSpan from a shared computer, sign out and choose **File → Forget Server** for each workspace you used. On Mac, move the app from Applications to the Trash. On Windows, open **Settings → Apps → Installed apps**, find **ProdSpan** and choose **Uninstall**. Your team’s workspace stays on the server.
+Save a backup before uninstalling. On a shared computer, sign out and choose **File → Forget Server** for each workspace you used. On Mac, move the app from Applications to the Trash. On Windows, open **Settings → Apps → Installed apps**, find **ProdSpan** and choose **Uninstall**. Your team’s workspace stays on the server. Uninstalling can leave your local projects on the computer. If you want to remove them too, first check your backup, then remove the ProdSpan data folder listed below.
 
 ## Privacy and permissions
 
-- The saved connection file contains only a server origin. Look for `connection.json` under `~/Library/Application Support/ProdSpan` on macOS or `%APPDATA%\ProdSpan` on Windows. Session data lives in a separate browser partition for each origin.
-- The local setup window loads its fonts and artwork from the app. Its five desktop commands are available only to the local main frame. Workspace pages have sandboxing and context isolation enabled, with no Node.js access or desktop preload. These boundaries follow the [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security).
-- The setup screen can copy the displayed, fixed Docker command. The workspace may copy text to the clipboard. Permission requests for reading the clipboard, accessing devices, recording media, location and notifications are denied. Files for import are selected through the native file picker. Signal exports in CSV or NDJSON and briefing exports in Markdown or JSON use the native save dialog.
-- Workspace navigation stays on the chosen origin. External HTTPS links ask for confirmation before opening in the system browser. Non-HTTPS external links and custom protocol launches are blocked.
+- Local projects and backups are plain JSON files. The app keeps the current save and the previous one in `local-workspace` under `~/Library/Application Support/ProdSpan` on macOS or `%APPDATA%\ProdSpan` on Windows. The whole local workspace can hold up to 16 MiB. A damaged latest save can be recovered from the previous one.
+- The desktop app reads local data only for the local workspace. Team pages have no desktop bridge. Each team origin has a separate browser partition. The optional `connection.json` contains the last team address and whether to reopen the local workspace.
+- Local mode loads its artwork and fonts from the app. **Copy** and **Copy design prompt** use the system clipboard. Saving and restoring backups use native file pickers. The app denies requests to read the clipboard, record media, use location or send notifications.
+- Team workspace navigation stays on the chosen origin. External HTTPS links ask for confirmation before opening in the system browser. Non-HTTPS external links and custom protocol launches are blocked.
 - Single sign-on opens a separate login window. Confirm the provider only if you recognize its hostname. The supported flow uses one HTTPS provider origin with a callback to the same ProdSpan origin. A provider that rejects embedded browsers or changes domains during sign-in may require signing in through the web browser instead. The browser and desktop app maintain separate sessions.
 - The packaged builds enable [Electron’s cookie encryption and ASAR integrity checks](https://www.electronjs.org/docs/latest/tutorial/fuses). macOS may ask for Keychain access to the app’s cookie store after an ad hoc rebuild. Verify the app’s source before responding. Setup does not need a password for the Mac or any Keychain changes.
 
@@ -88,18 +98,19 @@ npm ci
 npm start
 ```
 
-The local screens use the system appearance and reduced-motion preference. To preview dark setup screens, run `npm start -- --dark-mode`.
+The local screens use the system appearance and reduced-motion preference. To preview the dark appearance, run `npm start -- --dark-mode`.
 
 ## Test
 
-Run these in `desktop/`. The smoke test opens real Electron windows in a temporary profile and starts two disposable local HTTP servers. It writes captures to the temporary directory printed at startup.
+Run these in `desktop/`. The local test starts with an empty profile and exercises a full offline journey, including backups and reopening the app. The team test starts two disposable HTTP servers to check sign-in boundaries, switching and recovery.
 
 ```sh
 npm test
+npm run test:local
 npm run test:smoke
 ```
 
-On a headless Linux host with Xvfb, use `xvfb-run -a npm run test:smoke`. To include a clipboard write in an isolated Xvfb session, set `PRODSPAN_TEST_CLIPBOARD=1`. This replaces the test session’s clipboard.
+On a headless Linux host with Xvfb, prefix each Electron test command with `xvfb-run -a`. To include a clipboard write in an isolated Xvfb session, set `PRODSPAN_TEST_CLIPBOARD=1`. This replaces the test session’s clipboard.
 
 For a running demo with automatic sign-in, the following check uses a fresh profile to exercise the guide, Skip guide, Overview, Ask expert, command palette and Signals navigation. In a demo with setup permissions it also opens all three checklists, switches paths and resumes from Overview. It requires a demo URL. It accepts the private-network warning for that exact test address only.
 
@@ -126,7 +137,7 @@ npm run package:win -- x64
 ./scripts/windows-smoke.ps1
 ```
 
-The installer build uses Inno Setup. The `-Bootstrap` option downloads and verifies a pinned compiler in a temporary directory. Omit it if `ISCC.exe` is already on your path. Run the smoke test only on a disposable Windows runner. It installs, launches and removes the packaged client. End users only need the installer.
+The installer build uses Inno Setup. The `-Bootstrap` option downloads and verifies a pinned compiler in a temporary directory. Omit it if `ISCC.exe` is already on your path. Run the smoke test only on a disposable Windows runner. It installs the app, saves a product offline, reinstalls it, verifies the saved work and removes the app. End users only need the installer.
 
 Both platforms also produce a versioned ZIP for local testing. The native icons live in `build-icons/`. After replacing the 1024 × 1024 source PNG, run `node scripts/icons.mjs` on macOS to regenerate the icons.
 

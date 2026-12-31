@@ -46,7 +46,7 @@ function notarize(image, app, { identity, profile }) {
   }
 }
 
-async function verifyContents(mount, { arch, binary, fuses, version }) {
+async function verifyContents(mount, { arch, binary, fuses, root, version }) {
   const app = path.join(mount, path.basename(binary));
   const contents = path.join(app, "Contents");
   const plist = path.join(contents, "Info.plist");
@@ -54,6 +54,10 @@ async function verifyContents(mount, { arch, binary, fuses, version }) {
   assert.equal(await readlink(path.join(mount, "Applications")), "/Applications");
   assert.equal(field("CFBundleIdentifier"), "app.prodspan.desktop");
   assert.equal(field("CFBundleShortVersionString"), version);
+  const icon = await readFile(path.join(root, "build-icons/icon.icns"));
+  for (const file of [path.join(mount, ".VolumeIcon.icns"), path.join(contents, "Resources", field("CFBundleIconFile"))]) {
+    assert((await readFile(file)).equals(icon), "Unexpected installer icon at " + file);
+  }
   for (const file of ["LICENSE", "NOTICE", "Inter-LICENSE.txt", "Electron-LICENSE.txt", "LICENSES.chromium.html"]) {
     assert((await readFile(path.join(contents, "Resources", file))).length > 0, "Missing " + file);
   }
@@ -99,8 +103,14 @@ export async function createDiskImage(options) {
       assert.equal(arch, process.arch, "Use a matching macOS runner for the launch test.");
       const copy = path.join(scratch, path.basename(binary));
       execFileSync("ditto", [app, copy]);
-      const { smokeTest } = await import("./mac-smoke.mjs");
-      await smokeTest(copy, path.join(scratch, "profile"));
+      for (const phase of ["first", "reopen"]) {
+        execFileSync(process.execPath, [
+          path.join(import.meta.dirname, "installed-smoke.mjs"),
+          path.join(copy, "Contents/MacOS/ProdSpan"),
+          path.join(scratch, "profile"),
+          phase,
+        ], { stdio: "inherit", timeout: 90000 });
+      }
     }
     await copyFile(image, target);
     console.log("Verified macOS disk image", target);

@@ -39,7 +39,7 @@ WizardReady=Install ProdSpan
 ReadyLabel1=ProdSpan will be installed for your Windows account.
 ReadyLabel2b=Choose Install to add ProdSpan to your Start menu and desktop.
 FinishedHeadingLabel=ProdSpan is ready
-FinishedLabel=Choose Get started in ProdSpan and paste your workspace address.%n%nNeed help? Choose "I don't have a link" on the welcome screen.
+FinishedLabel=Explore a sample product or create your own.%n%nProdSpan saves your work on this computer. You can start offline without an account.
 
 [Files]
 Source: "..\dist\ProdSpan-win32-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs

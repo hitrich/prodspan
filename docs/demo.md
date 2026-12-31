@@ -2,7 +2,7 @@
 
 [Watch the 31-second tour](https://hitrich.github.io/prodspan/) with sound, chapter controls and a transcript, or [download the English captions](readme/ProdSpan.en.srt).
 
-[Run ProdSpan locally](../README.md#run-locally), then open [Overview](http://localhost:3000/overview). Acme is a fictional company. The demo signs you in as an owner and keeps changes on your machine. Keep it on loopback.
+[Start the optional team demo](../README.md#run-locally), then open [Overview](http://localhost:3000/overview). Acme is a fictional company. The demo signs you in as an owner and keeps changes on your machine. Keep it on loopback.
 
 ![Acme’s Overview with the active checkout issue, comparisons and product health](readme/overview.png)
 
@@ -10,7 +10,7 @@ ProdSpan starts with four workspace links. Choose **Core pulse** in the sidebar 
 
 ## Use the desktop app
 
-[ProdSpan desktop](../desktop/README.md) runs on macOS and Windows. It connects to the same self-hosted ProdSpan server as your browser. Start the server first, or get its HTTPS address from your team. For the local demo, enter `http://localhost:3000` on the connection screen.
+[ProdSpan desktop](../desktop/README.md) runs on macOS and Windows. It opens an editable Cutroom sample and saves your own products offline. You can use it without setting up anything else. To follow this **Acme team demo** in the desktop app, select **Connect to a team** and enter `http://localhost:3000` after starting the demo. Return to your own products with **File → Open Local Workspace**.
 
 On first connection, owners and product leads can choose a setup path. Choose **Ink** or **Satin** and select **Continue** to tour the workspace and meet the helpers. Viewers can explore reports, surfaces and briefings.
 

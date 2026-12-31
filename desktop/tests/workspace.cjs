@@ -21,7 +21,7 @@ async function run() {
     timeout: 20000,
   });
   try {
-    const setup = await app.firstWindow();
+    const local = await app.firstWindow();
     if (insecure) {
       // Confirm only the caller's explicitly specified demo host.
       await app.evaluate(({ dialog }, host) => {
@@ -30,7 +30,9 @@ async function run() {
         });
       }, new URL(origin).host);
     }
-    await setup.click("#get-started");
+    const connecting = app.waitForEvent("window", { timeout: 15000 });
+    await local.locator('[data-action="connect"]').click();
+    const setup = await connecting;
     await setup.fill("#server", origin);
     const opening = app.waitForEvent("window", { timeout: 15000 });
     await setup.click("#connect");

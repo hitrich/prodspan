@@ -1,7 +1,8 @@
-const { app, clipboard, dialog, ipcMain, Menu, nativeTheme, protocol } = require("electron");
+const { app, dialog, ipcMain, Menu, nativeTheme, protocol } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const { START, serverAddress, target, probe, messageFor, webURL } = require("./policy.cjs");
+const { registerLocal } = require("./local.cjs");
+const { START, LOCAL, serverAddress, target, probe, messageFor, webURL } = require("./policy.cjs");
 const { getSession, setupWindow, workspaceWindow } = require("./windows.cjs");
 
 protocol.registerSchemesAsPrivileged([{ scheme: "prodspan", privileges: { standard: true, secure: true } }]);
@@ -11,22 +12,24 @@ const mac = process.platform === "darwin";
 let server = "";
 let setup;
 let workspace;
+let local;
 let state;
 let pending;
 let quitting = false;
 
 function readServer() {
   try {
-    return serverAddress(JSON.parse(fs.readFileSync(config, "utf8")).server).origin;
+    const saved = JSON.parse(fs.readFileSync(config, "utf8"));
+    return { server: serverAddress(saved.server).origin, local: saved.local === true };
   } catch {
-    return "";
+    return { server: "", local: true };
   }
 }
 
-function saveServer(origin) {
+function saveServer(origin, useLocal = false) {
   fs.mkdirSync(path.dirname(config), { recursive: true });
   const file = config + ".tmp";
-  fs.writeFileSync(file, JSON.stringify({ server: origin }), { mode: 0o600 });
+  fs.writeFileSync(file, JSON.stringify({ server: origin, local: useLocal || undefined }), { mode: 0o600 });
   fs.renameSync(file, config);
   server = origin;
 }
@@ -56,7 +59,13 @@ function menu() {
       {
         label: "File",
         submenu: [
-          { label: "Change Server…", enabled, accelerator: "CmdOrCtrl+,", click: () => showSetup("change") },
+          { label: "Open Local Workspace", enabled: !local && !pending, click: () => void showLocal() },
+          {
+            label: local ? "Connect to a Team…" : "Change Server…",
+            enabled: Boolean((workspace || local) && !setup && !pending),
+            accelerator: "CmdOrCtrl+,",
+            click: () => void showSetup("change"),
+          },
           { label: "Forget Server…", enabled: Boolean(server && !pending), click: () => void forget() },
           { type: "separator" },
           { role: "close" },
@@ -67,14 +76,23 @@ function menu() {
       {
         label: "View",
         submenu: [
-          { label: "Overview", enabled, accelerator: "CmdOrCtrl+Shift+O", click: () => go(false) },
-          { label: "Back", enabled, accelerator: mac ? "Cmd+[" : "Alt+Left", click: () => history(true) },
-          {
-            label: "Forward",
-            enabled,
-            accelerator: mac ? "Cmd+]" : "Alt+Right",
-            click: () => history(false),
-          },
+          ...(!local
+            ? [
+                { label: "Overview", enabled, accelerator: "CmdOrCtrl+Shift+O", click: () => go(false) },
+                {
+                  label: "Back",
+                  enabled,
+                  accelerator: mac ? "Cmd+[" : "Alt+Left",
+                  click: () => history(true),
+                },
+                {
+                  label: "Forward",
+                  enabled,
+                  accelerator: mac ? "Cmd+]" : "Alt+Right",
+                  click: () => history(false),
+                },
+              ]
+            : []),
           { role: "reload", enabled: !pending },
           { type: "separator" },
           { role: "resetZoom" },
@@ -88,7 +106,11 @@ function menu() {
       {
         role: "help",
         submenu: [
-          { label: "Getting Started", enabled, click: () => go(true) },
+          {
+            label: "Getting Started",
+            enabled: enabled || Boolean(local && !setup && !pending),
+            click: () => (local ? local.webContents.send("local:guide") : go(true)),
+          },
           ...(!mac ? [{ role: "about" }] : []),
         ],
       },
@@ -96,17 +118,47 @@ function menu() {
   );
 }
 
+async function showLocal(remember = true) {
+  if (pending || workspace?.getChildWindows().length) return;
+  if (local) {
+    setup?.destroy();
+    return reveal(local);
+  }
+  const win = setupWindow(setup || workspace, LOCAL);
+  local = win;
+  win.once("closed", () => {
+    if (local === win) local = null;
+    menu();
+  });
+  menu();
+  try {
+    await win.loadURL(LOCAL);
+    if (win.isDestroyed() || quitting) return;
+    if (server && remember) saveServer(server, true);
+    reveal(win);
+    workspace?.destroy();
+    setup?.destroy();
+  } catch {
+    if (win.isDestroyed() || quitting) return;
+    dialog.showErrorBox(
+      "Couldn’t open the local workspace",
+      "Check your available disk space and reopen ProdSpan.",
+    );
+    win.destroy();
+  }
+}
+
 async function showSetup(view, message = "") {
-  state = { server, view, message, platform: process.platform, version: app.getVersion() };
+  state = { server, view, message, version: app.getVersion() };
   if (!setup) {
-    const win = setupWindow(workspace);
+    const win = setupWindow(workspace || local);
     setup = win;
     win.on("closed", () => {
       if (setup !== win) return;
       setup = null;
       pending?.abort();
       pending = null;
-      if (workspace && !quitting) reveal(workspace);
+      if (!quitting && (workspace || local)) reveal(workspace || local);
       menu();
     });
   }
@@ -117,6 +169,7 @@ async function showSetup(view, message = "") {
     if (setup !== win) return;
     reveal(win);
     workspace?.hide();
+    local?.hide();
   } catch {
     if (setup === win && !quitting && state.view === view) {
       dialog.showErrorBox("ProdSpan couldn’t open", "Reinstall the desktop app to restore its setup files.");
@@ -126,11 +179,11 @@ async function showSetup(view, message = "") {
 }
 
 function cancel() {
-  if (setup && workspace && !pending) setup.close();
+  if (setup && (workspace || local) && !pending) setup.close();
 }
 
 async function forget() {
-  const win = setup || workspace;
+  const win = setup || workspace || local;
   if (!server || !win || pending || win.getChildWindows().length) return;
   const answer = await dialog.showMessageBox(win, {
     type: "warning",
@@ -139,7 +192,7 @@ async function forget() {
     cancelId: 1,
     message: "Forget " + new URL(server).host + "?",
     detail:
-      "This clears the saved server, sign-in and local preferences on this computer. Your workspace data stays on the server.",
+      "This removes the team address and its sign-in from this computer. Your local projects and the team’s data stay where they are.",
   });
   if (answer.response !== 0 || win.isDestroyed() || pending) return;
   const job = new AbortController();
@@ -154,7 +207,8 @@ async function forget() {
     await profile.clearData();
     fs.rmSync(config, { force: true });
     server = "";
-    if (setup) await showSetup("welcome");
+    if (pending === job) pending = null;
+    if (setup) await showLocal();
   } catch {
     if (setup)
       await showSetup("offline", "Some local data couldn’t be cleared. Try forgetting this server again.");
@@ -241,7 +295,7 @@ async function connect(address) {
         ok: false,
         message: "Your server couldn’t open Overview. Check the web app address and try again.",
       };
-    if (first) {
+    if (first || local) {
       try {
         saveServer(origin);
       } catch {
@@ -257,6 +311,7 @@ async function connect(address) {
     track(workspace);
     reveal(workspace);
     old?.destroy();
+    local?.destroy();
     win.destroy();
     return { ok: true };
   } catch (err) {
@@ -280,9 +335,11 @@ function handle(channel, fn) {
 }
 
 async function launch() {
-  if (setup || workspace) return reveal(setup || workspace);
-  server = readServer();
-  await showSetup(server ? "connecting" : "welcome");
+  if (setup || workspace || local) return reveal(setup || workspace || local);
+  const saved = readServer();
+  server = saved.server;
+  if (saved.local) return showLocal(false);
+  await showSetup("connecting");
   if (server && setup) {
     const win = setup;
     const result = await connect(server);
@@ -306,10 +363,13 @@ if (!app.requestSingleInstanceLock()) {
     if (app.commandLine.hasSwitch("dark-mode")) nativeTheme.themeSource = "dark";
     app.setAppUserModelId("app.prodspan.desktop");
     handle("state", () => state);
-    handle("copyLocalCommand", () => {
-      const command = "docker compose up --build --wait";
-      clipboard.writeText(command);
-    });
+    handle("openLocal", showLocal);
+    registerLocal(
+      () => local,
+      () => {
+        if (!setup && !pending) return showSetup("change");
+      },
+    );
     handle("connect", connect);
     handle("cancel", cancel);
     handle("forget", forget);

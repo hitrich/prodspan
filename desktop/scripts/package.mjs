@@ -50,7 +50,8 @@ const [folder] = await packager({
   // imports are built into Electron. No test profiles or dev dependencies.
   ignore: (name) =>
     Boolean(name) &&
-    (!/^[/\\](?:src|assets|renderer|package\.json|LICENSE)(?:[/\\]|$)/.test(name) || /[/\\]\./.test(name)),
+    (!/^[/\\](?:src|assets|renderer|local|intelligence|package\.json|LICENSE)(?:[/\\]|$)/.test(name) ||
+      /[/\\](?:\.|__tests__|tests?(?:[/\\]|$))|\.(?:test|spec)\.[cm]?js$/i.test(name)),
   win32metadata: { CompanyName: manifest.author, FileDescription: manifest.description },
   ...(mac && {
     usageDescription: { LocalNetwork: "Connect to your ProdSpan server on this network." },

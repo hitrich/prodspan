@@ -3,8 +3,6 @@ const desktop = window.prodspanDesktop;
 const byId = (id) => document.getElementById(id);
 const field = byId("server");
 const useOrigin = byId("use-origin");
-const localHelp = byId("local-help");
-const copyCommand = byId("copy-command");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let initial;
 let current;
@@ -18,10 +16,6 @@ function display(id) {
   window.scrollTo(0, 0);
   if (id === "address") {
     byId("cancel").textContent = initial.view === "change" ? "Cancel" : "Back";
-    if (localHelp.open) {
-      localHelp.querySelector("summary").focus();
-      return;
-    }
     field.focus({ preventScroll: true });
     field.select();
   } else {
@@ -60,7 +54,6 @@ function back() {
   if (busy || switching) return;
   if (initial.view === "change") return desktop.cancel();
   resetError();
-  localHelp.open = false;
   move(initial.view);
 }
 
@@ -99,21 +92,12 @@ async function connect(url) {
   }
 }
 
-byId("get-started").onclick = byId("change").onclick = () => move("address");
-byId("need-link").onclick = () => {
-  localHelp.open = true;
-  move("address");
-};
+byId("change").onclick = () => move("address");
 byId("cancel").onclick = back;
 byId("retry").onclick = () => connect(initial.server);
 byId("forget").onclick = () => desktop.forget();
 byId("reload").onclick = () => location.reload();
-byId("local").onclick = () => {
-  field.value = "http://localhost:3000";
-  resetError();
-  localHelp.open = false;
-  field.focus();
-};
+byId("local").onclick = () => desktop.openLocal();
 // Offer an edit for a pasted deep link. Never submit it or follow a link
 // automatically. The main process still validates the chosen address.
 function offerOrigin() {
@@ -138,31 +122,12 @@ field.oninput = () => {
   resetError();
   offerOrigin();
 };
-let copiedTimer;
-copyCommand.onclick = async () => {
-  if (busy) return;
-  clearTimeout(copiedTimer);
-  try {
-    await desktop.copyLocalCommand();
-    copyCommand.dataset.copied = "true";
-    copyCommand.querySelector("span").textContent = "Copied";
-    byId("copy-status").textContent = "Command copied";
-  } catch {
-    const selection = window.getSelection();
-    selection.selectAllChildren(document.querySelector(".command code"));
-    byId("copy-status").textContent = "Use your keyboard to copy the selected command.";
-  }
-  copiedTimer = setTimeout(() => {
-    delete copyCommand.dataset.copied;
-    copyCommand.querySelector("span").textContent = "Copy";
-    byId("copy-status").textContent = "";
-  }, 2400);
-};
 field.form.onsubmit = (event) => {
   event.preventDefault();
   if (!useOrigin.hidden) {
     field.setAttribute("aria-invalid", "true");
-    byId("failure").textContent = "This link opens a page. Check the workspace address below before using it.";
+    byId("failure").textContent =
+      "This link opens a page. Check the workspace address below before using it.";
     useOrigin.focus();
     return;
   }
@@ -171,17 +136,13 @@ field.form.onsubmit = (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.isComposing || event.defaultPrevented) return;
   if (current === "address" && event.key === "Escape") {
-    if (localHelp.open) {
-      localHelp.open = false;
-      localHelp.querySelector("summary").focus();
-    } else back();
+    back();
   } else if (event.key === "Enter" && event.target.tagName === "H1") {
-    if (current === "welcome") byId("get-started").click();
     if (current === "offline") byId("retry").click();
   }
 });
 
-// The local welcome uses the same 3D poses and facial animation as the workspace.
+// Team setup uses the same 3D poses and facial animation as the workspace.
 for (const figure of document.querySelectorAll(".actor")) {
   figure.append(byId("actor").content.cloneNode(true));
   let pending = 0;
@@ -219,36 +180,9 @@ for (const figure of document.querySelectorAll(".actor")) {
   });
 }
 
-// Coalesce pointer motion and paint the pre-rendered angles only on the local welcome screen.
-const group = document.querySelector(".ensemble");
-const actors = Array.from(group.querySelectorAll(".helper-body"));
-let frame = 0;
-function follow(event) {
-  cancelAnimationFrame(frame);
-  if (reduced.matches || event.pointerType === "touch" || event.type !== "pointermove") {
-    for (const actor of actors) actor.removeAttribute("style");
-    return;
-  }
-  frame = requestAnimationFrame(() => {
-    const bounds = actors.map((actor) => actor.getBoundingClientRect());
-    bounds.forEach(({ x, y, width, height }, index) => {
-      if (!width) return;
-      const dx = Math.tanh((event.clientX - x - width / 2) / width);
-      const dy = Math.tanh((event.clientY - y - height / 2) / height);
-      const actor = actors[index];
-      actor.style.backgroundPosition = (Math.round(6 + dx * 6) * 100) / 12 + "% 50%";
-      actor.style.setProperty("--look-x", dx * 22 + "%");
-      actor.style.setProperty("--look-y", dy * 14 + "%");
-    });
-  });
-}
-for (const event of ["pointermove", "pointerleave", "pointercancel"]) group.addEventListener(event, follow);
-reduced.addEventListener("change", follow);
-
 async function boot() {
   try {
     initial = await desktop.state();
-    byId("terminal").textContent = initial.platform === "win32" ? "PowerShell" : "Terminal";
     document.querySelector("footer").textContent = "ProdSpan " + initial.version;
     field.value = initial.server;
     document.querySelectorAll(".host").forEach((p) => {

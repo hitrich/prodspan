@@ -40,32 +40,32 @@ function Assert-ProdSpanInstalled {
             throw "Installed $file differs from the tested package."
         }
     }
-}
-
-Invoke-ProdSpanSetup $setup 'install'
-Assert-ProdSpanInstalled
-# Exercise the installed, fused executable with a separate user profile.
-$profileDir = Join-Path $env:TEMP ("prodspan-installed-" + [guid]::NewGuid())
-$app = Start-Process -FilePath $exe -ArgumentList ('--user-data-dir="{0}"' -f $profileDir) -PassThru
-try {
-    $deadline = [DateTime]::UtcNow.AddSeconds(45)
-    do {
-        Start-Sleep -Milliseconds 250
-        $app.Refresh()
-        if ($app.HasExited) { throw "The installed app exited with code $($app.ExitCode)." }
-    } while ($app.MainWindowTitle -ne 'ProdSpan' -and [DateTime]::UtcNow -lt $deadline)
-    if ($app.MainWindowTitle -ne 'ProdSpan') { throw 'The installed app did not open its welcome window.' }
-} finally {
-    if (-not $app.HasExited) {
-        [void] $app.CloseMainWindow()
-        if (-not $app.WaitForExit(15000)) { throw 'The installed app did not close normally.' }
+    foreach ($file in 'ProdSpan-LICENSE.txt', 'ProdSpan-NOTICE.txt', 'Inter-LICENSE.txt', 'LICENSE', 'LICENSES.chromium.html') {
+        if ((Get-Item -LiteralPath "$appDir\$file").Length -eq 0) { throw "Missing $file." }
     }
 }
 
-Invoke-ProdSpanSetup $setup 'reinstall'
-Assert-ProdSpanInstalled
-Invoke-ProdSpanSetup $uninstaller 'uninstall'
-foreach ($path in (@($key, $exe, $uninstaller, "$appDir\resources\app.asar") + $shortcuts)) {
-    if (Test-Path -LiteralPath $path) { throw "Uninstall left an item behind: $path" }
+function Test-ProdSpanLaunch([string] $Phase) {
+    & node "$PSScriptRoot\installed-smoke.mjs" $exe $profileDir $Phase
+    if ($LASTEXITCODE -ne 0) { throw "Installed app failed the $Phase launch test." }
 }
-Write-Host 'Verified per-user install, both shortcuts, app launch, reinstall and removal.'
+
+$profileDir = Join-Path $env:TEMP ("prodspan-installed-" + [guid]::NewGuid())
+try {
+    Invoke-ProdSpanSetup $setup 'install'
+    Assert-ProdSpanInstalled
+    Test-ProdSpanLaunch 'first'
+    Invoke-ProdSpanSetup $setup 'reinstall'
+    Assert-ProdSpanInstalled
+    Test-ProdSpanLaunch 'reopen'
+    Invoke-ProdSpanSetup $uninstaller 'uninstall'
+    foreach ($path in (@($key, $exe, $uninstaller, "$appDir\resources\app.asar") + $shortcuts)) {
+        if (Test-Path -LiteralPath $path) { throw "Uninstall left an item behind: $path" }
+    }
+    if (-not (Test-Path -LiteralPath "$profileDir\local-workspace\state.json")) {
+        throw 'The uninstaller removed local projects.'
+    }
+} finally {
+    if (Test-Path -LiteralPath $profileDir) { Remove-Item -LiteralPath $profileDir -Recurse -Force }
+}
+Write-Host 'Verified per-user install, both shortcuts, offline edits, persistence across reinstall and removal.'

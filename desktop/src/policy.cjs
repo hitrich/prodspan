@@ -2,6 +2,7 @@ const { createHash } = require("node:crypto");
 const { isIPv4 } = require("node:net");
 
 const START = "prodspan://setup/renderer/index.html";
+const LOCAL = "prodspan://setup/renderer/local.html";
 const OIDC = "/v1/auth/oidc";
 const CALLBACK = OIDC + "/callback";
 const BAD_ADDRESS = "Enter the address of your ProdSpan server, such as https://prodspan.example.com.";
@@ -139,6 +140,7 @@ function messageFor(error) {
 
 module.exports = {
   START,
+  LOCAL,
   OIDC,
   CALLBACK,
   serverAddress,

@@ -17,7 +17,7 @@ This checkout is a source build. It does not require a registry account for the 
 
 Use `desktop-v<version>` for the desktop app. The version comes from [desktop/package.json](../desktop/package.json). This tag prefix keeps the independent Docker and Helm publication workflow from running.
 
-The [Desktop clients workflow](../.github/workflows/desktop.yml) runs the policy and Electron checks on native Apple silicon, Intel Mac and Windows x64 runners. On `main`, it collects the tested disk images and Windows installer, calculates SHA-256 checksums and creates [GitHub build attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations). The workflow has no release publishing permission.
+The [Desktop clients workflow](../.github/workflows/desktop.yml) runs the policy and Electron checks on native Apple silicon, Intel Mac and Windows x64 runners. Each installer must open the bundled sample offline, explain a pattern in its feedback, save a new product and reopen it in a separate process. The Windows test also reinstalls the application over the same profile. On `main`, the workflow collects the tested disk images and Windows installer, calculates SHA-256 checksums and creates [GitHub build attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations). The workflow has no release publishing permission.
 
 1. Select a successful run on `main`. Check that its commit matches the intended source and all three native jobs passed. Review the signing status and supported platforms in the release notes.
 2. Download the four artifacts into an empty directory. Verify each file against the checksum list and the source commit.

@@ -3,6 +3,7 @@ const { readFile } = require("node:fs/promises");
 const path = require("node:path");
 const {
   START,
+  LOCAL,
   OIDC,
   CALLBACK,
   partition,
@@ -132,7 +133,7 @@ async function openLink(win, raw) {
   }
 }
 
-function createWindow(origin, previous, owner) {
+function createWindow(origin, previous, owner, preload) {
   const bounds = previous?.getBounds();
   const win = new BrowserWindow({
     title: owner ? "Sign in to ProdSpan" : origin ? "ProdSpan — " + new URL(origin).host : "ProdSpan",
@@ -148,7 +149,7 @@ function createWindow(origin, previous, owner) {
     ...(owner && { parent: owner, modal: true, width: 590, height: 740, minWidth: 400, minHeight: 460 }),
     webPreferences: {
       session: getSession(origin),
-      ...(!origin && { preload: path.join(__dirname, "preload.cjs") }),
+      ...(!origin && { preload: path.join(__dirname, preload) }),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -174,10 +175,10 @@ function createWindow(origin, previous, owner) {
   return win;
 }
 
-function setupWindow(previous) {
-  const win = createWindow(null, previous);
+function setupWindow(previous, page = START) {
+  const win = createWindow(null, previous, null, page === LOCAL ? "local-preload.cjs" : "preload.cjs");
   const guard = (event) => {
-    if (event.url === START && event.isMainFrame) return;
+    if (event.url === page && event.isMainFrame) return;
     event.preventDefault();
     if (event.isMainFrame) void openLink(win, event.url);
   };
