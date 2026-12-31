@@ -15,19 +15,19 @@
 </p>
 
 <p align="center">
-  <strong>ProdSpan helps product developers turn customer feedback into a release plan.</strong><br>
-  Choose what to build, design it with AI and check what changed after you ship.
+  <strong>Decide what to build, design a fix and see if it worked.</strong><br>
+  ProdSpan brings customer feedback, an AI Copilot and your launch plan into one workspace for product developers.
 </p>
 
 <p align="center">
-  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.2.0/ProdSpan-macOS-arm64.dmg"><img src="docs/readme/download-mac-apple.svg" width="248" height="76" alt="Download ProdSpan for macOS with Apple silicon (DMG)"></a>
-  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.2.0/ProdSpan-macOS-x64.dmg"><img src="docs/readme/download-mac-intel.svg" width="248" height="76" alt="Download ProdSpan for macOS with an Intel processor (DMG)"></a>
-  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.2.0/ProdSpan-Windows-x64-Setup.exe"><img src="docs/readme/download-windows.svg" width="248" height="76" alt="Download ProdSpan for Windows x64 (EXE)"></a>
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.3.0/ProdSpan-macOS-arm64.dmg"><img src="docs/readme/download-mac-apple.svg" width="248" height="76" alt="Download ProdSpan for macOS with Apple silicon (DMG)"></a>
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.3.0/ProdSpan-macOS-x64.dmg"><img src="docs/readme/download-mac-intel.svg" width="248" height="76" alt="Download ProdSpan for macOS with an Intel processor (DMG)"></a>
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.3.0/ProdSpan-Windows-x64-Setup.exe"><img src="docs/readme/download-windows.svg" width="248" height="76" alt="Download ProdSpan for Windows x64 (EXE)"></a>
 </p>
 
 <p align="center">
-  <strong>Works offline.</strong> No account, server, Docker or AI key needed.<br>
-  <a href="desktop/README.md#install">Installation guide</a> · <a href="https://github.com/hitrich/prodspan/releases/tag/desktop-v0.2.0">What’s new in 0.2.0</a>
+  <strong>AI Copilot is included.</strong> Open the app and work offline. No account, API key, Docker or server setup.<br>
+  <a href="desktop/README.md#install">Installation guide</a> · <a href="https://github.com/hitrich/prodspan/releases/tag/desktop-v0.3.0">What’s new in 0.3.0</a>
 </p>
 
 ## Install ProdSpan Desktop
@@ -38,34 +38,44 @@
 
 The Mac app isn’t notarized by Apple and the Windows installer is unsigned. Your computer may show a warning or block installation. [Get installation help](desktop/README.md#if-your-computer-blocks-installation).
 
-Open ProdSpan and choose **New product** to start your own project, or try the editable example below.
+The download includes a small AI model that runs on your computer. Open ProdSpan and follow the guide, or choose **Skip guide** to go straight to your workspace.
 
-## “Looks good!” Which version did they approve?
+## Why can’t customers finish checkout?
 
-In **Cutroom**, a sample product for video editors, a client approves a video by email. The editor has sent three versions. Now they have to chase the client for an answer. Why didn’t the client use the approval button?
+Four customers say they can’t pay. One says the page freezes. Another says the Pay button stays gray. Do you redesign checkout, or is there a smaller fix?
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/local-overview-dark.png">
-  <img src="docs/readme/local-overview.png" width="100%" alt="Cutroom on desktop. The idea to approve a video without signing up sits above the comments behind it and a launch checklist.">
-</picture>
+Open **Data sources → Add surface**. A surface is the part of your product you want to improve. Name it **Checkout** and choose **Create surface**. Add your own feedback or try the four fictional reports below.
 
-> “I had five minutes before my train. I tapped approve on my phone, saw the sign-up form and closed the tab.”
->
-> Nina, a fictional client in Cutroom
+<details>
+<summary><strong>Try the checkout example</strong></summary>
 
-Open **Feedback → Find patterns**. Three people mention sign-up, two want clearer version labels and one wants to comment on a specific frame. Choose **Read original notes** to see their words before you decide.
+Under **Try a sample**, choose **CSV**. Replace the example in **Import content** with these lines. The copy button is in the top right of the code block.
 
-![ProdSpan groups the six comments by topic. Each group opens the original notes and the idea they support.](docs/readme/local-patterns.png)
+```csv
+title,body,account_id
+Checkout freezes,The payment form stops responding after I change my address.,coast
+Checkout on mobile,After editing my delivery address I cannot tap Pay.,birch
+Checkout blocked,I changed the street name and the payment button stopped responding.,field
+Checkout problem,The pay button stays disabled after I update my address.,maple
+```
 
-Choose **See linked idea**. The first design lets clients watch the latest cut from a private link and approve that exact version without creating an account. Comments tied to a video frame can wait.
+Select **Checkout** under **Product surface**, then choose **Import signals → View latest signals**. Each row opens the original customer report.
+
+</details>
+
+Open **Ask expert** with <kbd>⌘</kbd> + <kbd>J</kbd> on Mac or <kbd>Ctrl</kbd> + <kbd>J</kbd> on Windows. Choose **Scout** and ask *“Which problems do customers report in Checkout?”*
+
+![ProdSpan Desktop working offline. Scout points to the address change and shows a customer's original report beside the four checkout tickets.](docs/readme/desktop-copilot.png)
+
+Choose **View sources** to read the reports. All four customers had just edited their address. That gives you a specific step to test before you change the whole checkout.
 
 ## Design with AI
 
-**Start with the brief.** In **Product brief**, choose **Draft a brief**. ProdSpan pulls together who has the problem, what you’ll change and how you’ll know it helped. Edit the draft before you save it.
+**Compare two fixes.** Choose **Map possible solutions** or ask Copilot *“Should we keep Pay available while we check the address, or explain why it’s disabled? What would a customer see in each case?”*
 
-**Try two designs.** Choose **Copy design prompt** and paste it into an AI tool you trust. The prompt asks for two possible designs, a screen-by-screen walkthrough of the simpler one and a short test to run with a customer. It includes only your saved brief and the instructions. Review the text before sharing it.
+**Write the test.** Ask *“How could I tell whether the new design works?”* For this example, ask someone to change the street number on a phone and finish the order. Watch where they pause. Keep the reports and the design decision together in **Strategic bets**.
 
-**Decide when to ship.** In **Launch**, choose **Suggest tasks** and add the ones you need. For Cutroom, invite ten clients to try the new design. Can at least eight approve the right video on their phone without help? Record the result and decide what to change next.
+**Check the release.** Plan the rollout in **Launch**. After you ship, bring in the next round of feedback and compare it with the original reports in **Signals**. If the same complaint returns, you can trace it back to the change you made.
 
 <p align="center">
   <picture>
@@ -74,17 +84,17 @@ Choose **See linked idea**. The first design lets clients watch the latest cut f
   </picture>
 </p>
 
-### Start your own product
+## What runs on your computer?
 
-Choose **New product** and add one customer comment or a problem you’ve noticed. Open **Ask expert** with <kbd>⌘</kbd> + <kbd>J</kbd> on Mac or <kbd>Ctrl</kbd> + <kbd>J</kbd> on Windows. Try asking *“What keeps coming up?”* or *“What’s still open?”*
+The desktop app includes all 15 workspace pages and ten AI helpers. Explore requests in **Idea Radar**, compare alternatives in **Competitors**, set **Check rules** and review proposed changes in the **AI inbox**. **Ask expert** uses the built-in Qwen model by default. Check its answers against the linked reports.
 
-The desktop helper analyzes notes and suggests briefs and tasks on your computer. It works offline without a generative model. Your projects stay on this device. Use **Backups → Save a backup** to keep a copy or [move your work to another computer](desktop/README.md#keep-a-backup).
+Your projects and conversations stay on this computer. Automated checks run while ProdSpan is open. Connecting a service can send data to that service. Some advanced AI tasks, such as translating a question into a search filter, need a separate model connection. [See what’s included and how to back up your work](desktop/README.md#keep-a-backup).
+
+**Upgrading from 0.2?** ProdSpan copies your own projects into the new workspace once. Find them in **Surfaces**. **File → Open 0.2 Projects** opens the originals, including the old sample. Later edits stay separate.
 
 ## Work with a team
 
-If your team already uses ProdSpan, select **Connect to a team** and paste its link. The shared workspace in the film brings together customer conversations, usage, revenue and release history. Teams can [connect an AI model](docs/demo.md#connect-an-agent) to ask follow-up questions and review suggested changes together.
-
-Local and team projects stay separate. To return to your own products, choose **File → Open Local Workspace**. This also works if you’re upgrading from the previous desktop version.
+If your team already uses ProdSpan, choose **File → Connect to a Team** and paste its address. A shared workspace lets you invite colleagues, share live links and receive updates from other tools when your computer is off. Choose **File → Open Local Workspace** to return. Your personal and team workspaces stay separate.
 
 <details>
 <summary><strong>See how a team investigates a checkout problem</strong></summary>

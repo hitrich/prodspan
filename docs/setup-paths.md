@@ -1,6 +1,6 @@
 # Set up ProdSpan
 
-Open **Product setup** in the account menu or visit `/get-started` on your ProdSpan server. A new workspace shows the choices on first launch. The browser and desktop app use the same workspace records. The desktop app asks for your server address first.
+Open **Product setup** in the account menu or visit `/get-started` on your ProdSpan server. A new workspace shows the choices on first launch. [ProdSpan Desktop](../desktop/README.md) starts with a personal workspace and an on-device AI Copilot. **File → Connect to a Team** opens the shared workspace that you use in a browser. The steps below cover team setup.
 
 Owners and product leads can configure these paths. Engineers can import reports and set up tracking with an authorized key. Viewers can explore existing data. Use a private, authenticated server for customer data and credentials. Sample workspaces contain fictional activity.
 

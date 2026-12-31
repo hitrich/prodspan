@@ -10,7 +10,7 @@ ProdSpan starts with four workspace links. Choose **Core pulse** in the sidebar 
 
 ## Use the desktop app
 
-[ProdSpan desktop](../desktop/README.md) runs on macOS and Windows. It opens an editable Cutroom sample and saves your own products offline. You can use it without setting up anything else. To follow this **Acme team demo** in the desktop app, select **Connect to a team** and enter `http://localhost:3000` after starting the demo. Return to your own products with **File → Open Local Workspace**.
+[ProdSpan desktop](../desktop/README.md) runs on macOS and Windows. It opens your own product workspace with a built-in AI Copilot. The [offline checkout example](../README.md#why-cant-customers-finish-checkout) needs no setup. To follow this **Acme team demo** in the desktop app, select **Connect to a team** and enter `http://localhost:3000` after starting the demo. Return to your own products with **File → Open Local Workspace**.
 
 On first connection, owners and product leads can choose a setup path. Choose **Ink** or **Satin** and select **Continue** to tour the workspace and meet the helpers. Viewers can explore reports, surfaces and briefings.
 

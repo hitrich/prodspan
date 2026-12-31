@@ -17,11 +17,13 @@ This checkout is a source build. It does not require a registry account for the 
 
 Use `desktop-v<version>` for the desktop app. The version comes from [desktop/package.json](../desktop/package.json). This tag prefix keeps the independent Docker and Helm publication workflow from running.
 
-The [Desktop clients workflow](../.github/workflows/desktop.yml) runs the policy and Electron checks on native Apple silicon, Intel Mac and Windows x64 runners. Each installer must open the bundled sample offline, explain a pattern in its feedback, save a new product and reopen it in a separate process. The Windows test also reinstalls the application over the same profile. On `main`, the workflow collects the tested disk images and Windows installer, calculates SHA-256 checksums and creates [GitHub build attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations). The workflow has no release publishing permission.
+The [Desktop clients workflow](../.github/workflows/desktop.yml) runs the policy and Electron checks on native Apple silicon, Intel Mac and Windows x64 runners. Each installer must open an empty workspace with the renderer offline, save a product surface, import four reports, generate a cited answer with the bundled model and reopen the same product and conversation in a separate process. The Windows test also reinstalls the application over the same profile. On `main`, the workflow collects the tested disk images and Windows installer, calculates SHA-256 checksums and creates [GitHub build attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations). The workflow has no release publishing permission.
 
 1. Select a successful run on `main`. Check that its commit matches the intended source and all three native jobs passed. Review the signing status and supported platforms in the release notes.
 2. Download the four artifacts into an empty directory. Verify each file against the checksum list and the source commit.
 3. Create a draft for that commit with both DMGs, the setup EXE and `SHA256SUMS.txt`. Leave CI archives and raw build directories out. After publication, verify the public downloads before updating the [README](../README.md) links.
+
+To transfer all four files inside GitHub, create an empty draft for the exact build commit. Run [Stage desktop installers](../.github/workflows/desktop-draft.yml) on `main` with that draft tag and the successful desktop run ID. The workflow checks the source commit and SHA-256 list, uploads the files and leaves publication for manual review.
 
 On macOS or Linux with GitHub CLI installed, set `RUN_ID` to the desktop workflow run number from its URL and `COMMIT` to the full commit ID on that run. Run these commands from the empty directory.
 

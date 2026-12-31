@@ -1,6 +1,6 @@
 # ProdSpan Desktop
 
-**Install once and start a product on your computer.** You can collect feedback, plan a design and track a launch offline. There’s no account to create, server to set up or AI key to enter.
+**Your product workspace and AI Copilot run on your computer.** Import customer feedback, compare designs and plan a launch. The installer includes the AI model and local storage. You don’t need a server, Docker, an account or an API key.
 
 ## Install
 
@@ -29,30 +29,34 @@ Keep your system protections enabled. If you already use a team workspace, you c
 
 ## Try your first product
 
-Open ProdSpan to explore **Cutroom**, a fictional video review app. Everything in the sample is editable. Choose **Quick guide** in the sidebar any time.
+Open ProdSpan and follow the guide, or choose **Skip guide**. A new personal workspace starts empty. Use **Browse pages** to see all 15 pages.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/local-overview-dark.png">
-  <img src="../docs/readme/local-overview.png" width="100%" alt="Cutroom’s first screen shows the next idea, the customer notes behind it and the launch checklist.">
-</picture>
+1. Go to **Data sources → Add surface**. A surface can be your whole product or one part of it, like **Checkout**. Name it and choose **Create surface**.
+2. Paste a few customer comments or select **CSV** under **Try a sample**. Select your product surface, choose **Import signals**, then **View latest signals**. [Try four example reports](../README.md#why-cant-customers-finish-checkout).
+3. Open **Ask expert**. Choose **Scout** and ask *“What problems do these customers have in common?”* Use **View sources** to read the original reports. A first answer can take longer while your computer loads the model.
+4. Try **Map possible solutions**. Ask what you could change and how to test it. Use **Strategic bets** to describe the change and **Launch** to plan the rollout.
 
-1. Open **Feedback → Find patterns**. Expand the notes behind the first suggestion to see why some clients leave before approving a video.
-2. Open **Ideas** and choose the one about approving a cut without signing up. You can see the customer comments that support it.
-3. Go to **Product brief → Draft a brief**. Read the draft, then edit the problem, proposed design and success measure. Save the version you want to build.
-4. Choose **Copy design prompt** to take the saved brief into an AI tool of your choice. Check the text for anything sensitive before pasting it elsewhere.
-5. Under **Launch**, try **Suggest tasks**. Add the ones you need, check them off and record how the test went.
+![Scout answering a question with the built-in model while the original reports stay visible.](../docs/readme/desktop-copilot.png)
 
-Choose **New product** to start with your own idea. Click the product name in the sidebar to switch between projects. **Ask expert** works offline. It groups related notes, finds relevant quotes and suggests next steps using this product’s information. It runs on-device and doesn’t call an AI service.
+## What works offline?
+
+**Ask expert** includes ten helpers. The built-in Qwen2.5-0.5B-Instruct model runs on this computer. It works best with specific questions about a few reports. Check its conclusions before you act. If it can’t ground a reply in your evidence, ProdSpan can fall back to a summary or ask for more information.
+
+You can work with your local product data, review evidence and proposed edits, write specifications, plan releases and track outcomes offline. Automated checks run while the desktop app is open. Desktop analytics use a local database. Some estimates can differ slightly from a team workspace.
+
+**AI connections** lets you choose another model. Translating a question into search filters, extracting competitor details with AI and generating playbook rationales need a configured provider. Online services may receive the data needed for your request and may charge you. A shared workspace is required for invitations, live shared links, external agents that need to reach ProdSpan and incoming webhooks.
 
 ## Keep a backup
 
-Your saved changes stay on this computer. **Backups → Save a backup** creates a file with all local products, including customer comments. Store it privately. To move to another computer, install ProdSpan there and choose **Backups → Restore a backup**. Restoring adds copies and keeps existing work.
+Use your computer’s backup service for the ProdSpan data folder. Quit ProdSpan before copying it. On Mac the folder is `~/Library/Application Support/ProdSpan`. On Windows it’s `%APPDATA%\ProdSpan`. Keep your backup private. The keys that unlock saved connections depend on your operating system account, so a folder copy alone may not work on another computer.
+
+**Upgrading from 0.2** — Your own projects are copied once, with their feedback, ideas, briefs and launch tasks. Start in **Surfaces**. The example stays in the old workspace. **File → Open 0.2 Projects** opens your originals and the old backup tools. Those tools only handle 0.2 projects. Later changes in either workspace stay separate. Choose **File → Open Local Workspace** to return.
 
 ## Connect
 
 Use this optional step if your team already shares a ProdSpan workspace. Team projects, connected AI models and integrations live in that workspace. Connecting leaves your local projects on this computer. The two workspaces don’t sync.
 
-1. Choose **Connect to a team**. Paste the address your team uses in a browser, such as `https://prodspan.example.org`. Check the suggested address if you pasted a link to a particular page.
+1. Choose **File → Connect to a Team**. Paste the address your team uses in a browser, such as `https://prodspan.example.org`. Check the suggested address if you pasted a link to a particular page.
 2. Select **Connect** and sign in if prompted. On your first visit you can [pick a starting point](../docs/setup-paths.md), take a short tour or skip the guide. **Help → Getting Started** replays it.
 3. To work offline again, choose **File → Open Local Workspace**. ProdSpan remembers which workspace you used last.
 
@@ -81,20 +85,22 @@ Save a backup before uninstalling. On a shared computer, sign out and choose **F
 
 ## Privacy and permissions
 
-- Local projects and backups are plain JSON files. The app keeps the current save and the previous one in `local-workspace` under `~/Library/Application Support/ProdSpan` on macOS or `%APPDATA%\ProdSpan` on Windows. The whole local workspace can hold up to 16 MiB. A damaged latest save can be recovered from the previous one.
+- Your local workspace uses embedded PostgreSQL and SQLite in the `workspace` folder. Product records are stored on disk. ProdSpan uses your operating system’s key store to protect the keys for saved credentials. Keep your computer account private. Older 0.2 projects remain in `local-workspace`.
 - The desktop app reads local data only for the local workspace. Team pages have no desktop bridge. Each team origin has a separate browser partition. The optional `connection.json` contains the last team address and whether to reopen the local workspace.
-- Local mode loads its artwork and fonts from the app. **Copy** and **Copy design prompt** use the system clipboard. Saving and restoring backups use native file pickers. The app denies requests to read the clipboard, record media, use location or send notifications.
+- Local mode loads the interface, fonts and model from the app. The desktop shell denies requests for clipboard reads, media recording, location and notifications.
 - Team workspace navigation stays on the chosen origin. External HTTPS links ask for confirmation before opening in the system browser. Non-HTTPS external links and custom protocol launches are blocked.
 - Single sign-on opens a separate login window. Confirm the provider only if you recognize its hostname. The supported flow uses one HTTPS provider origin with a callback to the same ProdSpan origin. A provider that rejects embedded browsers or changes domains during sign-in may require signing in through the web browser instead. The browser and desktop app maintain separate sessions.
 - The packaged builds enable [Electron’s cookie encryption and ASAR integrity checks](https://www.electronjs.org/docs/latest/tutorial/fuses). macOS may ask for Keychain access to the app’s cookie store after an ad hoc rebuild. Verify the app’s source before responding. Setup does not need a password for the Mac or any Keychain changes.
 
 ## Run from source
 
-Use Node.js 22.14 or newer and npm. This is a standalone project outside the web pnpm workspace. From the repository root, run the following commands. Electron downloads the platform runtime on first use.
+Use Node.js 22.14 or newer, npm and pnpm 10.30.3. Run these commands from the repository root. The first build downloads the platform runtime and the pinned Qwen model, verifies the model checksum and tests inference. For a cached copy, set `PRODSPAN_GGUF_FILE` to the path of the exact model listed in [prepare.mjs](embedded/copilot/prepare.mjs). Build on the target operating system and processor.
 
 ```sh
+pnpm install --frozen-lockfile
 cd desktop
 npm ci
+npm run build:desktop
 npm start
 ```
 
@@ -102,10 +108,11 @@ The local screens use the system appearance and reduced-motion preference. To pr
 
 ## Test
 
-Run these in `desktop/`. The local test starts with an empty profile and exercises a full offline journey, including backups and reopening the app. The team test starts two disposable HTTP servers to check sign-in boundaries, switching and recovery.
+After building, run these in `desktop/`. The full test opens every page with the renderer offline, imports four reports, verifies an answer from the bundled model and reopens the conversation. The local test checks the 0.2 archive. The team test uses two disposable HTTP servers to check switching and recovery.
 
 ```sh
 npm test
+npm run test:full
 npm run test:local
 npm run test:smoke
 ```
@@ -120,7 +127,7 @@ npm run test:workspace -- http://localhost:3000
 
 ## Package
 
-Run `npm ci` in `desktop/` first. Use the commands for your platform. Build the macOS disk images on a Mac with Xcode command line tools.
+Complete [the source build](#run-from-source) first. In `desktop/`, choose the command matching your processor. Build the macOS disk images on a Mac with Xcode command line tools.
 
 ```sh
 npm run package:mac -- arm64
