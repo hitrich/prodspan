@@ -8,9 +8,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://hitrich.github.io/prodspan/">Play with sound</a></strong>
-  &nbsp;·&nbsp; <a href="#run-locally">Run locally</a>
-  &nbsp;·&nbsp; <a href="#contribute">Contribute</a>
+  <strong><a href="https://hitrich.github.io/prodspan/" title="31 seconds with sound and English captions">Play film</a></strong>
+  · <a href="#run-locally">Run locally</a>
+  · <a href="#contribute">Contribute</a>
 </p>
 
 <p align="center">

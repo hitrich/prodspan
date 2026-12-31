@@ -9,6 +9,7 @@ You can help by reproducing a bug, improving a setup guide, adding a test or bui
 | If you want to… | Start here | A useful first check |
 | --- | --- | --- |
 | Improve a guide | [Setup paths](docs/setup-paths.md) | Follow one path in the demo and compare each instruction with the screen. |
+| Animate a mascot | [README crew](scripts/readme-crew.mjs) | After installing dependencies, run `pnpm exec playwright install chromium` and `node scripts/readme-crew.mjs`. Check the wave and the [reduced-motion portrait](docs/readme/crew.png) on light and dark backgrounds. |
 | Work on charts | [Trend scale](apps/web/src/core/trend-scale.ts) | Try a missing value or a date range that crosses midnight in the [scale tests](apps/web/src/core/trend-scale.test.ts). |
 | Change a filter | [Query language](packages/query-lang/src) | Add an example to the [parser tests](packages/query-lang/src/query.test.ts) and check the bound values. |
 | Connect a new source | [Connector starter](templates/connector-starter) | Test a duplicate delivery. The ingestion layer handles validation, scrubbing, tenant isolation and deduplication. |
