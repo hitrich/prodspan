@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProdSpan · Build with evidence</title>
+<meta name="description" content="A 31-second tour of ProdSpan, a self-hosted product workspace. Trace customer reports to decisions and check what happened after launch.">
+<meta property="og:title" content="ProdSpan · Build with evidence">
+<meta property="og:description" content="What should you build next? Take the 31-second tour.">
+<meta property="og:image" content="https://hitrich.github.io/prodspan/cover.png">
+<meta name="theme-color" content="#0c0c10">
+<link rel="icon" href="span.png">
+<link rel="preload" as="font" href="variable.woff2" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Figtree;src:url(variable.woff2) format("woff2");font-weight:300 900;font-display:swap}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#0c0c10;color:#f5f5f7;font:480 16px/1.45 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(calc(100% - 76px),1250px,max(850px,(100dvh - 244px)*16/9));margin:auto;padding-block:clamp(20px,3dvh,52px) 36px}
+h1{margin:0;font-size:26px;letter-spacing:-.055em;line-height:1.1;font-weight:740}
+a,button,summary{border:0;color:inherit;background:none;text-decoration:none;font:inherit;cursor:pointer;padding:0;touch-action:manipulation}
+a:focus-visible,button:focus-visible,summary:focus-visible,video:focus-visible{outline:3px solid #ffb965;outline-offset:4px;border-radius:5px}
+header,header nav,header a,h1,footer,footer nav,summary,.play{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{margin-bottom:19px}
+header nav{gap:26px;font-size:15px}
+header a{gap:6px}
+header a img{width:43px;aspect-ratio:1;transition:transform .35s cubic-bezier(.1,.85,.35,1.3)}
+header a:hover img{transform:rotate(-12deg) translateY(-2px)}
+h1 span{letter-spacing:-.02em;font-size:16px;color:#aaa9b3;font-weight:470;margin-left:15px}
+header nav a:first-child{color:#ffb880;font-weight:630}
+svg{width:17px;height:17px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;fill:none}
+.screen{position:relative;aspect-ratio:16 / 9;background:#151419;border-radius:16px;box-shadow:0 18px 54px #0004}
+video{display:block;width:100%;height:100%;border-radius:inherit}
+.play{position:absolute;left:9.8%;top:76%;color:#19151c;background:#fff9ef;border-radius:32px;font-weight:680;gap:.58em;letter-spacing:-.02em;padding:.7em 1.03em;box-shadow:0 3px 20px #11071140;transition:transform .18s,background .18s;font-size:clamp(14px,1.4vw,18px)}
+.play[hidden]{display:none}
+.play:hover{background:#ffd6ae;transform:translateY(-2px)}
+.play:active{transform:scale(.97)}
+.play span{font-variant-numeric:tabular-nums;font-weight:525;color:#665147}
+.play svg{width:.92em;height:.92em;fill:currentColor;stroke:none}
+.chapters[hidden]{display:none}.chapters{margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.chapters button{position:relative;text-align:left;padding-top:13px;padding-bottom:8px;display:flex;align-items:baseline;gap:9px;font-weight:570;color:#c0bdc6;letter-spacing:-.015em}
+.chapters time{color:#aba8b3;font-size:13px;font-variant-numeric:tabular-nums;font-weight:530}
+.chapters button::before,.chapters button::after{position:absolute;top:0;left:0;width:100%;height:4px;background:#37353e;content:"";border-radius:8px}
+.chapters button::after{background:linear-gradient(90deg,#ff855d,#ffd290);transform:scaleX(var(--done,0));transform-origin:left}
+.chapters [aria-current="true"]{color:#fff}
+.chapters [aria-current="true"] time{color:#ffae77}
+.chapters button:hover::before{background:#76717c}
+footer{margin-top:15px;padding-top:16px;border-top:1px solid #27262c;gap:14px;flex-wrap:wrap}
+footer,summary{color:#b2b0ba;font-size:14px}
+footer nav{gap:18px}
+summary{list-style:none;width:max-content;min-height:40px;gap:6px}
+summary::-webkit-details-marker{display:none}
+summary svg{transition:transform .16s}
+[open] summary svg{transform:rotate(180deg)}
+details p{max-width:60ch;margin:0 0 .9em;color:#e8e4e5}
+details{padding-top:4px}
+summary:hover,footer a:hover,header nav a:hover,.chapters button:hover{color:#fff}
+@media (max-width:880px){main{width:calc(100% - 40px)}.chapters button{flex-direction:column;gap:0;font-size:15px}h1 span{display:none}}
+@media (max-width:600px){main{width:calc(100% - 28px);padding-top:15px}header{margin-bottom:17px}h1{font-size:22px}header nav{gap:15px;font-size:14px}header a{gap:4px}header a img{width:34px}.screen{border-radius:10px}.play{font-size:13px;padding:8px 12px;gap:6px;top:75%;min-height:36px}.chapters{grid-template-columns:1fr 1fr;gap:17px 14px}.chapters button{padding-block:12px 4px;font-size:16px}.chapters time{font-size:13px}footer{margin-top:17px;gap:11px}footer nav{gap:20px}details{padding-top:12px}}
+@media(max-width:360px){header nav{gap:10px;font-size:13px}h1{font-size:19px}header a img{width:27px}.play{min-height:32px;left:8%;gap:4px;font-size:12px}.chapters button{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body><main>
+<header>
+<h1><a href="https://github.com/hitrich/prodspan"><img src="span.png" alt="">ProdSpan</a><span>Build with evidence</span></h1>
+<nav aria-label="ProdSpan on GitHub">
+<a href="https://github.com/hitrich/prodspan#run-locally">Run locally</a>
+<a href="https://github.com/hitrich/prodspan">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+</nav></header>
+<div class="screen">
+<video controls preload="metadata" playsinline poster="cover.png" aria-label="ProdSpan product tour, 31 seconds" width="1920" height="1080">
+<source src="ProdSpan.mp4" type="video/mp4">
+<track src="ProdSpan.en.vtt" kind="captions" srclang="en" label="English">
+<a href="ProdSpan.mp4">Open the film</a>
+</video>
+<button class="play" hidden aria-label="Play film with sound, 31 seconds"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3Q4 1 6 2L18 9Q20 10 18 11L6 18Q4 19 4 17Z"/></svg>Play film <span>0:31</span></button>
+</div>
+<nav class="chapters" aria-label="Jump to a chapter" hidden>
+<button data-start="0"><time datetime="PT0S">0:00</time>Idea Radar</button>
+<button data-start="6.4"><time datetime="PT6.4S">0:06</time>Competitor gaps</button>
+<button data-start="14.9"><time datetime="PT14.9S">0:15</time>Launch results</button>
+<button data-start="19.8"><time datetime="PT19.8S">0:20</time>Pivot Studio</button>
+</nav>
+<footer><span>Acme demo workspace · Fictional data</span>
+<nav aria-label="Downloads"><a href="ProdSpan.mp4" download>Download 1080p</a><a href="https://github.com/hitrich/prodspan#contribute">Contribute</a></nav></footer>
+<details><summary>English transcript <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+<p>Meet ProdSpan. What should you build next? Turn customer feedback into product ideas.</p>
+<p>Compare competitors, feature by feature. Here, one gap puts ninety-six thousand dollars in annual recurring revenue at risk.</p>
+<p>Did your launch work? Day seven beat the target. Day thirty missed it.</p>
+<p>So, should you pivot? Twelve of fourteen partners came back. Keep the product. Test a new way to reach them.</p>
+<p>ProdSpan. Build with evidence.</p>
+</details>
+</main>
+<script>
+const film=document.querySelector("video"),launch=document.querySelector(".play"),nav=document.querySelector(".chapters");
+const chapters=[...nav.querySelectorAll("button")];
+const starts=chapters.map(c=>Number(c.dataset.start));
+function progress(){
+ const t=film.currentTime;
+ chapters.forEach((b,i)=>{
+   const start=starts[i],end=starts[i+1]??(film.duration||31);
+   b.style.setProperty("--done",String(Math.min(1,Math.max(0,(t-start)/(end-start)))));
+   b.setAttribute("aria-current",String(t>=start&&(i===chapters.length-1||t<end)));
+ });
+}
+function reveal(){film.controls=true;launch.hidden=true;}
+function begin(){reveal();film.play().catch(reveal)}
+launch.addEventListener("click",()=>{begin();film.focus({preventScroll:true})});
+film.addEventListener("play",reveal);
+film.addEventListener("error",reveal);
+film.addEventListener("click",()=>{if(!film.controls)begin()});
+chapters.forEach((b,i)=>b.addEventListener("click",()=>{film.currentTime=starts[i];begin();progress()}));
+for(const e of ["timeupdate","seeked","loadedmetadata","ended"])film.addEventListener(e,progress);
+film.controls=false;launch.hidden=false;nav.hidden=false;progress();
+</script></body></html>
