@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import { flipFuses, FuseV1Options as Fuse, FuseVersion } from "@electron/fuses";
 import { packager } from "@electron/packager";
 import yazl from "yazl";
+import { bundleNotices, createDiskImage, signingOptions } from "./mac-dmg.mjs";
 
 const platform = process.argv[2];
 const mac = platform === "darwin";
@@ -19,6 +20,16 @@ const root = path.resolve(import.meta.dirname, "..");
 const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
 const out = path.join(root, "dist");
 const name = manifest.productName;
+const fuses = {
+  [Fuse.RunAsNode]: false,
+  [Fuse.EnableNodeOptionsEnvironmentVariable]: false,
+  [Fuse.EnableNodeCliInspectArguments]: false,
+  [Fuse.EnableEmbeddedAsarIntegrityValidation]: true,
+  [Fuse.OnlyLoadAppFromAsar]: true,
+  [Fuse.EnableCookieEncryption]: true,
+  [Fuse.GrantFileProtocolExtraPrivileges]: false,
+};
+const signing = mac ? signingOptions() : null;
 await mkdir(out, { recursive: true });
 const [folder] = await packager({
   name,
@@ -41,25 +52,26 @@ const [folder] = await packager({
     Boolean(name) &&
     (!/^[/\\](?:src|assets|renderer|package\.json|LICENSE)(?:[/\\]|$)/.test(name) || /[/\\]\./.test(name)),
   win32metadata: { CompanyName: manifest.author, FileDescription: manifest.description },
-  ...(mac && { usageDescription: { LocalNetwork: "Connect to your ProdSpan server on this network." } }),
+  ...(mac && {
+    usageDescription: { LocalNetwork: "Connect to your ProdSpan server on this network." },
+    afterExtract: [
+      async ({ buildPath }) => {
+        await bundleNotices(root, buildPath);
+        // Change the Electron binary before applying a Developer ID signature.
+        if (signing) await flipFuses(path.join(buildPath, "Electron.app"), { version: FuseVersion.V1, ...fuses });
+      },
+    ],
+  }),
+  ...(signing && { osxSign: { identity: signing.identity, continueOnError: false } }),
 });
 
 const binary = path.join(folder, name + (mac ? ".app" : ".exe"));
-await flipFuses(binary, {
-  version: FuseVersion.V1,
-  resetAdHocDarwinSignature: mac,
-  [Fuse.RunAsNode]: false,
-  [Fuse.EnableNodeOptionsEnvironmentVariable]: false,
-  [Fuse.EnableNodeCliInspectArguments]: false,
-  [Fuse.EnableEmbeddedAsarIntegrityValidation]: true,
-  [Fuse.OnlyLoadAppFromAsar]: true,
-  [Fuse.EnableCookieEncryption]: true,
-  [Fuse.GrantFileProtocolExtraPrivileges]: false,
-});
+if (!signing) await flipFuses(binary, { version: FuseVersion.V1, resetAdHocDarwinSignature: mac, ...fuses });
 
 const archive = path.join(out, [name, manifest.version, mac ? "macOS" : "Windows", arch].join("-") + ".zip");
 if (mac) {
   execFileSync("codesign", ["--verify", "--deep", "--strict", binary]);
+  await createDiskImage({ root, binary, arch, fuses, signing, version: manifest.version });
   execFileSync("ditto", ["-c", "-k", "--keepParent", binary, archive]);
 } else {
   const zip = new yazl.ZipFile();

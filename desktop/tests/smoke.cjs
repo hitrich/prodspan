@@ -139,12 +139,24 @@ async function run(first, second) {
   await setup.emulateMedia({ reducedMotion: "reduce" });
   // Several helpers can be reacting at once. Reduced motion must stop all of them.
   await setup.waitForFunction(() => !document.querySelector(".ensemble [data-reaction]"));
+  await setup.click("#need-link");
+  await setup.waitForSelector("#local-help[open] summary:focus");
+  assert.equal(await setup.textContent("#terminal"), process.platform === "win32" ? "PowerShell" : "Terminal");
+  await capture(setup, "local-setup");
+  await setup.keyboard.press("Escape");
+  assert.equal(await setup.isVisible("#copy-command"), false);
+  await setup.keyboard.press("Escape");
+  await setup.waitForSelector("#welcome h1:focus");
   await setup.emulateMedia({ reducedMotion: null });
   await setup.click("#get-started");
   await setup.fill("#server", first + "/signals?q=onboarding");
   assert.equal(await setup.textContent("#use-origin"), "Use " + first);
-  await setup.click("#use-origin");
+  await setup.press("#server", "Enter");
+  await setup.waitForSelector("#use-origin:focus");
+  assert.match(await setup.textContent("#failure"), /workspace address/);
+  await setup.keyboard.press("Enter");
   assert.equal(await setup.inputValue("#server"), first);
+  assert.equal(await setup.textContent("#failure"), "");
   assert.equal(await setup.locator("#use-origin").isVisible(), false);
   await setup.fill("#server", "https://user:pass@demo.invalid/signals");
   assert.equal(await setup.locator("#use-origin").isVisible(), false);

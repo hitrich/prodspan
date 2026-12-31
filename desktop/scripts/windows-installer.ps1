@@ -1,0 +1,37 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param([switch] $Bootstrap)
+
+$ErrorActionPreference = 'Stop'
+if (-not $IsWindows) { throw 'Build the Windows installer on a Windows host.' }
+$desktop = Split-Path -Parent $PSScriptRoot
+$version = (Get-Content -Raw -LiteralPath "$desktop\package.json" | ConvertFrom-Json).version
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric desktop release version.' }
+foreach ($file in 'ProdSpan.exe', 'resources\app.asar') {
+    if (-not (Test-Path -LiteralPath "$desktop\dist\ProdSpan-win32-x64\$file" -PathType Leaf)) {
+        throw "Missing $file. Run npm run package:win -- x64 first."
+    }
+}
+
+if ($Bootstrap) {
+    # The GitHub Windows image does not include ISCC. Use the official release
+    # in portable mode, confined to a fresh directory on the build machine.
+    $tools = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))).FullName
+    $setup = Join-Path $tools 'innosetup-6.7.4.exe'
+    $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
+    $digest = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
+    Invoke-WebRequest -Uri $url -OutFile $setup
+    if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne $digest) {
+        throw 'The compiler download failed the pinned SHA-256 check.'
+    }
+    $flags = '/PORTABLE=1 /CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="{0}\compiler"' -f $tools
+    $process = Start-Process -FilePath $setup -ArgumentList $flags -Wait -PassThru
+    if ($process.ExitCode -ne 0) { throw "Compiler setup failed with code $($process.ExitCode)." }
+    $compiler = Join-Path $tools 'compiler\ISCC.exe'
+} else {
+    $compiler = (Get-Command ISCC.exe -CommandType Application -ErrorAction Stop).Source
+}
+
+& $compiler /Qp "/DProductVersion=$version" "$desktop\installer\windows.iss"
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with code $LASTEXITCODE." }
+Get-FileHash -Algorithm SHA256 -LiteralPath "$desktop\dist\ProdSpan-Windows-x64-Setup.exe"

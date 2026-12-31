@@ -1,13 +1,35 @@
-# ProdSpan desktop
+# ProdSpan Desktop
 
-ProdSpan desktop opens your self-hosted workspace in a native window on macOS or Windows. It includes the setup screens and reconnect controls. Your web server still runs the workspace, API, integrations and AI services.
+Open your team’s ProdSpan workspace in its own window. **Get the workspace link from the person who set up ProdSpan.** If you already use ProdSpan in a browser, copy that address. You can connect without installing any developer tools.
 
-![First launch with the five ProdSpan helpers](../docs/assets/welcome.png)
+## Install
+
+Choose the installer for your computer on [GitHub Releases](https://github.com/hitrich/prodspan/releases). You only need one file.
+
+### Mac
+
+1. Open the Apple menu and choose **About This Mac**. If **Chip** says Apple M1, M2 or another Apple chip, choose **Apple silicon**. If **Processor** says Intel, choose **Intel**. [Apple’s guide](https://support.apple.com/en-us/116943) shows where to look.
+2. Open the downloaded `.dmg` file. Drag **ProdSpan** onto **Applications** in the same window.
+3. Open **Applications** in Finder and double-click **ProdSpan**. You can eject the installer.
+
+### Windows
+
+1. Download **Windows 64-bit (x64)**. To check your PC, open **Settings → System → About** and look for **x64-based processor** under **System type**.
+2. Open **ProdSpan-Windows-x64-Setup.exe**. Select **Install**, leave **Open ProdSpan** selected and choose **Finish**.
+3. Next time, open **ProdSpan** from the Start menu or the desktop shortcut. The installer is just for your Windows account.
+
+### If your computer blocks installation
+
+The Mac app has an ad hoc signature and no Apple notarization. The Windows installer is unsigned. Your computer may show an unidentified developer or unknown publisher warning. If it blocks the app, you can **open your workspace link in your browser** and continue working. Keep security protections enabled. On a managed computer, ask your IT team for help.
+
+[Apple’s app safety guide](https://support.apple.com/en-us/102445) · [Microsoft’s SmartScreen guide](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
 ## Connect
 
-1. Start the web app or get its address from your team. Use the web address, such as `https://prodspan.example.org`, without a workspace path, query string, password or API token.
-2. Launch **ProdSpan** and choose **Get started**. Enter the address and select **Connect**.
+![The welcome screen with Get started and I don’t have a link below the five helpers](../docs/assets/welcome.png)
+
+1. Open **ProdSpan** and select **Get started**. Paste your **Workspace address**. A typical link looks like `https://prodspan.example.org`. If you pasted a page link, check the suggested address and select **Use**.
+2. Select **Connect**. If you don’t know the address, choose **I don’t have a link** on the welcome screen. The desktop app needs a running workspace. It does not start a server.
 3. Sign in if prompted. Choose **I have an idea**, **I’m building a product** or **I already have customers** to open a [personalized checklist](../docs/setup-paths.md). Choose **Continue** for the tour or **Skip guide** to go straight to your workspace.
 4. Select **Finish later** to pause. Use **Continue setup** on Overview or **Product setup** in the account menu to resume. **Change path** keeps your saved work.
 5. Replay the guide with **Help → Getting Started**. On an ordinary launch, the desktop client reconnects to your saved server.
@@ -18,7 +40,7 @@ For a local demo, run this in the [repository root](../README.md) with Docker an
 docker compose up --build --wait
 ```
 
-If you paste a link to a page, select **Use** with the suggested server address to remove its path and query. Check the host before connecting. Choose **How do I run ProdSpan locally?** on the address screen, then **Use http://localhost:3000**. The demo automatically signs you in to synthetic data. Keep it on loopback.
+Choose **How do I run ProdSpan locally?** on the address screen, then **Use http://localhost:3000**. The demo automatically signs you in to synthetic data. Keep it on loopback.
 
 ### Server compatibility
 
@@ -40,6 +62,12 @@ A failed startup, failed main page load or closed renderer opens the local recov
 | Reload | Cmd+R | Ctrl+R |
 | Commands | Cmd+K | Ctrl+K |
 | Ask expert | Cmd+J | Ctrl+J |
+
+## Update or uninstall
+
+To update, quit ProdSpan and install the new version using the same steps. On Mac, replace the old app when Finder asks. On Windows, run the new installer. This version has no automatic updater.
+
+Before removing ProdSpan from a shared computer, sign out and choose **File → Forget Server** for each workspace you used. On Mac, move the app from Applications to the Trash. On Windows, open **Settings → Apps → Installed apps**, find **ProdSpan** and choose **Uninstall**. Your team’s workspace stays on the server.
 
 ## Privacy and permissions
 
@@ -81,25 +109,29 @@ npm run test:workspace -- http://localhost:3000
 
 ## Package
 
-Start with `npm ci` in `desktop/`. Build macOS on a Mac. Windows packages can be built on any supported development host. The scripts create a platform folder and a versioned ZIP under `desktop/dist/`. Run only the commands for your targets.
+Run `npm ci` in `desktop/` first. Use the commands for your platform. Build the macOS disk images on a Mac with Xcode command line tools.
 
 ```sh
 npm run package:mac -- arm64
 npm run package:mac -- x64
-npm run package:win -- x64
 ```
 
-On macOS, extract the ZIP and move **ProdSpan.app** to Applications. On Windows, extract the entire ZIP before opening **ProdSpan.exe**. Keep the executable and resource directories together. The native icons are committed in `build-icons/`. After replacing the 1024 × 1024 source PNG, regenerate both formats on macOS with `node scripts/icons.mjs`.
+The disk images in `dist/` contain ProdSpan and an Applications shortcut. Set `PRODSPAN_MAC_SMOKE=1` on a matching processor to test the copied application as well as the mounted image. Without signing credentials the app uses an ad hoc signature.
 
-These are local builds. macOS uses an ad hoc signature without Apple notarization. Windows packages are unsigned. Operating systems can warn about or block these builds. A public release needs appropriate developer signing and distribution checks. There is no automatic publisher or updater.
+For Windows, run these commands in PowerShell on an x64 Windows build machine.
+
+```powershell
+npm run package:win -- x64
+./scripts/windows-installer.ps1 -Bootstrap
+./scripts/windows-smoke.ps1
+```
+
+The installer build uses Inno Setup. The `-Bootstrap` option downloads and verifies a pinned compiler in a temporary directory. Omit it if `ISCC.exe` is already on your path. Run the smoke test only on a disposable Windows runner. It installs, launches and removes the packaged client. End users only need the installer.
+
+Both platforms also produce a versioned ZIP for local testing. The native icons live in `build-icons/`. After replacing the 1024 × 1024 source PNG, run `node scripts/icons.mjs` on macOS to regenerate the icons.
+
+See [desktop releases](../docs/release.md#desktop-releases) for checksums, build attestations and the publication process.
 
 ### Verification status
 
-| Target | Checked |
-| --- | --- |
-| Apple silicon macOS | Verified the app signature, launched the packaged app and loaded an isolated test workspace. |
-| Intel macOS | Built the x64 ZIP and verified the local app signature. No Intel hardware run. |
-| Windows x64 | Built the portable ZIP and checked the executable, archive and bundled files. No Windows hardware run. |
-| Linux test host | Ran policy tests, Electron setup and recovery flows, storage isolation, download checks and the web workspace smoke test. |
-
-Live identity-provider login and signed public distribution remain unverified. The client needs an available server to display workspace data.
+The [desktop workflow](https://github.com/hitrich/prodspan/actions/workflows/desktop.yml) reports each build separately. It checks the installed client on macOS with Apple silicon, macOS with Intel and Windows x64. Its isolated test workspaces use sample data. It does not test your network, identity provider or organization’s installation policy.

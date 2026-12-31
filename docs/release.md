@@ -10,8 +10,36 @@ This checkout is a source build. It does not require a registry account for the 
 4. Test vendor integrations against dedicated development accounts. Check routing, signatures, replay protection, consent, erasure, alert links and permission revocation. Configure allowed external destinations explicitly. Verify a draft pull request only against an authorized repository.
 5. Review keyboard navigation, screen-reader behavior, high contrast, reduced motion and touch on target browsers. Inspect visual changes and annotate regressions. Audit third-party notices and the dependency lock, then review the generated API schema for examples containing secrets.
 6. Run the image workflow manually. Verify native scan results, both architectures, resource limits, origin configuration, Caddy streaming and the supported storage versions. Test the Helm release in an isolated namespace with backups and a rollback plan.
-7. Publish approved packages and a signed version tag only after sign-off. A published GitHub release triggers [container delivery](../.github/workflows/release-docker.yml). Verify signatures, published digests and package contents before replacing checkout instructions with registry commands.
+7. Publish approved packages and a signed version tag only after sign-off. Published server releases trigger [container delivery](../.github/workflows/release-docker.yml). Desktop tags are excluded. Verify signatures, published digests and package contents before replacing checkout instructions with registry commands.
 8. For a public sandbox, use a separate host with read-only mode, synthetic data and no provider keys. Install the [scheduled refresh](../infra/docker/sandbox.cron), verify denied writes after every refresh and monitor availability. Do not share the private demo.
+
+## Desktop releases
+
+Use `desktop-v<version>` for the desktop app. The version comes from [desktop/package.json](../desktop/package.json). This tag prefix keeps the independent Docker and Helm publication workflow from running.
+
+The [Desktop clients workflow](../.github/workflows/desktop.yml) runs the policy and Electron checks on native Apple silicon, Intel Mac and Windows x64 runners. On `main`, it collects the tested disk images and Windows installer, calculates SHA-256 checksums and creates [GitHub build attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations). The workflow has no release publishing permission.
+
+1. Select a successful run on `main`. Check that its commit matches the intended source and all three native jobs passed. Review the signing status and supported platforms in the release notes.
+2. Download the four artifacts into an empty directory. Verify each file against the checksum list and the source commit.
+3. Create a draft for that commit with both DMGs, the setup EXE and `SHA256SUMS.txt`. Leave CI archives and raw build directories out. After publication, verify the public downloads before updating the [README](../README.md) links.
+
+On macOS or Linux with GitHub CLI installed, set `RUN_ID` to the desktop workflow run number from its URL and `COMMIT` to the full commit ID on that run. Run these commands from the empty directory.
+
+```sh
+for artifact in desktop-checksums desktop-ProdSpan-macOS-arm64.dmg desktop-ProdSpan-macOS-x64.dmg desktop-ProdSpan-Windows-x64-Setup.exe
+do
+  gh run download "${RUN_ID:?Set RUN_ID}" --repo hitrich/prodspan --name "$artifact" || exit 1
+done
+shasum -a 256 --check SHA256SUMS.txt || exit 1
+for file in ProdSpan-macOS-arm64.dmg ProdSpan-macOS-x64.dmg ProdSpan-Windows-x64-Setup.exe
+do
+  gh attestation verify "$file" --repo hitrich/prodspan \
+    --signer-workflow hitrich/prodspan/.github/workflows/desktop.yml \
+    --source-digest "${COMMIT:?Set COMMIT to the desktop workflow commit}" || exit 1
+done
+```
+
+The attestation links a file to a GitHub workflow and source commit. Apple notarization and Windows publisher signing are separate checks. Keep the [installation guide](../desktop/README.md#install) accurate for each release.
 
 ## Assemble local release artifacts
 
@@ -37,4 +65,3 @@ We built ProdSpan to keep those pieces together. The self-hosted demo starts wit
 The app works without paid AI. You can connect a local model or pair a coding agent. Proposed edits have a review history. You can inspect what changed and undo an edit if the underlying record still matches.
 
 We would especially like feedback on the evidence trail. Which detail would you need before deciding whether to roll back the release?
-

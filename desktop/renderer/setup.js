@@ -3,6 +3,7 @@ const desktop = window.prodspanDesktop;
 const byId = (id) => document.getElementById(id);
 const field = byId("server");
 const useOrigin = byId("use-origin");
+const localHelp = byId("local-help");
 const copyCommand = byId("copy-command");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let initial;
@@ -17,6 +18,10 @@ function display(id) {
   window.scrollTo(0, 0);
   if (id === "address") {
     byId("cancel").textContent = initial.view === "change" ? "Cancel" : "Back";
+    if (localHelp.open) {
+      localHelp.querySelector("summary").focus();
+      return;
+    }
     field.focus({ preventScroll: true });
     field.select();
   } else {
@@ -55,6 +60,7 @@ function back() {
   if (busy || switching) return;
   if (initial.view === "change") return desktop.cancel();
   resetError();
+  localHelp.open = false;
   move(initial.view);
 }
 
@@ -94,6 +100,10 @@ async function connect(url) {
 }
 
 byId("get-started").onclick = byId("change").onclick = () => move("address");
+byId("need-link").onclick = () => {
+  localHelp.open = true;
+  move("address");
+};
 byId("cancel").onclick = back;
 byId("retry").onclick = () => connect(initial.server);
 byId("forget").onclick = () => desktop.forget();
@@ -101,7 +111,7 @@ byId("reload").onclick = () => location.reload();
 byId("local").onclick = () => {
   field.value = "http://localhost:3000";
   resetError();
-  document.querySelector("details").open = false;
+  localHelp.open = false;
   field.focus();
 };
 // Offer an edit for a pasted deep link. Never submit it or follow a link
@@ -150,15 +160,20 @@ copyCommand.onclick = async () => {
 };
 field.form.onsubmit = (event) => {
   event.preventDefault();
+  if (!useOrigin.hidden) {
+    field.setAttribute("aria-invalid", "true");
+    byId("failure").textContent = "This link opens a page. Check the workspace address below before using it.";
+    useOrigin.focus();
+    return;
+  }
   connect(field.value.trim());
 };
 document.addEventListener("keydown", (event) => {
   if (event.isComposing || event.defaultPrevented) return;
   if (current === "address" && event.key === "Escape") {
-    const help = document.querySelector("details");
-    if (help.open) {
-      help.open = false;
-      help.querySelector("summary").focus();
+    if (localHelp.open) {
+      localHelp.open = false;
+      localHelp.querySelector("summary").focus();
     } else back();
   } else if (event.key === "Enter" && event.target.tagName === "H1") {
     if (current === "welcome") byId("get-started").click();
@@ -233,6 +248,7 @@ reduced.addEventListener("change", follow);
 async function boot() {
   try {
     initial = await desktop.state();
+    byId("terminal").textContent = initial.platform === "win32" ? "PowerShell" : "Terminal";
     document.querySelector("footer").textContent = "ProdSpan " + initial.version;
     field.value = initial.server;
     document.querySelectorAll(".host").forEach((p) => {
