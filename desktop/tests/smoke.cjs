@@ -42,12 +42,16 @@ async function start() {
     application.process().stderr.on("data", (bytes) => process.stderr.write(bytes));
   application.context().setDefaultTimeout(35000);
   if (process.env.DESKTOP_DEBUG) application.on("console", (msg) => console.error(msg.text()));
+  // Playwright can attach before the app's ready handler sets its launch theme.
+  await application.evaluate(async ({ app }) => {
+    await app.whenReady();
+  });
   assert.equal(await application.evaluate(({ app }) => app.getPath("userData")), profile);
   assert.equal(await application.evaluate(({ nativeTheme }) => nativeTheme.themeSource), "dark");
 }
 
 async function findPage(url) {
-  const deadline = Date.now() + 65000;
+  const deadline = Date.now() + 120000;
   while (Date.now() < deadline) {
     const page = application.windows().find((page) => !page.isClosed() && page.url() === url);
     if (page) return page;

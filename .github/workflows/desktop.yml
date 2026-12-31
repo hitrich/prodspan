@@ -62,6 +62,7 @@ jobs:
       - name: Package desktop client
         env:
           PRODSPAN_MAC_SMOKE: "1"
+          PRODSPAN_INSTALLER_ONLY: "1"
         run: npm run ${{ matrix.package }} -- ${{ matrix.arch }}
       - name: Build and test the Windows installer
         if: runner.os == 'Windows'

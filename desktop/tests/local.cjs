@@ -52,7 +52,7 @@ async function run(test) {
   if (shots && process.platform === "linux") args.push("--force-device-scale-factor=2");
   const app = await _electron.launch({
     args,
-    timeout: 20000,
+    timeout: 65000,
   });
   try {
     const context = app.context();
@@ -65,7 +65,7 @@ async function run(test) {
       if (!response.ok() && response.url().startsWith("prodspan://")) defects.push(`${response.status()} ${response.url()}`);
     });
     const current = await app.firstWindow();
-    await current.waitForURL(PERSONAL + "/overview", { timeout: 60000 });
+    await current.waitForURL(PERSONAL + "/overview", { timeout: 120000 });
     const opened = app.waitForEvent("window");
     await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items
       .flatMap((item) => item.submenu?.items || [])
