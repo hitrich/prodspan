@@ -1,5 +1,7 @@
 # Explore the demo workspace
 
+[Watch the 31-second tour](https://hitrich.github.io/prodspan/) with sound, chapter controls and a transcript, or [download the English captions](readme/ProdSpan.en.srt).
+
 [Run ProdSpan locally](../README.md#run-locally), then open [Overview](http://localhost:3000/overview). Acme is a fictional company. The demo signs you in as an owner and keeps changes on your machine. Keep it on loopback.
 
 ![Acme’s Overview with the active checkout issue, comparisons and product health](readme/overview.png)

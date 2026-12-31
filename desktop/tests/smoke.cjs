@@ -1,12 +1,13 @@
 const assert = require("node:assert/strict");
-const { mkdtempSync, readFileSync } = require("node:fs");
+const { mkdtempSync, readFileSync, realpathSync } = require("node:fs");
 const { createServer } = require("node:http");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { _electron } = require("playwright-core");
 const { START } = require("../src/policy.cjs");
 
-const scratch = mkdtempSync(path.join(tmpdir(), "prodspan-desktop-"));
+// Electron canonicalizes the profile path, including /var → /private/var on macOS.
+const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "prodspan-desktop-")));
 const profile = path.join(scratch, "profile");
 console.log("Desktop smoke test in", scratch);
 let online = true;
@@ -136,7 +137,8 @@ async function run(first, second) {
   await scout.click();
   await setup.locator('.ensemble .scout[data-reaction="play"]').waitFor();
   await setup.emulateMedia({ reducedMotion: "reduce" });
-  await setup.locator(".ensemble [data-reaction]").waitFor({ state: "detached" });
+  // Several helpers can be reacting at once. Reduced motion must stop all of them.
+  await setup.waitForFunction(() => !document.querySelector(".ensemble [data-reaction]"));
   await setup.emulateMedia({ reducedMotion: null });
   await setup.click("#get-started");
   await setup.fill("#server", first + "/signals?q=onboarding");

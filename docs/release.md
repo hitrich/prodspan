@@ -15,7 +15,7 @@ This checkout is a source build. It does not require a registry account for the 
 
 ## Assemble local release artifacts
 
-Run in a fresh checkout with an active Python virtual environment and a private output directory. The packaging script checks OpenAPI references and operation IDs. It installs the built archives into a separate consumer directory and verifies both JavaScript module formats, the bridge CLI and the Python wheel. It uses the pnpm store populated by the checkout install and publishes nothing.
+Run in a fresh checkout with an active Python virtual environment and a private output directory. The packaging script checks OpenAPI references and operation IDs. It installs the built archives into a separate consumer directory and verifies both JavaScript module formats, the bridge CLI and the Python wheel. The consumer prefers cached packages and can fetch missing dependency metadata or packages from the configured registry. The script publishes nothing.
 
 ```sh
 pnpm install --frozen-lockfile

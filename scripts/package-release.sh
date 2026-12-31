@@ -16,10 +16,13 @@ node scripts/verify-exports.mjs "$stage"
 # Check the actual entry points in an isolated consumer outside the pnpm workspace.
 # Keep the directory for diagnosis on a failed run.
 consumer=$(mktemp -d "${TMPDIR:-/tmp}/prodspan-consumer-XXXXXX")
-printf '%s\n' '{"name":"prodspan-consumer","private":true}' > "$consumer/package.json"
+# Corepack leaves the workspace here. Keep the same pnpm version in the consumer.
+node -p 'JSON.stringify({name:"prodspan-consumer", private:true, packageManager:require("./package.json").packageManager})' > "$consumer/package.json"
 (
   cd "$consumer"
-  pnpm add --offline --ignore-scripts "$stage"/*.tgz
+  # A frozen checkout has tarballs but may lack the registry metadata needed
+  # to resolve the published packages' version ranges in a fresh project.
+  pnpm add --prefer-offline --ignore-scripts "$stage"/*.tgz
   node --input-type=module <<'NODE'
 import { ProdSpan } from "@prodspan/sdk";
 import { OpenProductSignalV1Schema } from "@prodspan/sdk/signal";

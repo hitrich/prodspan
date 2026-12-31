@@ -8,10 +8,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://hitrich.github.io/prodspan/">Play with sound · 0:31</a></strong>
-  &nbsp; · &nbsp; <a href="#run-locally">Run locally</a>
-  &nbsp; · &nbsp; <a href="docs/demo.md">Explore the demo</a>
-  &nbsp; · &nbsp; <a href="#contribute">Contribute</a>
+  <strong><a href="https://hitrich.github.io/prodspan/">Play with sound</a></strong>
+  &nbsp;·&nbsp; <a href="#run-locally">Run locally</a>
+  &nbsp;·&nbsp; <a href="#contribute">Contribute</a>
 </p>
 
 <p align="center">
@@ -28,7 +27,7 @@
 
 ## Run locally
 
-Use Git and Docker Compose v2 with `--wait` support. The demo includes 90 days of fictional activity. You can explore it without an AI account or API keys.
+Use Git and Docker Compose v2 with `--wait` support. [Explore the demo](docs/demo.md) with 90 days of fictional activity. You can try it without an AI account or API keys.
 
 ```sh
 git clone --depth 1 https://github.com/hitrich/prodspan.git
