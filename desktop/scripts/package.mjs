@@ -82,6 +82,11 @@ const archive = path.join(out, [name, manifest.version, mac ? "macOS" : "Windows
 if (mac) {
   execFileSync("codesign", ["--verify", "--deep", "--strict", binary]);
   await createDiskImage({ root, binary, arch, fuses, signing, version: manifest.version });
+}
+// Hosted builds publish the DMG or the Inno installer. Avoid compressing a second copy of the model.
+if (process.env.PRODSPAN_INSTALLER_ONLY === "1") {
+  console.log("Prepared installer contents", folder);
+} else if (mac) {
   execFileSync("ditto", ["-c", "-k", "--keepParent", binary, archive]);
 } else {
   const zip = new yazl.ZipFile();
@@ -94,4 +99,4 @@ if (mac) {
   zip.end();
   await written;
 }
-console.log(archive);
+if (process.env.PRODSPAN_INSTALLER_ONLY !== "1") console.log(archive);
