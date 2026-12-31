@@ -30,6 +30,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../shared";
+import { desktop } from "../desktop";
 import { allowLetters } from "../core/url";
 
 export type Row = Record<string, unknown>;
@@ -853,7 +854,12 @@ export function Dialog({
               </button>
             </div>
           )}
-          {drawer && <CopyButton text={window.location.href} />}
+          {drawer &&
+            (desktop ? (
+              <CopyButton label="Copy title" text={title} />
+            ) : (
+              <CopyButton text={window.location.href} />
+            ))}
           <button
             type="button"
             className="icon-btn"

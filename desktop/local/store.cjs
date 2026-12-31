@@ -302,4 +302,4 @@ function createStore(userDataPath) {
   };
 }
 
-module.exports = { createStore, MAX_BYTES };
+module.exports = { createStore, MAX_BYTES, decode };

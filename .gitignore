@@ -29,3 +29,6 @@ test-results/
 *.age
 *.p12
 *.pfx
+
+# Built desktop frontend, API and packaged local model
+/desktop/runtime/

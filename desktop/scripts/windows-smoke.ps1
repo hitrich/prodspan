@@ -62,7 +62,7 @@ try {
     foreach ($path in (@($key, $exe, $uninstaller, "$appDir\resources\app.asar") + $shortcuts)) {
         if (Test-Path -LiteralPath $path) { throw "Uninstall left an item behind: $path" }
     }
-    if (-not (Test-Path -LiteralPath "$profileDir\local-workspace\state.json")) {
+    if (-not (Test-Path -LiteralPath "$profileDir\workspace\postgres\PG_VERSION")) {
         throw 'The uninstaller removed local projects.'
     }
 } finally {

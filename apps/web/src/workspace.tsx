@@ -88,6 +88,7 @@ import { PageDirectory } from "./page-directory";
 import { Shortcuts, LinkBuilder } from "./workspace-tools";
 import { CommandPreview } from "./workspace-tools.preview";
 import { Guidance } from "./guidance";
+import { connectTeam, desktop } from "./desktop";
 import "./product/product.css";
 
 function OpeningPage(): ReactElement {
@@ -400,7 +401,7 @@ export default function Workspace() {
   return (
     <MotionConfig reducedMotion="user">
       <ChromeProvider theme={theme === "dark" ? "ink" : "satin"} className="prodspan">
-        {auth.status === 401 || auth.status === 403 ? (
+        {!desktop && (auth.status === 401 || auth.status === 403) ? (
           <Login refresh={auth.reload} theme={theme} />
         ) : auth.data && !switching ? (
           <Tooltip.Provider delayDuration={220} skipDelayDuration={280}>
@@ -412,12 +413,14 @@ export default function Workspace() {
             <WelcomeCrew />
             <h1>Can’t open your workspace</h1>
             <p role="alert">
-              {auth.status
-                ? auth.error
-                : "Check your connection and make sure the ProdSpan server is running."}
+              {desktop
+                ? "Try opening your workspace again. If the problem continues, quit ProdSpan and reopen it."
+                : auth.status
+                  ? auth.error
+                  : "Check your connection and make sure the ProdSpan server is running."}
             </p>
             <button className="btn primary" disabled={auth.refreshing} onClick={auth.reload}>
-              {auth.refreshing ? "Connecting…" : "Try again"}
+              {auth.refreshing ? (desktop ? "Opening…" : "Connecting…") : "Try again"}
             </button>
           </main>
         ) : (
@@ -691,6 +694,7 @@ function Shell({
     }
   }
   async function share() {
+    if (desktop) return setBuilder(true);
     const url = new URL(location.href);
     const frozen = patched(url.searchParams, {
       ...absoluteRange(url.searchParams),
@@ -1118,17 +1122,21 @@ function Shell({
     },
     {
       id: "builder",
-      detail: "Choose the time window and filters to share.",
+      detail: desktop
+        ? "Export a report or open a team workspace."
+        : "Choose the time window and filters to share.",
       keywords: ["share", "link", "url", "dates", "utc"],
-      label: "Build a shareable URL",
+      label: desktop ? "Share this view" : "Build a shareable URL",
       icon: <Clipboard />,
       run: () => setBuilder(true),
       shortcut: shortcut("⌘ ⇧ D"),
     },
     {
       id: "link",
-      detail: "Freeze this time window and copy the link.",
-      label: "Copy link with exact dates",
+      detail: desktop
+        ? "Choose a briefing or a list of signals."
+        : "Freeze this time window and copy the link.",
+      label: desktop ? "Export a report" : "Copy link with exact dates",
       icon: <Clipboard />,
       run: share,
       shortcut: shortcut("⌘ ⇧ C"),
@@ -1313,9 +1321,11 @@ function Shell({
                         <span>
                           <b>{session.user.full_name}</b>
                           <small>
-                            {session.demo && workspace?.slug === "cutroom"
-                              ? "Sample workspace"
-                              : session.user.email}
+                            {desktop
+                              ? "On this computer"
+                              : session.demo && workspace?.slug === "cutroom"
+                                ? "Sample workspace"
+                                : session.user.email}
                           </small>
                         </span>
                         <ChevronDown />
@@ -1329,7 +1339,9 @@ function Shell({
                         >
                           <div className="popup-profile">
                             <b>{session.user.full_name || session.user.email}</b>
-                            {session.user.full_name && <span>{session.user.email}</span>}
+                            {session.user.full_name && (
+                              <span>{desktop ? "On this computer" : session.user.email}</span>
+                            )}
                             <span>
                               {session.demo ? "Demo workspace" : workspace?.name} ·{" "}
                               {session.role.replaceAll("_", " ")}
@@ -1350,7 +1362,18 @@ function Shell({
                                 {x.shortcut && <KeyHint keys={x.shortcut.split(" ")} aria-hidden="true" />}
                               </button>
                             ))}
-                          {!session.demo && (
+                          {desktop && (
+                            <button
+                              onClick={() => {
+                                dismissMenu();
+                                connectTeam();
+                              }}
+                            >
+                              <Plug />
+                              Connect to a team…
+                            </button>
+                          )}
+                          {!desktop && !session.demo && (
                             <button
                               onClick={async () => {
                                 try {

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import pg, { type PoolClient } from "pg";
+import { closeDesktopAnalytics } from "./desktop-analytics.ts";
 import { execute } from "./clickhouse.ts";
 export { chQuery } from "./clickhouse.ts";
 export * from "./attribution.ts";
@@ -102,5 +103,6 @@ export async function eraseSignals(workspaceId: string, actorHash: string): Prom
 }
 
 export async function closeDb() {
+  closeDesktopAnalytics();
   await pool.end();
 }

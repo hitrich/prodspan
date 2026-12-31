@@ -5,6 +5,8 @@
       "!!**/node_modules",
       "!!**/.next",
       "!!**/dist",
+      "!!desktop/runtime",
+      "!!**/.prodspan",
       "!!film",
       "!!.taste-skill",
       "!!packages/chrome-ui",

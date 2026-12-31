@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { desktopExecute } from "./desktop-analytics.ts";
 
 export type ClickHouseRole = "admin" | "reader" | "writer" | "eval" | "eraser";
 export type QueryParams = Record<string, unknown>;
@@ -56,6 +57,10 @@ export async function execute(
   database = "prodspan",
   payload?: string,
 ): Promise<string> {
+  if (process.env.PRODSPAN_DESKTOP === "true") {
+    signal?.throwIfAborted();
+    return desktopExecute(role, sql, params, payload);
+  }
   const [user, password] = credentials(role);
   if (!password || !process.env.CLICKHOUSE_URL) {
     throw new Error(`Missing ClickHouse connection settings for ${role}`);

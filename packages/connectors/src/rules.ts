@@ -43,9 +43,9 @@ async function references(db: PoolClient, r: RuleRecord) {
   )
     throw error(422, "Unknown or repeated alert channel");
 }
-async function checked(r: RuleRecord, ws: string) {
+async function checked(r: RuleRecord, ws: string, transaction?: PoolClient) {
   if (!r.enabled) return r;
-  const run = await backtest(ws, r);
+  const run = await backtest(ws, r, 30, 3600, transaction);
   return {
     ...r,
     last_backtest_30d: {
@@ -125,6 +125,7 @@ export function registerRules(app: FastifyInstance, hooks: ApiHooks) {
       const r = await checked(
         draft({ ...current, ...body, condition: body.condition ?? body.config ?? current.condition }, ws),
         ws,
+        db,
       );
       await references(db, r);
       return (

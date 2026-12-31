@@ -346,7 +346,7 @@ async function profile(p: Principal) {
     read_only: readOnly(),
   };
 }
-async function session(reply: FastifyReply, userId: string) {
+export async function issueSession(userId: string) {
   const membership = (await memberships(userId))[0];
   if (!membership) problem(403, "No active workspace membership", "FORBIDDEN_ROLE");
   const token = random(),
@@ -359,6 +359,11 @@ async function session(reply: FastifyReply, userId: string) {
     await db.query("UPDATE users SET last_login_at=now() WHERE id=$1", [userId]);
   });
   await redis?.sadd("prodspan:workspaces", membership.workspace_id).catch(() => undefined);
+  return { token, csrf, membership };
+}
+
+async function session(reply: FastifyReply, userId: string) {
+  const { token, csrf, membership } = await issueSession(userId);
   const cookie = { path: "/", secure: true, sameSite: "lax" as const, maxAge: 14 * 86400 };
   reply.setCookie(sessionCookie, token, { ...cookie, httpOnly: true }).setCookie(csrfCookie, csrf, cookie);
   return profile({ user_id: userId, workspace_id: membership.workspace_id, role: membership.role });

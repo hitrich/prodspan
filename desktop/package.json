@@ -1,8 +1,8 @@
 {
   "name": "prodspan-desktop",
   "productName": "ProdSpan",
-  "version": "0.2.0",
-  "description": "Plan your product, organize feedback and track what to ship, even offline",
+  "version": "0.3.0",
+  "description": "ProdSpan with the full product workspace and an on-device AI Copilot",
   "author": "ProdSpan contributors",
   "license": "Apache-2.0",
   "private": true,
@@ -17,13 +17,23 @@
     "test:local": "node tests/local.cjs",
     "test:workspace": "node tests/workspace.cjs",
     "package:mac": "node scripts/package.mjs darwin",
-    "package:win": "node scripts/package.mjs win32"
+    "package:win": "node scripts/package.mjs win32",
+    "build:desktop": "npm run build:api && npm run build:web && npm run build:copilot",
+    "build:api": "node scripts/build-api.mjs",
+    "build:web": "node embedded/web/build.mjs",
+    "build:copilot": "node scripts/build-copilot.mjs",
+    "test:full": "node tests/full.cjs"
   },
   "devDependencies": {
     "@electron/fuses": "2.1.3",
     "@electron/packager": "20.3.1",
     "electron": "45.8.3",
     "playwright-core": "1.66.1",
-    "yazl": "3.3.1"
+    "yazl": "3.3.1",
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-pgvector": "0.2.0",
+    "@node-rs/argon2": "2.2.2",
+    "esbuild": "0.28.2",
+    "postcss": "8.5.35"
   }
 }

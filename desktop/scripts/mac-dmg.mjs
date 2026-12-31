@@ -109,7 +109,7 @@ export async function createDiskImage(options) {
           path.join(copy, "Contents/MacOS/ProdSpan"),
           path.join(scratch, "profile"),
           phase,
-        ], { stdio: "inherit", timeout: 90000 });
+        ], { stdio: "inherit", timeout: 360000 });
       }
     }
     await copyFile(image, target);

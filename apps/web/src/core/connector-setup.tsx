@@ -23,6 +23,7 @@ import {
 import { Button, SegmentedControl, Spinner } from "@prodspan/ui";
 import useSWR from "swr";
 import { api, ApiError, Dialog, num, State, timeAgo, useApp } from "../shared";
+import { desktop, TeamAccess } from "../desktop";
 import { SpanMascot } from "../brand";
 import { SurfacePicker, type SurfaceList } from "./source-import";
 import {
@@ -102,7 +103,7 @@ function SourceFields({ provider, source }: { provider: Provider; source?: Conne
             defaultValue={config?.repos?.join(", ")}
             required
           />
-          <small>Separate up to 10 repositories with commas. Set up a webhook in each.</small>
+          <small>Separate up to 10 repositories with commas.{!desktop && " Set up a webhook in each."}</small>
         </label>
       )}
       {provider === "slack" && (
@@ -157,10 +158,11 @@ function SourceFields({ provider, source }: { provider: Provider; source?: Conne
         <div className="ps-connection-section">
           <label>
             {source?.has_credentials ? "Replace polling token" : "Access token for polling"}{" "}
-            <span>(optional)</span>
+            {(!desktop || source?.has_credentials) && <span>(optional)</span>}
             <input
               className="field"
               name="credentials"
+              required={desktop && !source?.has_credentials}
               type="password"
               autoComplete="new-password"
               maxLength={4096}
@@ -202,25 +204,27 @@ function SourceFields({ provider, source }: { provider: Provider; source?: Conne
           )}
         </div>
       )}
-      <label>
-        {source ? "Replace webhook signing secret" : "Webhook signing secret"} <span>(optional)</span>
-        <input
-          className="field"
-          type="password"
-          autoComplete="new-password"
-          name="secret"
-          minLength={16}
-          maxLength={2048}
-          placeholder={source ? "Keep saved secret" : "At least 16 characters"}
-        />
-        <small>
-          {source
-            ? "Replacing this secret stops deliveries signed with the old one."
-            : info.signing === "shared"
-              ? "Leave blank to generate a secret. You’ll see it once in the next step."
-              : "You can add the provider’s signing secret after you get the webhook URL."}
-        </small>
-      </label>
+      {!desktop && (
+        <label>
+          {source ? "Replace webhook signing secret" : "Webhook signing secret"} <span>(optional)</span>
+          <input
+            className="field"
+            type="password"
+            autoComplete="new-password"
+            name="secret"
+            minLength={16}
+            maxLength={2048}
+            placeholder={source ? "Keep saved secret" : "At least 16 characters"}
+          />
+          <small>
+            {source
+              ? "Replacing this secret stops deliveries signed with the old one."
+              : info.signing === "shared"
+                ? "Leave blank to generate a secret. You’ll see it once in the next step."
+                : "You can add the provider’s signing secret after you get the webhook URL."}
+          </small>
+        </label>
+      )}
     </div>
   );
 }
@@ -252,7 +256,8 @@ function SourceForm({
   const existing = sources?.filter((c) => c.provider === provider && c.id !== source?.id);
   const alert = useRef<HTMLParagraphElement>(null);
   const destination = list.options.find((item) => item.slug === surface);
-  const unavailable = !!surface && !destination;
+  const webhookOnly = desktop && !providers[provider].token;
+  const unavailable = webhookOnly || (!!surface && !destination);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -310,11 +315,23 @@ function SourceForm({
               </div>
             )}
             <p>
-              {source?.has_credentials
-                ? "Leave token and secret fields blank to keep your saved credentials."
-                : providers[provider].token
-                  ? "Use a read-only token for scheduled imports, or leave it blank for webhook delivery."
-                  : "Send a signed JSON request from your server."}
+              {desktop ? (
+                webhookOnly ? (
+                  <TeamAccess>
+                    Custom webhooks need a team address where your service can send events.
+                  </TeamAccess>
+                ) : source?.has_credentials ? (
+                  "Leave the token blank to keep your saved credentials."
+                ) : (
+                  "Use a read-only token to import data while ProdSpan is open."
+                )
+              ) : source?.has_credentials ? (
+                "Leave token and secret fields blank to keep your saved credentials."
+              ) : providers[provider].token ? (
+                "Use a read-only token for scheduled imports, or leave it blank for webhook delivery."
+              ) : (
+                "Send a signed JSON request from your server."
+              )}
             </p>
           </div>
           {!source && !!existing?.length && (
@@ -328,25 +345,27 @@ function SourceForm({
             </div>
           )}
         </div>
-        <div className="ps-connection-section source-settings">
-          <div className="ps-connection-pair">
-            <label>
-              Name
-              <input
-                className="field"
-                name="name"
-                required
-                maxLength={120}
-                placeholder="Production events"
-                defaultValue={source?.name}
-              />
-            </label>
+        {!webhookOnly && (
+          <div className="ps-connection-section source-settings">
+            <div className="ps-connection-pair">
+              <label>
+                Name
+                <input
+                  className="field"
+                  name="name"
+                  required
+                  maxLength={120}
+                  placeholder="Production events"
+                  defaultValue={source?.name}
+                />
+              </label>
 
-            <SurfacePicker list={list} selected={surface} onSelect={setSurface} />
+              <SurfacePicker list={list} selected={surface} onSelect={setSurface} />
+            </div>
+            {/* Remount all credential inputs whenever the provider changes. */}
+            <SourceFields key={provider} provider={provider} source={source} />
           </div>
-          {/* Remount all credential inputs whenever the provider changes. */}
-          <SourceFields key={provider} provider={provider} source={source} />
-        </div>
+        )}
       </fieldset>
       {error && (
         <p tabIndex={-1} ref={alert} role="alert" className="loss">
@@ -436,6 +455,10 @@ function WebhookSetup({
   busy: boolean;
 }) {
   const info = providers[provider];
+  if (desktop)
+    return (
+      <TeamAccess>Webhooks need a team address. Use polling to import data on this computer.</TeamAccess>
+    );
   const local =
     location.protocol !== "https:" ||
     /^(?:localhost|\[::1\]|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(location.hostname);
@@ -666,7 +689,7 @@ export function ConnectorSetup({
   const [id, setId] = useState(entry.connectorId);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [method, setMethod] = useState("webhook");
+  const [method, setMethod] = useState(desktop ? "poll" : "webhook");
   const [backfill, setBackfill] = useState(false);
   const [oneTime, setOneTime] = useState<string>();
   const [copied, setCopied] = useState(false);
@@ -697,15 +720,16 @@ export function ConnectorSetup({
   const currentRun = data?.runs[0];
   const waiting = !!queued && queued.previous === currentRun?.id;
   const syncing = waiting || currentRun?.status === "running" || source?.status === "syncing";
-  const url = source
-    ? location.origin +
-      "/v1/ingest/webhooks/" +
-      source.provider +
-      "/" +
-      source.id +
-      "?workspace_id=" +
-      session.workspace_id
-    : "";
+  const url =
+    source && !desktop
+      ? location.origin +
+        "/v1/ingest/webhooks/" +
+        source.provider +
+        "/" +
+        source.id +
+        "?workspace_id=" +
+        session.workspace_id
+      : "";
   const alert = useRef<HTMLParagraphElement>(null);
   const needsCopy = !!oneTime && !copied && method === "webhook";
   // A provider can issue the signing secret only after its endpoint exists.
@@ -771,9 +795,9 @@ export function ConnectorSetup({
       // The one-time signing secret stays outside SWR and the shared source list.
       const { webhook_secret, webhook_url: _path, ...stored } = result;
       const shared = providers[payload.provider].signing === "shared";
-      setOneTime(shared ? webhook_secret : undefined);
+      setOneTime(shared && !desktop ? webhook_secret : undefined);
       setCopied(false);
-      setNeedsSecret(!shared && !id && !payload.webhook_secret);
+      setNeedsSecret(!desktop && !shared && !id && !payload.webhook_secret);
       if (payload.webhook_secret) setProvidedSecret(true);
       setMethod(stored.has_credentials && !payload.webhook_secret ? "poll" : "webhook");
       setSaved(stored);

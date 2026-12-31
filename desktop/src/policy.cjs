@@ -2,6 +2,7 @@ const { createHash } = require("node:crypto");
 const { isIPv4 } = require("node:net");
 
 const START = "prodspan://setup/renderer/index.html";
+const PERSONAL = "https://workspace.prodspan.invalid";
 const LOCAL = "prodspan://setup/renderer/local.html";
 const OIDC = "/v1/auth/oidc";
 const CALLBACK = OIDC + "/callback";
@@ -35,6 +36,7 @@ function serverAddress(text) {
   }
   const url = webURL(value);
   if (!url || !/^https?:\/\/[^/?#]+(?:\/overview)?\/?$/i.test(value)) throw Error(BAD_ADDRESS);
+  if (url.origin === PERSONAL) throw Error("Use File → Open Local Workspace for your personal projects.");
   const insecure = url.protocol === "http:" && !loopback.includes(url.hostname);
   if (insecure && !privateIP(url.hostname)) {
     throw Error(
@@ -92,7 +94,7 @@ function isExport(url, name, origin) {
     return (
       new URL(url).origin === origin &&
       url.startsWith("blob:") &&
-      /^(?:signals\.(?:csv|ndjson)|prodspan-[a-z-]+-\d{4}-\d{2}-\d{2}\.(?:md|json))$/.test(name)
+      /^(?:signals\.(?:csv|ndjson)|prodspan-(?:dev|test_held_out)\.jsonl|prodspan-[a-z-]+-\d{4}-\d{2}-\d{2}\.(?:md|json))$/.test(name)
     );
   } catch {
     return false;
@@ -140,6 +142,7 @@ function messageFor(error) {
 
 module.exports = {
   START,
+  PERSONAL,
   LOCAL,
   OIDC,
   CALLBACK,

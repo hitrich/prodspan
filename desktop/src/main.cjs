@@ -1,8 +1,9 @@
 const { app, dialog, ipcMain, Menu, nativeTheme, protocol } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
+const full = require("./full.cjs");
 const { registerLocal } = require("./local.cjs");
-const { START, LOCAL, serverAddress, target, probe, messageFor, webURL } = require("./policy.cjs");
+const { START, LOCAL, PERSONAL, serverAddress, target, probe, messageFor, webURL } = require("./policy.cjs");
 const { getSession, setupWindow, workspaceWindow } = require("./windows.cjs");
 
 protocol.registerSchemesAsPrivileged([{ scheme: "prodspan", privileges: { standard: true, secure: true } }]);
@@ -13,6 +14,9 @@ let server = "";
 let setup;
 let workspace;
 let local;
+let legacy;
+const legacyPath = path.join(app.getPath("userData"), "local-workspace", "state.json");
+const isPersonal = () => Boolean(local && local !== legacy);
 let state;
 let pending;
 let quitting = false;
@@ -41,15 +45,16 @@ function reveal(win) {
 }
 
 function menu() {
-  const active = Boolean(workspace && !setup);
-  const enabled = active && !pending;
+  const current = () => workspace || (isPersonal() ? local : null);
+  const enabled = Boolean(current() && !setup && !pending);
   const go = (welcome) => {
-    if (!workspace || setup || workspace.getChildWindows().length) return;
-    void workspace.loadURL(target(server, welcome)).catch(() => {});
+    const win = current();
+    if (!win || setup || win.getChildWindows().length) return;
+    void win.loadURL(target(win === local ? PERSONAL : server, welcome)).catch(() => {});
   };
   const history = (back) => {
-    if (!workspace || setup) return;
-    const nav = workspace.webContents.navigationHistory;
+    if (!current() || setup) return;
+    const nav = current().webContents.navigationHistory;
     if (back && nav.canGoBack()) nav.goBack();
     if (!back && nav.canGoForward()) nav.goForward();
   };
@@ -59,7 +64,10 @@ function menu() {
       {
         label: "File",
         submenu: [
-          { label: "Open Local Workspace", enabled: !local && !pending, click: () => void showLocal() },
+          { label: "Open Local Workspace", enabled: !isPersonal() && !pending, click: () => void showLocal() },
+          ...(fs.existsSync(legacyPath) ? [
+            { label: "Open 0.2 Projects", enabled: !legacy && !pending, click: () => void showLocal(true, true) },
+          ] : []),
           {
             label: local ? "Connect to a Team…" : "Change Server…",
             enabled: Boolean((workspace || local) && !setup && !pending),
@@ -76,7 +84,7 @@ function menu() {
       {
         label: "View",
         submenu: [
-          ...(!local
+          ...(!legacy
             ? [
                 { label: "Overview", enabled, accelerator: "CmdOrCtrl+Shift+O", click: () => go(false) },
                 {
@@ -109,7 +117,7 @@ function menu() {
           {
             label: "Getting Started",
             enabled: enabled || Boolean(local && !setup && !pending),
-            click: () => (local ? local.webContents.send("local:guide") : go(true)),
+            click: () => (legacy ? legacy.webContents.send("local:guide") : go(true)),
           },
           ...(!mac ? [{ role: "about" }] : []),
         ],
@@ -118,33 +126,52 @@ function menu() {
   );
 }
 
-async function showLocal(remember = true) {
+async function showLocal(remember = true, archived = false) {
   if (pending || workspace?.getChildWindows().length) return;
-  if (local) {
+  if (local && (local === legacy) === archived) {
     setup?.destroy();
     return reveal(local);
   }
-  const win = setupWindow(setup || workspace, LOCAL);
+  const previous = local;
+  const previousLegacy = legacy;
+  const oldSetup = setup;
+  const oldWorkspace = workspace;
+  const owner = oldSetup || oldWorkspace || previous;
+  const win = archived ? setupWindow(owner, LOCAL) : workspaceWindow(PERSONAL, owner, () => {
+    if (!setup && !pending) void showSetup("change");
+  });
   local = win;
+  legacy = archived ? win : null;
   win.once("closed", () => {
     if (local === win) local = null;
+    if (legacy === win) legacy = null;
     menu();
   });
   menu();
   try {
-    await win.loadURL(LOCAL);
-    if (win.isDestroyed() || quitting) return;
+    if (archived) {
+      await win.loadURL(LOCAL);
+    } else {
+      const ready = full.start(getSession(PERSONAL));
+      await Promise.all([ready, win.loadURL(PERSONAL + "/_opening").then(() => {
+        if (!win.isDestroyed() && !quitting) reveal(win);
+      })]);
+      if (!win.isDestroyed() && !quitting) await win.loadURL(target(PERSONAL, false));
+    }
+    if (win.isDestroyed() || quitting || local !== win) return;
     if (server && remember) saveServer(server, true);
-    reveal(win);
-    workspace?.destroy();
-    setup?.destroy();
-  } catch {
+    if (!setup || setup === oldSetup) reveal(win);
+    previous?.destroy();
+    oldWorkspace?.destroy();
+    oldSetup?.destroy();
+  } catch (error) {
     if (win.isDestroyed() || quitting) return;
-    dialog.showErrorBox(
-      "Couldn’t open the local workspace",
-      "Check your available disk space and reopen ProdSpan.",
-    );
+    if (!app.isPackaged) console.error("Desktop workspace", error);
+    local = previous;
+    legacy = previousLegacy;
+    dialog.showErrorBox("Couldn’t open your workspace", "Your saved work is still on this computer. Check your available disk space, unlock your keychain and reopen ProdSpan.");
     win.destroy();
+    if (owner && !owner.isDestroyed()) reveal(owner);
   }
 }
 
@@ -350,9 +377,14 @@ async function launch() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("before-quit", () => {
+  app.on("before-quit", (event) => {
+    if (full.active()) {
+      event.preventDefault();
+      if (!quitting) void full.shutdown().finally(() => app.quit());
+    }
     quitting = true;
   });
+  if (mac) process.once("SIGTERM", () => app.quit());
   app.on("second-instance", () => {
     if (app.isReady()) void launch();
   });
@@ -365,7 +397,7 @@ if (!app.requestSingleInstanceLock()) {
     handle("state", () => state);
     handle("openLocal", showLocal);
     registerLocal(
-      () => local,
+      () => legacy,
       () => {
         if (!setup && !pending) return showSetup("change");
       },

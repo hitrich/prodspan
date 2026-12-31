@@ -319,7 +319,9 @@ export class Router {
           [
             c.id,
             (error as { code?: string }).code === "MODEL_PRICE_REQUIRED"
-              ? "Set PRODSPAN_MODEL_PRICES for this hosted model"
+              ? process.env.PRODSPAN_DESKTOP === "true"
+                ? "Enter estimated rates in the model’s connection settings."
+                : "Set PRODSPAN_MODEL_PRICES for this hosted model"
               : "Invocation failed or returned an invalid response",
           ],
         );
@@ -350,10 +352,11 @@ export class Router {
       base = endpoint(p, c.endpoint_url);
     const model =
       c.default_model_id || (await this.probe(c, budget.remaining(routeMs)))[0] || fail("MISSING_MODEL");
-    const price = modelPrice(model);
     const hosted = c.connection_kind === "byok_api";
+    const estimate = hosted ? c.estimated_prices : undefined;
+    const price = modelPrice(model, estimate);
     if (hosted && !price) fail("MODEL_PRICE_REQUIRED", 422);
-    const limit = budget.plan(prompt, model);
+    const limit = budget.plan(prompt, model, estimate);
     const post = (suffix: string, body: unknown) =>
       // A local model may need a longer prefill. An explicit route timeout
       // still shares the turn budget across every attempt and repair.
@@ -410,7 +413,9 @@ export class Router {
             { role: "system", content: system },
             { role: "user", content: user },
           ],
-          max_tokens: limit,
+          ...(p === "openai" && /^gpt-5/.test(model)
+            ? { max_completion_tokens: limit }
+            : { max_tokens: limit }),
         };
         // Local OpenAI-compatible servers can constrain decoding to the
         // exact programs allowed by this turn. Keep JSON-only servers usable.
@@ -421,7 +426,7 @@ export class Router {
         const r = await send(strict ?? json).catch((error) => {
           if (!strict || !(error instanceof ProviderRejection) || ![400, 422].includes(error.status))
             throw error;
-          budget.plan(prompt, model);
+          budget.plan(prompt, model, estimate);
           return send(json);
         });
         raw =

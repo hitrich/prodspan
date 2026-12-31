@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, readdir } from "node:fs/promises";
+import { mkdir, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { flipFuses, FuseV1Options as Fuse, FuseVersion } from "@electron/fuses";
@@ -19,6 +19,13 @@ if (mac && process.platform !== "darwin") throw new Error("Build the macOS bundl
 const root = path.resolve(import.meta.dirname, "..");
 const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
 const out = path.join(root, "dist");
+const runtime = path.join(root, "runtime");
+if (arch !== process.arch || platform !== process.platform) {
+  throw Error("Package on the target operating system and processor to include the correct model libraries.");
+}
+for (const file of ["web/static/app.js", "api/engine/index.mjs", "copilot/qwen.gguf", "worker.cjs"]) {
+  if (!(await stat(path.join(runtime, file))).size) throw Error("Run npm run build:desktop first.");
+}
 const name = manifest.productName;
 const fuses = {
   [Fuse.RunAsNode]: false,
@@ -44,12 +51,14 @@ const [folder] = await packager({
   appCopyright: "ProdSpan contributors",
   electronVersion: manifest.devDependencies.electron,
   asar: true,
+  extraResource: [runtime],
   overwrite: true,
   prune: false,
-  // Ship only the application, its local assets and licenses. All runtime
-  // imports are built into Electron. No test profiles or dev dependencies.
+  // Native libraries and model weights must stay outside app.asar.
+  // Keep source trees, tests and profiles out of the packaged shell.
   ignore: (name) =>
     Boolean(name) &&
+    !/^[/\\]embedded(?:[/\\]web(?:[/\\]assets\.cjs)?)?$/.test(name) &&
     (!/^[/\\](?:src|assets|renderer|local|intelligence|package\.json|LICENSE)(?:[/\\]|$)/.test(name) ||
       /[/\\](?:\.|__tests__|tests?(?:[/\\]|$))|\.(?:test|spec)\.[cm]?js$/i.test(name)),
   win32metadata: { CompanyName: manifest.author, FileDescription: manifest.description },

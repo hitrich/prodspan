@@ -31,7 +31,7 @@ UninstallDisplayName=ProdSpan
 UninstallDisplayIcon={app}\ProdSpan.exe
 OutputDir=..\dist
 OutputBaseFilename=ProdSpan-Windows-x64-Setup
-Compression=lzma2
+Compression=lzma2/fast
 SolidCompression=yes
 
 [Messages]
@@ -39,7 +39,7 @@ WizardReady=Install ProdSpan
 ReadyLabel1=ProdSpan will be installed for your Windows account.
 ReadyLabel2b=Choose Install to add ProdSpan to your Start menu and desktop.
 FinishedHeadingLabel=ProdSpan is ready
-FinishedLabel=Explore a sample product or create your own.%n%nProdSpan saves your work on this computer. You can start offline without an account.
+FinishedLabel=Start with an idea or bring in customer feedback. Your workspace and AI Copilot run on this computer.%n%nYou can start offline without an account.
 
 [Files]
 Source: "..\dist\ProdSpan-win32-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs

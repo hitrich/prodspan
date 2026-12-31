@@ -146,6 +146,11 @@ export async function crawl(input: CrawlInput): Promise<CrawlOutput> {
   }
 }
 export async function crawlerRpc<T>(base: string | undefined, body: object): Promise<T> {
+  // Personal workspaces run the same public-URL, redirect and robots checks in
+  // the desktop utility process without opening an RPC listener.
+  if (process.env.PRODSPAN_DESKTOP === "true" && base === "desktop:public-crawl") {
+    return (await crawl(crawlSchema.parse(body))) as T;
+  }
   const key = process.env.CRAWLER_RPC_SECRET;
   if (!base || !key || key.length < 24)
     throw Object.assign(new Error("Enable the crawler profile"), { statusCode: 503 });

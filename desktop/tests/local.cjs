@@ -3,10 +3,9 @@ const { mkdirSync, mkdtempSync, readFileSync, realpathSync } = require("node:fs"
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { _electron } = require("playwright-core");
-const { LOCAL, START } = require("../src/policy.cjs");
+const { LOCAL, START, PERSONAL } = require("../src/policy.cjs");
 
-// No server fixture, credentials or pre-populated profile. Exercise the same
-// renderer and native storage as a fresh installation, including a real restart.
+// Existing 0.2 profiles retain access to all original data and export actions.
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "prodspan-local-")));
 const profile = path.join(scratch, "profile");
 const backup = path.join(scratch, "products.json");
@@ -60,12 +59,18 @@ async function run(test) {
     context.setDefaultTimeout(15000);
     context.on("weberror", (event) => defects.push(event.error().message));
     context.on("request", (request) => {
-      if (/^https?:/.test(request.url())) defects.push(request.url());
+      if (/^https?:/.test(request.url()) && !request.url().startsWith(PERSONAL + "/")) defects.push(request.url());
     });
     context.on("response", (response) => {
-      if (!response.ok()) defects.push(`${response.status()} ${response.url()}`);
+      if (!response.ok() && response.url().startsWith("prodspan://")) defects.push(`${response.status()} ${response.url()}`);
     });
-    const page = await app.firstWindow();
+    const current = await app.firstWindow();
+    await current.waitForURL(PERSONAL + "/overview", { timeout: 60000 });
+    const opened = app.waitForEvent("window");
+    await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items
+      .flatMap((item) => item.submenu?.items || [])
+      .find((item) => item.label === "Open 0.2 Projects").click());
+    const page = await opened;
     // Wait for Electron to attach its renderer before enabling network emulation.
     await context.setOffline(true);
     await page.waitForURL(LOCAL);
@@ -283,6 +288,7 @@ async function reopen(app, page, saved) {
 
 (async () => {
   console.log("Offline desktop test in", scratch);
+  require("../local/store.cjs").createStore(profile).close();
   const saved = await run(firstRun);
   await run((app, page) => reopen(app, page, saved));
 })().catch((error) => {

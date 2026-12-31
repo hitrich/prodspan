@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { KeyHint } from "@prodspan/ui";
 import { Dialog, useApp } from "./shared";
+import { desktop, TeamAccess } from "./desktop";
 import { absoluteRange, defaultFrom, epoch, pins, returnLocation } from "./core/url";
 
 type Keys = [string, string];
@@ -23,8 +24,8 @@ const global: Keys[] = [
   ["⌘ K", "Search or run a command"],
   ["⌘ J", "Toggle product expert"],
   ["⌘ ⇧ L", "Switch reasoning lens"],
-  ["⌘ ⇧ C", "Copy link with exact dates"],
-  ["⌘ ⇧ D", "Build a shareable URL"],
+  ["⌘ ⇧ C", desktop ? "Export a report" : "Copy link with exact dates"],
+  ["⌘ ⇧ D", desktop ? "Share this view" : "Build a shareable URL"],
   ["Ctrl ⇧ F", "Clear the query"],
   ["?", "Keyboard shortcuts"],
   ["Esc", "Close a menu or dialog"],
@@ -193,7 +194,7 @@ const expertKeys = ["copilot", "threadId", "ctx", "lens", "cw"];
 // Copy the chosen context only. Preserve the page, filters and current time
 // window even if the receiving browser uses a different default density.
 export function LinkBuilder({ close }: { close: () => void }) {
-  const { params, path, toast } = useApp();
+  const { params, path, toast, go } = useApp();
   const [frozen, setFrozen] = useState(true);
   const [details, setDetails] = useState(true);
   const [preservePins, setPreservePins] = useState(true);
@@ -236,6 +237,39 @@ export function LinkBuilder({ close }: { close: () => void }) {
   }
   const link = location.origin + path + "?" + next;
   const input = useRef<HTMLInputElement>(null);
+  if (desktop)
+    return (
+      <Dialog title="Share this view" close={close} className="link-dialog">
+        <p>
+          This workspace is private to your computer. To share a copy, export a briefing or a list of signals.
+        </p>
+        <div className="row">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              close();
+              go("/briefing");
+            }}
+          >
+            Open briefing
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              close();
+              go("/signals");
+            }}
+          >
+            Open signals
+          </button>
+        </div>
+        <p>
+          <TeamAccess>Share live links with members of a team workspace.</TeamAccess>
+        </p>
+      </Dialog>
+    );
   const fmt = new Intl.DateTimeFormat("en-GB", {
     month: "short",
     day: "numeric",

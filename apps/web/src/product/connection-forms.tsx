@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { desktop, TeamAccess } from "../desktop";
 import { api, useApp } from "../shared";
 import { entities } from "./inbox";
 import { recordName } from "./change-review";
@@ -45,7 +46,62 @@ export type Connection = {
   bridge_token_prefix?: string;
   enabled?: boolean;
   model_priced?: boolean;
+  estimated_prices?: [number, number, number] | null;
 };
+
+// USD per million input, cached input and output tokens. These are starting
+// estimates for standard text requests, editable by the desktop owner.
+const examples: Record<string, { model: string; rates: number[] }> = {
+  // https://developers.openai.com/api/docs/models/gpt-5.4-mini
+  openai: { model: "gpt-5.4-mini", rates: [0.75, 0.075, 4.5] },
+  // https://openrouter.ai/openai/gpt-5.4-mini
+  openrouter: { model: "openai/gpt-5.4-mini", rates: [0.75, 0.075, 4.5] },
+  // https://platform.claude.com/docs/en/about-claude/pricing
+  anthropic: { model: "claude-haiku-5-5", rates: [0.1, 0.01, 0.5] },
+  // https://aistudio.google.com/docs/pricing
+  google_gemini: { model: "gemini-3.5-flash-lite", rates: [0.3, 0.03, 2.5] },
+};
+
+function CloudModel({ provider, initial }: { provider: string; initial?: Connection }) {
+  const example = examples[provider];
+  const [model, setModel] = useState(initial?.default_model_id ?? example?.model ?? "");
+  const saved = model.trim() === initial?.default_model_id ? initial.estimated_prices : undefined;
+  const rates = saved ?? (model.trim() === example?.model ? example.rates : undefined);
+  return (
+    <>
+      <Field label="Model ID" hint="Use a model available with your API key.">
+        <input
+          name="model"
+          required
+          pattern=".*\S.*"
+          maxLength={160}
+          value={model}
+          onChange={(event) => setModel(event.target.value)}
+        />
+      </Field>
+      <Detail heading="Estimated rates in USD per million tokens" initial={!rates}>
+        <p className="ps-muted">
+          Copilot uses these estimates to limit spending. Check your provider’s prices and update them here.
+          Your actual bill may differ.
+        </p>
+        <div className="ps-field-grid" key={rates?.join() ?? "custom"}>
+          {["Input", "Cached input", "Output"].map((label, index) => (
+            <Field key={label} label={label}>
+              <input
+                name={"rate" + index}
+                type="number"
+                min="0"
+                step="any"
+                required
+                defaultValue={rates?.[index]}
+              />
+            </Field>
+          ))}
+        </div>
+      </Detail>
+    </>
+  );
+}
 
 // The service can assign an identifier as a default name. Keep it intact in
 // the edit form and the revocation confirmation, out of everyday choices.
@@ -102,8 +158,9 @@ function connectionError(message: string) {
     "agent mismatch": "That code came from a different agent. Run the command above and enter the new code.",
     "bridge owner mismatch": "Start the bridge with the same agent and account, then enter a fresh code.",
     "reenter credentials": "Enter the API key again to confirm the new endpoint.",
-    "local endpoint disallowed":
-      "Use the /v1 path. Ask your administrator to approve the model server’s host and port.",
+    "local endpoint disallowed": desktop
+      ? "Use localhost or 127.0.0.1 with the app’s default port and /v1."
+      : "Use the /v1 path. Ask your administrator to approve the model server’s host and port.",
     "invalid local endpoint": "Enter a full HTTP or HTTPS address for the model server.",
   };
   return advice[message.toLowerCase().replaceAll("_", " ")] ?? message;
@@ -132,6 +189,14 @@ function Pair({
   const [shell, chooseShell] = useState(() =>
     navigator.userAgent.includes("Windows") ? "powershell" : "posix",
   );
+  if (desktop) {
+    return (
+      <TeamAccess>
+        The agent bridge needs a team address for pairing. You can use Copilot on this computer without
+        pairing an agent.
+      </TeamAccess>
+    );
+  }
   const installed = shell === "installed";
   const cwd = shell === "powershell" ? "(Get-Location).Path" : '"$PWD"';
   const command =
@@ -335,6 +400,8 @@ export function ConnectionFields({
                 name: f.get("name"),
                 endpoint_url: f.get("endpoint") || undefined,
                 default_model_id: f.get("model") || undefined,
+                estimated_prices:
+                  desktop && cloud ? [0, 1, 2].map((i) => Number(f.get("rate" + i))) : undefined,
                 ...(initial ? {} : { connection_kind: kind, provider_or_agent: provider }),
                 credentials: key ? { api_key: key } : undefined,
                 allowed_entity_scopes: allowed,
@@ -371,7 +438,9 @@ export function ConnectionFields({
             hint={
               credentialsLocked
                 ? "Only the connection creator or a workspace owner can change the endpoint or API key."
-                : "Use a server address that your administrator has approved for ProdSpan."
+                : desktop
+                  ? "Check the address in the model app on this computer."
+                  : "Use a server address that your administrator has approved for ProdSpan."
             }
           >
             <input
@@ -381,27 +450,31 @@ export function ConnectionFields({
               maxLength={300}
               readOnly={credentialsLocked}
               placeholder={localExample[provider]}
-              defaultValue={initial?.endpoint_url}
+              defaultValue={initial?.endpoint_url ?? (desktop ? localExample[provider] : undefined)}
             />
           </Field>
         )}
-        <Field
-          label="Model ID"
-          hint={
-            guided && cloud
-              ? "Ask your administrator to set pricing for this model before sending requests."
-              : undefined
-          }
-        >
-          <input
-            name="model"
-            required
-            pattern=".*\S.*"
-            maxLength={160}
-            placeholder="Model name as listed by the provider"
-            defaultValue={initial?.default_model_id}
-          />
-        </Field>
+        {desktop && cloud ? (
+          <CloudModel provider={provider} initial={initial} />
+        ) : (
+          <Field
+            label="Model ID"
+            hint={
+              guided && cloud
+                ? "Ask your administrator to set pricing for this model before sending requests."
+                : undefined
+            }
+          >
+            <input
+              name="model"
+              required
+              pattern=".*\S.*"
+              maxLength={160}
+              placeholder="Model name as listed by the provider"
+              defaultValue={initial?.default_model_id}
+            />
+          </Field>
+        )}
         {!credentialsLocked && (
           <Field
             label={initial ? "Replace API key" : cloud ? "API key" : "API key (optional)"}

@@ -1,10 +1,10 @@
 name: Desktop clients
 on:
   pull_request:
-    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "apps/**", "packages/**", "pnpm-lock.yaml", ".github/workflows/desktop.yml"]
   push:
     branches: [main]
-    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "apps/**", "packages/**", "pnpm-lock.yaml", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
             arch: x64
             asset: ProdSpan-Windows-x64-Setup.exe
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: desktop
@@ -43,10 +43,19 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
+      - name: Install the locked workspace
+        working-directory: .
+        run: npx --yes pnpm@10.30.3 install --frozen-lockfile
       - run: npm ci
+      - name: Bundle the full workspace, private database and on-device Copilot
+        run: npm run build:desktop
+      - name: Verify database isolation and upgrades
+        working-directory: .
+        run: npx --yes pnpm@10.30.3 exec tsx --test desktop/embedded/data/pg.test.mts desktop/embedded/data/legacy.test.mts
       - run: npm test
       - run: npm run test:smoke
       - run: npm run test:local
+      - run: npm run test:full
       - name: Package desktop client
         env:
           PRODSPAN_MAC_SMOKE: "1"

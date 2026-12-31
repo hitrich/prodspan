@@ -5,7 +5,7 @@ import { capabilities } from "@prodspan/agent-bridge";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { MutableEntityTypeSchema } from "../schemas.js";
-import { modelPrice } from "./budget.js";
+import { modelPrice, rates } from "./budget.js";
 import {
   actor,
   connection,
@@ -26,6 +26,7 @@ const NewConnection = z.object({
   connection_kind: kinds,
   provider_or_agent: providers,
   default_model_id: z.string().trim().max(160).nullish(),
+  estimated_prices: rates.nullish(),
   endpoint_url: z.string().max(300).nullish(),
   allowed_entity_scopes: z.array(MutableEntityTypeSchema).max(17).default([]),
   credentials: z
@@ -56,7 +57,7 @@ function validate(c: z.infer<typeof NewConnection>) {
 function modelPriced(c: Connection) {
   if (c.connection_kind !== "byok_api") return true;
   try {
-    return !!c.default_model_id && !!modelPrice(c.default_model_id);
+    return !!c.default_model_id && !!modelPrice(c.default_model_id, c.estimated_prices);
   } catch {
     // A malformed rate table must not block an owner from managing connections.
     return false;
@@ -66,6 +67,9 @@ function publicConnection(c: Connection) {
   return { ...masked(c), model_priced: modelPriced(c) };
 }
 export function registerConnections(app: FastifyInstance, router: Router) {
+  // Desktop owns its per-connection rate estimates. Hosted installations
+  // always rely on the administrator's rate table, never a request body.
+  const desktop = process.env.PRODSPAN_DESKTOP === "true";
   const h = router.hooks;
   app.get("/v1/ai/connections/:id/mcp-lock", async (r) => {
     const a = actor(h, r),
@@ -124,8 +128,8 @@ export function registerConnections(app: FastifyInstance, router: Router) {
     const saved = await one<Connection>(
       a.workspace_id,
       `INSERT INTO ai_connections
-      (workspace_id,created_by,name,connection_kind,provider_or_agent,endpoint_url,default_model_id,encrypted_credentials,credentials_key_id,allowed_entity_scopes)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *,array_to_json(allowed_entity_scopes) AS allowed_entity_scopes`,
+      (workspace_id,created_by,name,connection_kind,provider_or_agent,endpoint_url,default_model_id,encrypted_credentials,credentials_key_id,allowed_entity_scopes${desktop ? ",estimated_prices" : ""})
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10${desktop ? ",$11::jsonb" : ""}) RETURNING *,array_to_json(allowed_entity_scopes) AS allowed_entity_scopes`,
       [
         a.workspace_id,
         a.user_id,
@@ -137,6 +141,13 @@ export function registerConnections(app: FastifyInstance, router: Router) {
         c.credentials ? h.encrypt(c.credentials, a.workspace_id) : null,
         c.credentials ? process.env.PRODSPAN_VAULT_KEY_ID || "v1" : null,
         c.allowed_entity_scopes,
+        ...(desktop
+          ? [
+              c.connection_kind === "byok_api" && c.estimated_prices
+                ? JSON.stringify(c.estimated_prices)
+                : null,
+            ]
+          : []),
       ],
     );
     await h.audit(a, "ai.connection.created", "ai_connection", saved.id);
@@ -155,6 +166,12 @@ export function registerConnections(app: FastifyInstance, router: Router) {
       .extend({ enabled: z.boolean().optional() })
       .parse(r.body);
     const next = NewConnection.parse({ ...c, ...b });
+    const estimate =
+      b.estimated_prices !== undefined
+        ? b.estimated_prices
+        : next.default_model_id === c.default_model_id
+          ? c.estimated_prices
+          : null;
     const url = validate(next);
     if (a.role !== "owner" && c.created_by !== a.user_id && (b.credentials || url !== c.endpoint_url))
       fail("CONNECTION_OWNER_REQUIRED", 403);
@@ -165,6 +182,7 @@ export function registerConnections(app: FastifyInstance, router: Router) {
       a.workspace_id,
       `UPDATE ai_connections SET name=$2,endpoint_url=$3,default_model_id=$4,
       allowed_entity_scopes=$5,encrypted_credentials=$6,credentials_key_id=$7,
+      ${desktop ? "estimated_prices=$10::jsonb," : ""}
       revoked_at=CASE WHEN $8 THEN now() WHEN $9 THEN NULL ELSE revoked_at END,
       bridge_token_hash=CASE WHEN $8 THEN NULL ELSE bridge_token_hash END,
       status=CASE WHEN $8 THEN 'revoked' WHEN $9 THEN 'disconnected' ELSE status END
@@ -179,6 +197,7 @@ export function registerConnections(app: FastifyInstance, router: Router) {
         b.credentials ? process.env.PRODSPAN_VAULT_KEY_ID || "v1" : c.credentials_key_id,
         revoke,
         b.enabled === true,
+        ...(desktop ? [c.connection_kind === "byok_api" && estimate ? JSON.stringify(estimate) : null] : []),
       ],
     );
     await h.audit(a, "ai.connection.updated", "ai_connection", c.id, { revoked: revoke });

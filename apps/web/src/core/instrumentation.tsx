@@ -15,6 +15,7 @@ import {
 import type { TrackedBlueprint } from "@prodspan/idea-gtm/launch";
 import { Button, SegmentedControl, Spinner } from "@prodspan/ui";
 import { api, ApiError, Dialog, refreshData, State, useApp, useData } from "../shared";
+import { desktop, TeamAccess } from "../desktop";
 import { canSetUp, useJourney } from "../journey-choice";
 import { newId } from "../product/id";
 import type { Signal, Surface } from "./models";
@@ -148,7 +149,7 @@ function Snippet({ example }: { example: Example }) {
   const secure =
     location.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const sdk = method === "sdk" && secure;
-  const text = trackingSnippet(example, location.origin, sdk);
+  const text = trackingSnippet(example, desktop ? "https://prodspan.example.com" : location.origin, sdk);
   return (
     <>
       {secure && (
@@ -166,19 +167,28 @@ function Snippet({ example }: { example: Example }) {
       {!secure && (
         <p role="alert">This server uses HTTP. Use an HTTPS address before sending a production key.</p>
       )}
-      <p>
-        {sdk ? (
-          <>
-            Install <code>@prodspan/sdk</code> in your backend and run this as a Node.js module with{" "}
-            <code>PRODSPAN_INGEST_KEY</code> set.
-          </>
-        ) : (
-          <>
-            Run this on your server in Bash or Zsh with <code>PRODSPAN_INGEST_KEY</code> set.
-          </>
-        )}{" "}
-        This records a real event. Look for <code>accepted</code> in the response, then verify it here.
-      </p>
+      {desktop ? (
+        <p>
+          <TeamAccess>
+            The address below is a placeholder. For live events, use the address and key from a team
+            workspace.
+          </TeamAccess>
+        </p>
+      ) : (
+        <p>
+          {sdk ? (
+            <>
+              Install <code>@prodspan/sdk</code> in your backend and run this as a Node.js module with{" "}
+              <code>PRODSPAN_INGEST_KEY</code> set.
+            </>
+          ) : (
+            <>
+              Run this on your server in Bash or Zsh with <code>PRODSPAN_INGEST_KEY</code> set.
+            </>
+          )}{" "}
+          This records a real event. Look for <code>accepted</code> in the response, then verify it here.
+        </p>
+      )}
       <Code key={text} text={text} />
     </>
   );

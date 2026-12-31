@@ -33,6 +33,7 @@ import { Button } from "@prodspan/ui";
 import { Mascot, useGaze, useHelpers } from "./helpers/companions";
 import { crew, ids, type Id } from "./helpers/crew";
 import { useApp, useMedia, type Session } from "./shared";
+import { desktop } from "./desktop";
 import { canSetUp, JourneyChoices, journeys, useJourney } from "./journey-choice";
 
 type Step = 0 | 1 | 2;
@@ -391,7 +392,7 @@ export function WorkspaceGuide({
   const name = (session.user.full_name ?? "").trim().split(/\s+/)[0] || "";
   const viewOnly = session.read_only || session.role === "viewer";
   const headings = [
-    name && name.length < 23 ? "Welcome, " + name : "Welcome to ProdSpan",
+    !desktop && name && name.length < 23 ? "Welcome, " + name : "Welcome to ProdSpan",
     "Meet your helpers",
     viewOnly ? "Explore your workspace" : "Where to start?",
   ];

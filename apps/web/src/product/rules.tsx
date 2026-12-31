@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, num, refreshData, requestHeaders, timeAgo, useApp, useData } from "../shared";
+import { desktop, TeamAccess } from "../desktop";
 import { answerText } from "./answer-text";
 import type { Bet } from "./graph";
 import { DiffChip, useDiffs } from "./inbox";
@@ -1994,11 +1995,20 @@ function Channels({ rules }: { rules?: Saved[] }) {
                   <Field label="Slack delivery">
                     <Select
                       label="Slack delivery"
-                      items={{ webhook: "Incoming webhook", bot: "Bot", interactive: "Interactive bot" }}
+                      items={
+                        desktop
+                          ? { webhook: "Incoming webhook", bot: "Bot" }
+                          : { webhook: "Incoming webhook", bot: "Bot", interactive: "Interactive bot" }
+                      }
                       value={mode}
                       change={setMode}
                     />
                   </Field>
+                )}
+                {desktop && provider === "slack" && (
+                  <TeamAccess>
+                    You can send alerts to Slack here. Responding from Slack needs a team workspace.
+                  </TeamAccess>
                 )}
                 {provider === "slack" && mode !== "webhook" ? (
                   <SlackBot key={mode} interactive={mode === "interactive"} />

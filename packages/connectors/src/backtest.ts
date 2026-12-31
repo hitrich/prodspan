@@ -1,4 +1,4 @@
-import { chQuery, withWorkspace } from "@prodspan/db";
+import { chQuery, type PoolClient, withWorkspace } from "@prodspan/db";
 import {
   compilePql,
   type Guardrail,
@@ -184,12 +184,14 @@ type Bucket = {
   diff_id?: string;
   bet_id?: string;
 };
+type ReadWorkspace = <T>(query: (db: PoolClient) => Promise<T>) => Promise<T>;
 async function buckets(
   ws: string,
   rule: Rule & { surface_id?: string | null; linked_bet_id?: string | null },
   start: number,
   end: number,
   step: number,
+  read: ReadWorkspace,
 ): Promise<Bucket[]> {
   const c = rule.condition;
   if (rule.rule_type === "ai_error_budget_burn") {
@@ -248,8 +250,7 @@ async function buckets(
       .parse(c.competitor_ids === "ALL" ? [] : (c.competitor_ids ?? []));
     const gate = object(object(c.corroboration_gate).require_any_of);
     const escalation = object(c.critical_escalation);
-    return withWorkspace(
-      ws,
+    return read(
       async (db) =>
         (
           await db.query<Bucket>(
@@ -286,8 +287,7 @@ async function buckets(
   }
   if (rule.rule_type === "bet_outcome_guardrail") {
     const id = rule.linked_bet_id ?? (c.bet_id === "ALL_SHIPPED" ? null : c.bet_id);
-    return withWorkspace(
-      ws,
+    return read(
       async (db) =>
         (
           await db.query<Bucket>(
@@ -376,7 +376,16 @@ async function buckets(
   return rows;
 }
 const nil = "00000000-0000-0000-0000-000000000000";
-export async function backtest(ws: string, rule: RuleRecord & { id?: string }, days = 30, resolution = 3600) {
+export async function backtest(
+  ws: string,
+  rule: RuleRecord & { id?: string },
+  days = 30,
+  resolution = 3600,
+  transaction?: PoolClient,
+) {
+  // Edits already hold the rule lock. Reuse that transaction for any reads
+  // so an embedded workspace never waits for its own database connection.
+  const read: ReadWorkspace = (query) => transaction ? query(transaction) : withWorkspace(ws, query);
   const started = Date.now();
   const step =
     rule.rule_type === "ai_error_budget_burn" ? 3600 : Math.max(resolution, Math.ceil((days * 86400) / 5000));
@@ -388,9 +397,9 @@ export async function backtest(ws: string, rule: RuleRecord & { id?: string }, d
     rule.rule_type === "anomaly_burst"
       ? end - length * step
       : (Math.floor((end - 1) / step) - length + 1) * step;
-  const values = await buckets(ws, rule, start, end, step);
+  const values = await buckets(ws, rule, start, end, step, read);
   if (rule.rule_type === "bet_outcome_guardrail")
-    values.push(...(await continuous(ws, rule, start, end, step)));
+    values.push(...(await continuous(ws, rule, start, end, step, read)));
   const fields = dimensions(rule.condition);
   const groups = new Map<
     string,
@@ -453,6 +462,7 @@ async function continuous(
   start: number,
   end: number,
   step: number,
+  read: ReadWorkspace,
 ) {
   const c = rule.condition;
   const guards = guardrails.parse(c.continuous_guardrails ?? []);
@@ -464,7 +474,7 @@ async function continuous(
     .max(90)
     .parse(c.baseline_pre_ship_days ?? 14);
   const id = rule.linked_bet_id ?? (c.bet_id === "ALL_SHIPPED" ? null : c.bet_id);
-  const { bets, pinned } = await withWorkspace(ws, async (db) => ({
+  const { bets, pinned } = await read(async (db) => ({
     bets: (
       await db.query<{ id: string; surface_id: string; shipped_at: Date }>(
         `SELECT id,surface_id,shipped_at FROM strategic_bets WHERE deleted_at IS NULL AND shipped_at IS NOT NULL
@@ -510,7 +520,7 @@ async function continuous(
       let baseline: number | null = pinned.get(key) ?? null;
       if (baseline === null) {
         const span = days * 86400;
-        const prior = (await buckets(ws, source, preEnd - span, preEnd, span))[0];
+        const prior = (await buckets(ws, source, preEnd - span, preEnd, span, read))[0];
         if (prior?.value != null && Number(prior.sample_count) >= Number(c.min_cohort_users ?? 1))
           baseline =
             Number(prior.value) * (["signal_count", "ai_cost_usd"].includes(guard.metric) ? step / span : 1);
@@ -522,7 +532,7 @@ async function continuous(
         for_duration_sec: guard.for_duration_sec,
       };
       const first = start + Math.ceil((postStart - start) / step) * step;
-      const rows = first < postEnd ? await buckets(ws, source, first, postEnd, step) : [];
+      const rows = first < postEnd ? await buckets(ws, source, first, postEnd, step, read) : [];
       if (!rows.length)
         points.push({
           bucket: first,

@@ -58,6 +58,7 @@ import { TracePanel, Calibration } from "./traces";
 import { Playbook, PlaybookContent, usePlaybook } from "../product/playbook";
 import { human, Segments } from "../product/ui";
 import { api, Dialog, money, num, refreshData, State, useApp, useData, useMedia } from "../shared";
+import { desktop } from "../desktop";
 import type { Bucket, Evidence, Issue, Signal, Surface } from "./models";
 import { SurfaceCard } from "./overview";
 import { timestamp } from "./signals";
@@ -2477,8 +2478,8 @@ export function IssuePage() {
           <ArrowLeft />
           {params.has("returnTo") ? "Back to results" : "Signals"}
         </button>
-        <button className="btn ghost" aria-label="Copy issue link" onClick={share}>
-          <Clipboard /> Copy issue link
+        <button className="btn ghost" onClick={share}>
+          <Clipboard /> {desktop ? "Share" : "Copy issue link"}
         </button>
       </div>
       <IssueDetail key={path} id={path.split("/")[2] ?? ""} full />
@@ -2637,7 +2638,12 @@ export function EvidenceDrawer({ drawer, dual }: { drawer: string; dual: boolean
                   ? "Surface"
                   : "Issue"}
         </span>
-        <button className="icon-btn" aria-label="Copy link" title="Copy link" onClick={share}>
+        <button
+          className="icon-btn"
+          aria-label={desktop ? "Share" : "Copy link"}
+          title={desktop ? "Share" : "Copy link"}
+          onClick={share}
+        >
           <Clipboard />
         </button>
         {kind === "issue" && (

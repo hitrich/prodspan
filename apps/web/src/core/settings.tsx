@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { Avatar, Button, SegmentedControl, Spinner, Switch } from "@prodspan/ui";
 import { api, Dialog, State, timeAgo, useApp, useData } from "../shared";
+import { desktop, TeamAccess } from "../desktop";
 import { Guidance } from "../guidance";
 import { Detail } from "../product/ui";
 import { usePages } from "../product/pages";
@@ -492,6 +493,8 @@ const endpoints = [
 
 function IngestionEndpoints() {
   const { toast } = useApp();
+  const origin = desktop ? "" : location.origin;
+  const copyLabel = desktop ? "Copy API path" : "Copy full URL";
   const [copied, setCopied] = useState("");
   const [manual, setManual] = useState("");
   useEffect(() => {
@@ -505,17 +508,17 @@ function IngestionEndpoints() {
         <button
           type="button"
           key={path}
-          aria-description="Copy full URL"
-          title={copied === path ? "Copied" : "Copy full URL"}
+          aria-description={copyLabel}
+          title={copied === path ? "Copied" : copyLabel}
           data-copied={copied === path}
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(location.origin + path);
+              await navigator.clipboard.writeText(origin + path);
               setCopied(path);
               setManual("");
-              toast("Endpoint URL copied");
+              toast(desktop ? "API path copied" : "Endpoint URL copied");
             } catch {
-              setManual(location.origin + path);
+              setManual(origin + path);
             }
           }}
         >
@@ -529,7 +532,7 @@ function IngestionEndpoints() {
       ))}
       {manual && (
         <label className="ps-manual-copy">
-          Select and copy this URL
+          {desktop ? "Select and copy this API path" : "Select and copy this URL"}
           <input
             key={manual}
             autoFocus
@@ -1182,7 +1185,13 @@ export function Sources() {
             )}
             <Detail heading="Developer setup">
               <p className="muted">
-                Use an ingestion key with the SDK or OpenTelemetry. Select an endpoint to copy its URL.
+                {desktop ? (
+                  <TeamAccess>
+                    These are example API paths. Live events need a team address your app can reach.
+                  </TeamAccess>
+                ) : (
+                  "Use an ingestion key with the SDK or OpenTelemetry. Select an endpoint to copy its URL."
+                )}
               </p>
               <IngestionEndpoints />
             </Detail>
@@ -1379,7 +1388,7 @@ export function Settings() {
     setModal("");
   }
   const workspace = session.workspaces.find((w) => w.workspace_id === session.workspace_id);
-  const canInvite = owner && !session.demo && !session.read_only;
+  const canInvite = owner && !session.demo && !session.read_only && !desktop;
   const createKey = !session.read_only && (
     <button
       className={"btn" + (keys.data?.length === 0 ? " primary" : "")}
@@ -1507,15 +1516,21 @@ export function Settings() {
             {members.loading && <State />}
             {members.error && <State error={members.error} retry={members.reload} />}
             <p className="muted">
-              {session.demo
-                ? "Membership is fixed in this demo. Workspace owners can add teammates in a private workspace."
-                : session.read_only
-                  ? "This workspace is read only. Membership changes are turned off."
-                  : !owner
-                    ? "Ask a workspace owner to add a teammate or change a role."
-                    : members.data?.length === 1
-                      ? "You’re the only member. Add a teammate using their ProdSpan account email."
-                      : "Add teammates using their ProdSpan account email."}
+              {desktop ? (
+                <TeamAccess>
+                  Invite people in a team workspace. Projects on this computer stay private.
+                </TeamAccess>
+              ) : session.demo ? (
+                "Membership is fixed in this demo. Workspace owners can add teammates in a private workspace."
+              ) : session.read_only ? (
+                "This workspace is read only. Membership changes are turned off."
+              ) : !owner ? (
+                "Ask a workspace owner to add a teammate or change a role."
+              ) : members.data?.length === 1 ? (
+                "You’re the only member. Add a teammate using their ProdSpan account email."
+              ) : (
+                "Add teammates using their ProdSpan account email."
+              )}
             </p>
             {members.data?.map((m) => (
               <div className="setting-row" key={m.user_id}>
@@ -1523,7 +1538,9 @@ export function Settings() {
                 <div>
                   <b>{m.full_name || m.email}</b>
                   {session.user.id === m.user_id && <span className="ps-self">You</span>}
-                  {m.full_name && <small>{m.email}</small>}
+                  {m.full_name && (
+                    <small>{desktop && session.user.id === m.user_id ? "On this computer" : m.email}</small>
+                  )}
                 </div>
                 {canInvite && session.user.id !== m.user_id ? (
                   <div className="row">
@@ -1560,6 +1577,13 @@ export function Settings() {
       )}
       {tab === "keys" && (
         <Block title="API keys" icon={KeyRound} action={!!keys.data?.length && createKey}>
+          {desktop && (
+            <p>
+              <TeamAccess>
+                Other apps can only connect to a shared workspace. Create their API keys there.
+              </TeamAccess>
+            </p>
+          )}
           {tracking && (
             <div className="ps-added-surface">
               <p>

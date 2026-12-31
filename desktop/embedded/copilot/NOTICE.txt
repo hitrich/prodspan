@@ -1,0 +1,12 @@
+ProdSpan on-device Copilot
+
+Qwen2.5-0.5B-Instruct, Q4_K_M GGUF by the Qwen team, distributed unmodified under Apache-2.0.
+https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67
+See Qwen-LICENSE.txt.
+
+llama.cpp by the ggml authors, MIT. See llama.cpp-LICENSE.txt.
+https://github.com/ggml-org/llama.cpp
+
+node-llama-cpp 3.22.5 by Gilad S., MIT. See node_modules/node-llama-cpp/LICENSE
+and the platform-specific license in node_modules/@node-llama-cpp.
+https://github.com/withcatai/node-llama-cpp

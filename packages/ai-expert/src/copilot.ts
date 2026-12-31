@@ -31,6 +31,7 @@ import {
   verifyDraft,
 } from "./runtime/harness.js";
 import { Budget } from "./runtime/budget.js";
+import { builtIn, desktopModelEnabled, onDeviceAnswer } from "./runtime/on-device.js";
 import { ExpertHelperSchema, ExpertSSEEventSchema } from "./runtime/events.js";
 import type { Capability, Router } from "./runtime/providers.js";
 import { type Lens, routeLens, skillFor, skills } from "./runtime/skills.js";
@@ -94,7 +95,11 @@ async function analyze(
           : "deep_product_strategy";
   const deep = ["spec_eval_architect", "competitive_strategist", "cpo_skeptic"].includes(lens);
   const greeting = input.helper_id ? introduction(input.helper_id, input.content) : undefined;
-  const [provider] = greeting ? [] : await router.chain(ws, capability, input.provider_override);
+  const [configured] = greeting ? [] : await router.chain(ws, capability, input.provider_override);
+  // Explicit workspace routes always win. A fresh desktop profile uses its
+  // installed model, without a network endpoint or a placeholder connection.
+  const onDevice = !greeting && !configured && desktopModelEnabled();
+  const provider = onDevice ? builtIn : configured;
   emit("meta", {
     epochId: 1,
     threadId,
@@ -122,7 +127,7 @@ async function analyze(
   await checkpoint.start(review);
   const initial = review ? await checkpoint.gate(cancelled) : undefined;
   const ledger = new ToolLedger(emit, deep ? 20 : 12);
-  const budget = new Budget(deep ? "deep" : "interactive");
+  const budget = new Budget(onDevice ? "onDevice" : deep ? "deep" : "interactive");
   const usage = budget.usage;
   if (greeting) {
     if (cancelled()) return;
@@ -307,6 +312,7 @@ async function analyze(
   const linked = answerSourceIds(hasForecast || card.mode === "traction" ? {} : card, prose);
   const issue = ledger.citations.find((c) => c.sourceKind === "clustered_issue" && linked.has(c.citationId));
   const focusEvidence = new Map<string, string>();
+  const verifiedSources = new Map<string, string>();
   for (const item of ledger.citations) {
     // A chart caption alone can omit its actual readings. Keep the exact
     // subject, metric and unit beside their source inside the evidence fence.
@@ -316,6 +322,7 @@ async function analyze(
         : "";
     const reading = item.excerpt + " [[" + item.citationId + "]]" + figures;
     context.append("evidence", reading, ledger.tainted);
+    if (item.verificationStatus === "verified") verifiedSources.set(reading, item.citationId);
     if (
       item.verificationStatus === "verified" &&
       (linked.has(item.citationId) ||
@@ -419,10 +426,12 @@ async function analyze(
     attempted = true;
     const choices = layoutsForQuestion(layouts(true), input.content);
     let options =
-      input.helper_id && focused.length
+      (input.helper_id && focused.length) || onDevice
         ? {
             programs: choices.map(openUIProgram),
-            sources: focused.map((reading) => focusEvidence.get(reading)!),
+            sources: (focused.length ? focused : evidence).flatMap(
+              (reading) => verifiedSources.get(reading) ?? [],
+            ),
           }
         : undefined;
     const guidance = input.helper_id && options ? actionGuidance(input.helper_id, lens, hasForecast) : "";
@@ -432,22 +441,35 @@ async function analyze(
       loops = new OscillationDetector();
     for (;;) {
       if (cancelled()) return;
-      const response = await router.run(
-        ws,
-        capability,
-        prompt.system +
-          (options
-            ? ' Return a JSON object with ui, source, answer and nextStep. Select one source ID from the current evidence. Write "answer" in under 18 words about what that source shows. No speculation. Put the citation ID in "source" only. Write "nextStep" as a concrete test, action or interview question specific to the problem. Use one sentence of at most 20 words. No numbers, IDs, quotations, headings or lists in the writing. The interactive card already shows figures and customer quotes. Never invent a cause, threshold or workaround.'
-            : ' Return JSON with an "answer" containing one concise observation with its exact [[ev_*]] citation. Use no invented metrics.') +
-          presentationPrompt(choices) +
-          " " +
-          guidance,
-        user + followup,
-        input.provider_override,
-        budget,
-        (data) => z.string().trim().min(1).max(50000).parse(data.answer),
-        options,
-      );
+      const response =
+        onDevice && options
+          ? await onDeviceAnswer({
+              system: prompt.system,
+              question: focus + " " + plan.guidance,
+              projected,
+              programs: options.programs,
+              sources: options.sources,
+              guidance,
+              repair: !!followup,
+              budget,
+              cancelled,
+            })
+          : await router.run(
+              ws,
+              capability,
+              prompt.system +
+                (options
+                  ? ' Return a JSON object with ui, source, answer and nextStep. Select one source ID from the current evidence. Write "answer" in under 18 words about what that source shows. No speculation. Put the citation ID in "source" only. Write "nextStep" as a concrete test, action or interview question specific to the problem. Use one sentence of at most 20 words. No numbers, IDs, quotations, headings or lists in the writing. The interactive card already shows figures and customer quotes. Never invent a cause, threshold or workaround.'
+                  : ' Return JSON with an "answer" containing one concise observation with its exact [[ev_*]] citation. Use no invented metrics.') +
+                presentationPrompt(choices) +
+                " " +
+                guidance,
+              user + followup,
+              input.provider_override,
+              budget,
+              (data) => z.string().trim().min(1).max(50000).parse(data.answer),
+              options,
+            );
       if (!response || typeof response.result.answer !== "string") break;
       // Keep older JSON-only providers working. A structured response names
       // its own evidence. Only accept IDs in this turn's projected context,

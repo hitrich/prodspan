@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ProdSpan</title>
+  <style>
+    :root { color-scheme:light dark; font: 15px system-ui, sans-serif; }
+    body { display:grid; min-height:100vh; margin:0; place-content:center; text-align:center; background:light-dark(#f6f7f8,#0c0d0f); }
+    img { margin:auto; width:76px; height:76px; object-fit:contain; }
+    strong { font-size:26px; letter-spacing:-1px; margin:8px 0; }
+    p { margin:0; color:light-dark(#50545b,#bcbfc5); }
+    @media (prefers-reduced-motion:no-preference) { img { animation: float 1.9s ease-in-out infinite alternate; } }
+    @keyframes float { to { transform:translateY(-7px) rotate(-6deg); } }
+  </style>
+</head>
+<body>
+  <img src="/mark.png" alt="">
+  <strong>ProdSpan</strong>
+  <p role="status">Opening your workspace…</p>
+</body>
+</html>

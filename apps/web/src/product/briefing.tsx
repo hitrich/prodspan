@@ -28,6 +28,7 @@ import { useId, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Guidance } from "../guidance";
 import { api, useApp, useData } from "../shared";
+import { desktop } from "../desktop";
 import { answerText } from "./answer-text";
 import { BriefingLaunch, type LaunchReview } from "./briefing-growth";
 import { BriefingBeacon } from "./briefing-beacon";
@@ -428,7 +429,7 @@ function exportBriefing(digest: Digest, format: "md" | "json") {
     blocks.push({ type: "header", text: { type: "plain_text", text: text.slice(0, 150) } });
   title(digest.title);
   const line = (text: string, path = "") => {
-    const url = path ? new URL(path, location.origin).href : "";
+    const url = path && !desktop ? new URL(path, location.origin).href : "";
     markdown.push("- " + text + (url ? " [Open details](" + url + ")" : ""));
     blocks.push({
       type: "section",
@@ -751,12 +752,15 @@ export function Briefing() {
                 </time>
                 {!!digest.id && typeof window !== "undefined" && (
                   <CopyButton
-                    label="Copy link to this briefing"
+                    label={desktop ? "Copy briefing" : "Copy link to this briefing"}
                     text={
-                      new URL(
-                        "/briefing?" + new URLSearchParams({ cadence: digest.cadence, period: digest.id }),
-                        window.location.origin,
-                      ).href
+                      desktop
+                        ? exportBriefing(digest, "md")
+                        : new URL(
+                            "/briefing?" +
+                              new URLSearchParams({ cadence: digest.cadence, period: digest.id }),
+                            window.location.origin,
+                          ).href
                     }
                   />
                 )}

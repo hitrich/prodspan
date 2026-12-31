@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Switch } from "@loreanai/chrome-ui";
+import { desktop, TeamAccess } from "../desktop";
 import {
   ArrowUp,
   Bot,
@@ -712,12 +713,26 @@ function Revoke({
 function McpSettings() {
   const { session } = useApp();
   const canManage = !session.read_only && session.role === "owner";
-  const q = useData<Key[]>(canManage ? "/v1/api-keys" : null);
+  const q = useData<Key[]>(canManage && !desktop ? "/v1/api-keys" : null);
   const [secret, setSecret] = useState("");
   const [remove, setRemove] = useState<Key>();
   const [access, setAccess] = useState({ propose: false, invoke: false });
   const keys = q.data?.filter((k) => k.key_prefix?.startsWith("ps_mcp") && !k.revoked_at);
   const task = useTask();
+  if (desktop) {
+    return (
+      <section className="ps-box ps-pad ps-stack ps-mcp-info">
+        <h2 className="ps-row">
+          <Cable size={18} aria-hidden="true" />
+          Connect an MCP client
+        </h2>
+        <TeamAccess>
+          External assistants need a team address to read reports or suggest changes. Your local workspace
+          stays private.
+        </TeamAccess>
+      </section>
+    );
+  }
   const uri = (typeof window !== "undefined" ? window.location.origin : "") + "/v1/mcp";
   const config = JSON.stringify(
     {
@@ -1005,7 +1020,9 @@ function ConnectionRow({
           <span className="ps-num">{result.latency_ms} ms</span> {result.models?.slice(0, 4).join(" · ")}
           {result.reachable && result.model_priced === false && (
             <span className="ps-probe-help">
-              Ask your administrator to add this model’s pricing before sending requests.
+              {desktop
+                ? "Edit this connection to add the model’s rates before sending requests."
+                : "Ask your administrator to add this model’s pricing before sending requests."}
             </span>
           )}
           {!result.reachable && (
@@ -1155,18 +1172,26 @@ export function Connections() {
                 </div>
               ) : (
                 <>
-                  {canAdd && <ProviderPaths kindsInView={families} />}
+                  {canAdd && !desktop && <ProviderPaths kindsInView={families} />}
                   <Guidance
                     compact
                     helper={canAdd ? "forge" : undefined}
                     icon={canAdd ? undefined : LockKeyhole}
-                    title={canAdd ? "Connect your first agent or model" : "No AI connections yet"}
+                    title={
+                      desktop
+                        ? "Qwen is ready on this computer"
+                        : canAdd
+                          ? "Connect your first agent or model"
+                          : "No AI connections yet"
+                    }
                     description={
-                      canAdd
-                        ? "Connect a model to answer questions, or pair an agent to carry out work you approve."
-                        : session.read_only
-                          ? "This workspace is read-only. Switch to a workspace with write access to connect a provider."
-                          : "Ask an engineer to pair a local agent, or a workspace owner to connect a cloud provider."
+                      desktop
+                        ? "Copilot uses the built-in Qwen2.5 model to answer questions about your workspace. No key is needed. If you choose a cloud model, it receives your question and relevant workspace evidence and may charge for use."
+                        : canAdd
+                          ? "Connect a model to answer questions, or pair an agent to carry out work you approve."
+                          : session.read_only
+                            ? "This workspace is read-only. Switch to a workspace with write access to connect a provider."
+                            : "Ask an engineer to pair a local agent, or a workspace owner to connect a cloud provider."
                     }
                   />
                 </>
@@ -1178,7 +1203,7 @@ export function Connections() {
                       className="btn"
                       onClick={() => go("/settings/ai?setup=assistant&returnTo=connections")}
                     >
-                      <Cpu aria-hidden="true" /> Set up a model
+                      <Cpu aria-hidden="true" /> {desktop ? "Choose another model" : "Set up a model"}
                     </button>
                     <button
                       className="btn"

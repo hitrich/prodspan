@@ -42,6 +42,7 @@ import {
 import { type CSSProperties, Fragment, useEffect, useRef, useState } from "react";
 import { ranges } from "../core/time";
 import { defaultFrom } from "../core/url";
+import { desktop } from "../desktop";
 import { Guidance } from "../guidance";
 import { ExpertCompanion, Mascot, useExpertHelper, useHelpers } from "../helpers/companions";
 import { crew, type Id } from "../helpers/crew";
@@ -623,11 +624,16 @@ export function Copilot() {
   const savedMessages = new Set(saved.data?.messages?.map((m) => str(m.id)).filter(Boolean));
   const connections = useData<Connection[]>(sandbox ? null : "/v1/ai/connections");
   const online = connections.data?.find((x) => x.status === "connected");
-  const setupModel = !!connections.data && !connections.data.length && session.role === "owner";
+  const onDevice = desktop && connections.data?.every((c) => c.status === "revoked");
+  const setupModel = !desktop && !!connections.data && !connections.data.length && session.role === "owner";
   const singleSpeaker =
     turns.every((t) => t.helperId === helperId) &&
     !saved.data?.messages?.some((m) => m.role === "assistant" && m.helper_id !== helperId);
-  const connectionLabel = online?.name || (setupModel ? "Connect model" : "AI connections");
+  const connectionLabel = onDevice
+    ? "On device"
+    : desktop
+      ? "AI settings"
+      : online?.name || (setupModel ? "Connect model" : "AI connections");
   const editor = useRef<HTMLTextAreaElement>(null);
   const composer = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -1097,9 +1103,11 @@ export function Copilot() {
                 style={{ visibility: connections.loading ? "hidden" : undefined }}
                 type="button"
                 title={
-                  setupModel
-                    ? "Set up a model for AI replies. Local analysis works without one."
-                    : connectionLabel
+                  onDevice
+                    ? "Qwen answers from workspace evidence on this computer. Open AI settings to use another model."
+                    : setupModel
+                      ? "Set up a model for AI replies. Local analysis works without one."
+                      : connectionLabel
                 }
                 aria-label={connectionLabel}
                 onClick={() =>

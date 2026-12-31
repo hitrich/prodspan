@@ -133,6 +133,8 @@ test("save dialogs are limited to this workspace’s signal and briefing exports
   const blob = "blob:" + origin + "/1234";
   for (const name of [
     "signals.csv",
+    "prodspan-dev.jsonl",
+    "prodspan-test_held_out.jsonl",
     "signals.ndjson",
     "prodspan-weekly-2026-12-01.md",
     "prodspan-daily-2026-11-20.json",

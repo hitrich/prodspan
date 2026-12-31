@@ -3,6 +3,7 @@ const { readFile } = require("node:fs/promises");
 const path = require("node:path");
 const {
   START,
+  PERSONAL,
   LOCAL,
   OIDC,
   CALLBACK,
@@ -63,7 +64,7 @@ async function localResource(request) {
 
 const configured = new WeakSet();
 function getSession(origin) {
-  const profile = session.fromPartition(origin ? partition(origin) : "setup");
+  const profile = session.fromPartition(origin === PERSONAL ? "persist:personal" : origin ? partition(origin) : "setup");
   if (configured.has(profile)) return profile;
   configured.add(profile);
   if (!origin) profile.protocol.handle("prodspan", localResource);
@@ -136,7 +137,7 @@ async function openLink(win, raw) {
 function createWindow(origin, previous, owner, preload) {
   const bounds = previous?.getBounds();
   const win = new BrowserWindow({
-    title: owner ? "Sign in to ProdSpan" : origin ? "ProdSpan — " + new URL(origin).host : "ProdSpan",
+    title: owner ? "Sign in to ProdSpan" : origin && origin !== PERSONAL ? "ProdSpan — " + new URL(origin).host : "ProdSpan",
     icon: path.join(app.getAppPath(), "assets", "icon.png"),
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#161616" : "#fafafa",
@@ -259,12 +260,17 @@ function signIn(owner, origin) {
   void login.loadURL(origin + OIDC).catch(fail);
 }
 
-function workspaceWindow(origin, previous) {
+function workspaceWindow(origin, previous, connectTeam) {
   const win = createWindow(origin, previous);
   const guard = (event) => {
     const url = webURL(event.url);
     if (url?.origin === origin) {
-      if (event.isMainFrame && url.pathname === OIDC) {
+      if (event.isMainFrame && origin === PERSONAL && url.pathname === "/_connect-team") {
+        event.preventDefault();
+        connectTeam();
+        return;
+      }
+      if (event.isMainFrame && origin !== PERSONAL && url.pathname === OIDC) {
         event.preventDefault();
         signIn(win, origin);
       }

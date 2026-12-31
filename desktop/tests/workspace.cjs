@@ -30,8 +30,11 @@ async function run() {
         });
       }, new URL(origin).host);
     }
-    const connecting = app.waitForEvent("window", { timeout: 15000 });
-    await local.locator('[data-action="connect"]').click();
+    const connecting = app.waitForEvent("window", { timeout: 75000 });
+    await local.waitForURL("https://workspace.prodspan.invalid/overview", { timeout: 60000 });
+    await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items
+      .flatMap((item) => item.submenu?.items || [])
+      .find((item) => item.label === "Connect to a Team…").click());
     const setup = await connecting;
     await setup.fill("#server", origin);
     const opening = app.waitForEvent("window", { timeout: 15000 });

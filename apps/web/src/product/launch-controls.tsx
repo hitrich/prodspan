@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Check, Copy, Plus, type LucideIcon } from "lucide-react";
 import { api, useApp } from "../shared";
+import { desktop, TeamAccess } from "../desktop";
 import {
   blueprintStates,
   campaignStates,
@@ -605,13 +606,18 @@ export function AttributionHelp({
   const surface = surfaces.data?.find((s) => s.id === surfaceId);
   const [copied, mark] = useState(false);
   const [manual, setManual] = useState(false);
-  const endpoint = location.origin + "/v1/gtm/ingest/attribution";
+  const endpoint = (desktop ? "" : location.origin) + "/v1/gtm/ingest/attribution";
   return (
     <Dialog title="Connect campaign events" close={close} width={510}>
       <div className="ps-stack launch-form">
         <p>
-          Connect your website or app to see how many people visit, sign up and become customers for each
-          campaign.
+          {desktop ? (
+            <TeamAccess>
+              To track visits and signups as they happen, send events to a team workspace.
+            </TeamAccess>
+          ) : (
+            "Connect your website or app to see how many people visit, sign up and become customers for each campaign."
+          )}
         </p>
         {canTrack && (
           <div className="ps-line">
@@ -626,7 +632,7 @@ export function AttributionHelp({
                 })
               }
             >
-              Set up tracking <ArrowRight />
+              {desktop ? "View tracking examples" : "Set up tracking"} <ArrowRight />
             </button>
             <span className="ps-muted">Confirm the first visit arrives before promoting your campaign.</span>
           </div>
@@ -637,7 +643,7 @@ export function AttributionHelp({
         <details className="launch-more">
           <summary>Technical setup</summary>
           <div className="ps-stack">
-            <Field label="Attribution endpoint">
+            <Field label={desktop ? "Example endpoint path" : "Attribution endpoint"}>
               <input className="field" readOnly value={endpoint} onFocus={(e) => e.target.select()} />
             </Field>
             <div className="ps-line">
@@ -653,7 +659,7 @@ export function AttributionHelp({
                 }}
               >
                 {copied ? <Check /> : <Copy />}
-                {copied ? "Copied" : "Copy endpoint"}
+                {copied ? "Copied" : desktop ? "Copy path" : "Copy endpoint"}
               </button>
               <button className="btn" onClick={() => go("/settings", { tab: "keys" })}>
                 Manage keys <ArrowRight />

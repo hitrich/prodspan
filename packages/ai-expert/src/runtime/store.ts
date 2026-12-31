@@ -49,6 +49,7 @@ export type Connection = Row & {
   provider_or_agent: z.infer<typeof providers>;
   status: string;
   default_model_id: string | null;
+  estimated_prices?: [number, number, number] | null;
   endpoint_url: string | null;
   encrypted_credentials: Buffer | null;
   allowed_entity_scopes: string[];

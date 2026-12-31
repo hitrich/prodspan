@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Switch } from "@prodspan/ui";
 import { Dialog, useApp, refreshData } from "../shared";
+import { desktop } from "../desktop";
 import { defaultFrom, epoch } from "./url";
 import "./time.css";
 export const ranges = [
@@ -130,7 +131,7 @@ export function PageHeading({
         <button
           className="btn share-time"
           aria-label="Share this view"
-          title="Copy link with exact dates"
+          title={desktop ? "Share this view" : "Copy link with exact dates"}
           onClick={share}
         >
           <Share /> <span>Share</span>

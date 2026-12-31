@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
+import { desktop } from "../desktop";
 import { Mascot, useGaze, useHelpers } from "../helpers/companions";
 import { crew } from "../helpers/crew";
 import { api, useApp, useData } from "../shared";
@@ -93,14 +94,22 @@ function ChoiceList({
             <div>
               <h3 className="ps-row">
                 <Mark size={17} aria-hidden="true" />
-                {agent ? "From your terminal" : cloud ? "Cloud API" : "Self-hosted model"}
+                {agent
+                  ? "From your terminal"
+                  : cloud
+                    ? "Cloud API"
+                    : desktop
+                      ? "On this computer"
+                      : "Self-hosted model"}
               </h3>
               <p className="ps-muted">
                 {agent
                   ? "Choose an agent you can run from your project folder."
                   : cloud
                     ? "Use a provider key. Requests may share customer reports with the provider and incur charges."
-                    : "Run a model on a server that ProdSpan can reach."}
+                    : desktop
+                      ? "Use a different model installed on this computer."
+                      : "Run a model on a server that ProdSpan can reach."}
               </p>
             </div>
             {cloud && !owner ? (
@@ -464,7 +473,9 @@ export function ConnectionSetup({
             <p>
               {agent
                 ? "Review each plan on your computer before sharing the result with ProdSpan."
-                : "Connect a model so Ask expert can explain customer feedback and suggest what to do next."}
+                : desktop
+                  ? "Qwen is built in. To use another model, connect it here and choose which tasks it handles."
+                  : "Connect a model so Ask expert can explain customer feedback and suggest what to do next."}
             </p>
             <ol aria-label="Connection steps">
               {steps.map((label, i) => (
@@ -539,14 +550,18 @@ export function ConnectionSetup({
                         (changed
                           ? "The connection changed or went offline. Check the current settings and test again."
                           : result?.reachable && !priced
-                            ? "Ask your administrator to add pricing for " +
-                              saved.default_model_id +
-                              " before sending a paid request."
+                            ? desktop
+                              ? "Edit the connection to enter estimated rates for this model."
+                              : "Ask your administrator to add pricing for " +
+                                saved.default_model_id +
+                                " before sending a paid request."
                             : agent
                               ? "Start the bridge in your terminal. If the code has expired, pair this device again."
                               : cloud
                                 ? "Check the API key, model access and whether this workspace allows cloud providers."
-                                : "Start the model server and check that ProdSpan can reach its address and port. Localhost refers to the ProdSpan server.")}
+                                : desktop
+                                  ? "Open your model app and check that its local address matches the address here."
+                                  : "Start the model server and check that ProdSpan can reach its address and port. Localhost refers to the ProdSpan server.")}
                     </p>
                     <div className="ps-line">
                       <button type="button" className="btn primary" onClick={() => test(current ?? saved)}>

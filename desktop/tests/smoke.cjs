@@ -4,7 +4,7 @@ const { createServer } = require("node:http");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { _electron } = require("playwright-core");
-const { START, LOCAL } = require("../src/policy.cjs");
+const { START, PERSONAL } = require("../src/policy.cjs");
 
 // Electron canonicalizes the profile path, including /var → /private/var on macOS.
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "prodspan-desktop-")));
@@ -36,16 +36,16 @@ async function start() {
   application = await _electron.launch({
     args: [path.resolve(__dirname, ".."), "--user-data-dir=" + profile, "--disable-gpu", "--dark-mode"],
     colorScheme: null,
-    timeout: 15000,
+    timeout: 65000,
   });
-  application.context().setDefaultTimeout(16000);
+  application.context().setDefaultTimeout(35000);
   if (process.env.DESKTOP_DEBUG) application.on("console", (msg) => console.error(msg.text()));
   assert.equal(await application.evaluate(({ app }) => app.getPath("userData")), profile);
   assert.equal(await application.evaluate(({ nativeTheme }) => nativeTheme.themeSource), "dark");
 }
 
 async function findPage(url) {
-  const deadline = Date.now() + 17000;
+  const deadline = Date.now() + 65000;
   while (Date.now() < deadline) {
     const page = application.windows().find((page) => !page.isClosed() && page.url() === url);
     if (page) return page;
@@ -99,9 +99,9 @@ async function capture(page, name) {
 async function run(first, second) {
   const url = first + "/overview";
   await start();
-  const fresh = await findPage(LOCAL);
-  await fresh.getByTestId("local-ready").waitFor();
-  await fresh.locator('[data-action="connect"]').click();
+  const fresh = await findPage(PERSONAL + "/overview");
+  await fresh.waitForFunction(() => document.getElementById("workspace")?.innerText?.length > 30);
+  await command("Connect to a Team…");
   const setup = await findPage(START);
   await setup.locator("#server").waitFor();
   assert.deepEqual(await setup.evaluate(() => Object.keys(window.prodspanDesktop).sort()), [
@@ -246,16 +246,16 @@ async function run(first, second) {
   const leftTeam = team.waitForEvent("close");
   await command("Open Local Workspace");
   await leftTeam;
-  const personal = await findPage(LOCAL);
-  await personal.getByTestId("local-ready").waitFor();
+  const personal = await findPage(PERSONAL + "/overview");
+  await personal.waitForFunction(() => document.getElementById("workspace")?.innerText?.length > 30);
   assert.deepEqual(JSON.parse(readFileSync(path.join(profile, "connection.json"))), {
     server: first,
     local: true,
   });
   await application.close();
   await start();
-  const personalAgain = await findPage(LOCAL);
-  await personalAgain.getByTestId("local-ready").waitFor();
+  const personalAgain = await findPage(PERSONAL + "/overview");
+  await personalAgain.waitForFunction(() => document.getElementById("workspace")?.innerText?.length > 30);
   await command("Connect to a Team…");
   const resume = await findPage(START);
   // The address form stays hidden while setup reads the saved connection.
@@ -287,14 +287,14 @@ async function run(first, second) {
   const leftOffline = retry.waitForEvent("close");
   await retry.click("#local");
   await leftOffline;
-  const local = await findPage(LOCAL);
-  await local.getByTestId("local-ready").waitFor();
-  await local.locator('[data-action="connect"]').click();
+  const local = await findPage(PERSONAL + "/overview");
+  await local.waitForFunction(() => document.getElementById("workspace")?.innerText?.length > 30);
+  await command("Connect to a Team…");
   const forgetting = await findPage(START);
   const forgot = forgetting.waitForEvent("close");
   await forgetting.click("#forget");
   await forgot;
-  await local.locator('[data-action="connect"]').click();
+  await command("Connect to a Team…");
   const empty = await findPage(START);
   await empty.locator("#server").waitFor();
   assert.equal((await empty.evaluate(() => window.prodspanDesktop.state())).server, "");

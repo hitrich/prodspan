@@ -3,19 +3,22 @@ import { fail } from "./store.js";
 
 export const zeroUsage = { input: 0, cachedInput: 0, cacheHitRate: 0, output: 0, costMicrosUsd: 0 };
 export type Usage = typeof zeroUsage;
-const prices = z.record(
-  z.tuple([
-    z.number().finite().nonnegative(),
-    z.number().finite().nonnegative(),
-    z.number().finite().nonnegative(),
-  ]),
-);
-export function modelPrice(model: string) {
+export const rates = z.tuple([
+  z.number().finite().nonnegative(),
+  z.number().finite().nonnegative(),
+  z.number().finite().nonnegative(),
+]);
+export type Rates = z.infer<typeof rates>;
+const prices = z.record(rates);
+export function modelPrice(model: string, estimate?: Rates | null) {
+  if (process.env.PRODSPAN_DESKTOP === "true" && estimate) return rates.parse(estimate);
   const table = prices.parse(JSON.parse(process.env.PRODSPAN_MODEL_PRICES || "{}"));
   return Object.hasOwn(table, model) ? table[model] : undefined;
 }
 const profiles = {
   interactive: { steps: 6, input: 48000, output: 4096, ms: 35000, micros: 150000 },
+  // Local CPU inference, especially a cold model, can take longer than an API request.
+  onDevice: { steps: 6, input: 48000, output: 4096, ms: 120000, micros: 0 },
   deep: { steps: 10, input: 96000, output: 8192, ms: 75000, micros: 400000 },
   briefing: { steps: 12, input: 120000, output: 8192, ms: 120000, micros: 600000 },
 } as const;
@@ -51,7 +54,7 @@ export class Budget {
         this.thinking / this.maxThinkingTokens,
         this.usage.input / this.limits.input,
         this.usage.output / this.limits.output,
-        this.usage.costMicrosUsd / this.limits.micros,
+        this.usage.costMicrosUsd / Math.max(1, this.limits.micros),
       )
     );
   }
@@ -61,9 +64,9 @@ export class Budget {
   remaining(routeMs: number = this.limits.ms) {
     return Math.min(routeMs, this.limits.ms) - (Date.now() - this.started);
   }
-  plan(prompt: string, model?: string) {
+  plan(prompt: string, model?: string, estimate?: Rates | null) {
     const input = Buffer.byteLength(prompt) + 512;
-    const price = model ? modelPrice(model) : undefined;
+    const price = model ? modelPrice(model, estimate) : undefined;
     const u = this.usage;
     let output = Math.min(2048, this.limits.output - u.output);
     if (price) {
