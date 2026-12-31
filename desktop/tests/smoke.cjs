@@ -38,6 +38,8 @@ async function start() {
     colorScheme: null,
     timeout: 65000,
   });
+  if (process.env.PRODSPAN_DIAGNOSTICS === "1")
+    application.process().stderr.on("data", (bytes) => process.stderr.write(bytes));
   application.context().setDefaultTimeout(35000);
   if (process.env.DESKTOP_DEBUG) application.on("console", (msg) => console.error(msg.text()));
   assert.equal(await application.evaluate(({ app }) => app.getPath("userData")), profile);

@@ -89,6 +89,9 @@ export async function bootstrap(dataDirectory: string, migrations: string) {
   });
   try {
     await migrate(db, migrations);
+    // Connection permissions use enum arrays created by the migrations.
+    // Register their codecs on first launch, before any workspace writes.
+    await db.refreshArrayTypes();
     // Desktop owners can set their own estimates for BYOK provider costs.
     await db.exec("ALTER TABLE ai_connections ADD COLUMN IF NOT EXISTS estimated_prices JSONB");
     const created = await seed(db);

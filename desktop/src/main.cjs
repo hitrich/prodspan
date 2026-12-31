@@ -169,7 +169,9 @@ async function showLocal(remember = true, archived = false) {
     if (!app.isPackaged) console.error("Desktop workspace", error);
     local = previous;
     legacy = previousLegacy;
-    dialog.showErrorBox("Couldn’t open your workspace", "Your saved work is still on this computer. Check your available disk space, unlock your keychain and reopen ProdSpan.");
+    if (app.isPackaged || process.env.PRODSPAN_DIAGNOSTICS !== "1") {
+      dialog.showErrorBox("Couldn’t open your workspace", "Your saved work is still on this computer. Check your available disk space, unlock your keychain and reopen ProdSpan.");
+    }
     win.destroy();
     if (owner && !owner.isDestroyed()) reveal(owner);
   }

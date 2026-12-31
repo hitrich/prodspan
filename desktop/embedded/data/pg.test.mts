@@ -43,11 +43,17 @@ test("the desktop owner keeps the real product schema and isolated workspace set
     try {
       const project = await first.query("SELECT activation_tier FROM workspaces");
       assert.equal(project.rows[0].activation_tier, "full_lifecycle");
-      await first.query(
-        `INSERT INTO ai_connections(workspace_id,name,connection_kind,provider_or_agent,estimated_prices)
-         VALUES ($1,'My provider','byok_api','openai',$2)`,
-        [workspaceId, JSON.stringify({ input: 2, output: 6 })],
+      const added = await first.query(
+        `INSERT INTO ai_connections(workspace_id,name,connection_kind,provider_or_agent,estimated_prices,allowed_entity_scopes)
+         VALUES ($1,'My provider','byok_api','openai',$2,$3) RETURNING allowed_entity_scopes`,
+        [workspaceId, JSON.stringify([2, 0.2, 6]), []],
       );
+      assert.deepEqual(added.rows[0].allowed_entity_scopes, []);
+      const updated = await first.query(
+        "UPDATE ai_connections SET allowed_entity_scopes=$1 RETURNING allowed_entity_scopes",
+        [["product_surface", "clustered_issue"]],
+      );
+      assert.deepEqual(updated.rows[0].allowed_entity_scopes, ["product_surface", "clustered_issue"]);
       await first.query("UPDATE workspaces SET activation_tier='core_pulse', name='First product'");
       await first.query("COMMIT");
     } finally {
@@ -81,7 +87,7 @@ test("the desktop owner keeps the real product schema and isolated workspace set
         { name: "First product", activation_tier: "core_pulse" },
       ]);
       assert.deepEqual((await last.query("SELECT estimated_prices FROM ai_connections")).rows, [
-        { estimated_prices: { input: 2, output: 6 } },
+        { estimated_prices: [2, 0.2, 6] },
       ]);
       await last.query("COMMIT");
     } finally {

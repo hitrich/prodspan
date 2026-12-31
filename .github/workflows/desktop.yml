@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-26
             package: package:mac
             arch: arm64
             asset: ProdSpan-macOS-arm64.dmg
@@ -31,6 +31,8 @@ jobs:
             asset: ProdSpan-Windows-x64-Setup.exe
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    env:
+      PRODSPAN_DIAGNOSTICS: "1"
     defaults:
       run:
         working-directory: desktop
@@ -54,6 +56,7 @@ jobs:
         run: npx --yes pnpm@10.30.3 exec tsx --test desktop/embedded/data/pg.test.mts desktop/embedded/data/legacy.test.mts
       - run: npm test
       - run: npm run test:smoke
+        timeout-minutes: 6
       - run: npm run test:local
       - run: npm run test:full
       - name: Package desktop client
