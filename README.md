@@ -19,11 +19,32 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.1.0/ProdSpan-macOS-arm64.dmg"><img src="docs/readme/download-mac-apple.svg" width="248" height="76" alt="Download ProdSpan for macOS with Apple silicon (DMG)"></a>
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.1.0/ProdSpan-macOS-x64.dmg"><img src="docs/readme/download-mac-intel.svg" width="248" height="76" alt="Download ProdSpan for macOS with an Intel processor (DMG)"></a>
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.1.0/ProdSpan-Windows-x64-Setup.exe"><img src="docs/readme/download-windows.svg" width="248" height="76" alt="Download ProdSpan for Windows x64 (EXE)"></a>
+</p>
+
+<p align="center">
+  The desktop app connects to an existing workspace. Have your team’s link ready.<br>
+  <a href="desktop/README.md#install">Installation guide</a> · <a href="https://github.com/hitrich/prodspan/releases/tag/desktop-v0.1.0">Release notes</a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/crew.png">
     <img src="docs/readme/crew.svg" alt="Span and the ten ProdSpan helpers pass a wave along a golden orbit" width="100%">
   </picture>
 </p>
+
+## Install ProdSpan Desktop
+
+**Mac (macOS 13 or later)** — Check **Apple menu → About This Mac**. Choose Apple silicon for an Apple chip, or Intel for an Intel processor. Open the downloaded disk image and drag **ProdSpan** to **Applications**.
+
+**Windows** — Open the setup file, choose **Install**, then **Finish**. You’ll find ProdSpan in the Start menu.
+
+Select **Get started**, paste your workspace link and choose **Connect**. If you don’t have a link, ask your team or [run the demo](#run-locally).
+
+This first release has no Apple notarization or Windows publisher signature. If installation is blocked, open your workspace in a browser. [Installation help](desktop/README.md#if-your-computer-blocks-installation)
 
 ## Run locally
 
@@ -37,7 +58,7 @@ docker compose up --build --wait
 
 Open **[localhost:3000](http://localhost:3000/overview)**. The demo signs you in as an owner and saves changes. Keep it on loopback and use sample data only. Run `docker compose down` to stop it and keep your work.
 
-[Desktop app](desktop/README.md) · [Password-protected setup](docs/demo.md#connect-an-agent) · [Self-hosting guide](infra/README.md)
+[Password-protected setup](docs/demo.md#connect-an-agent) · [Self-hosting guide](infra/README.md)
 
 ## Why are customers signing in twice?
 
