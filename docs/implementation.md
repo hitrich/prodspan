@@ -110,8 +110,7 @@ The [workspace guide](workspace-and-reviews.md) describes the controls, the data
 | PROD-049 | [Rules and run context](../packages/ai-expert/src/runtime/harness.ts), [checkpoints](../packages/ai-expert/src/runtime/checkpoints.ts) and [watchdogs](../apps/worker/src/watchdogs.ts) | `pnpm db:verify` and `pnpm test:integration` |
 | PROD-050 | [Trace review](../apps/web/src/core/traces.tsx), [calibration](../apps/api/src/evals.ts) and [burn](../packages/connectors/src/backtest.ts) | Suites I–J and the ClickHouse trial checks |
 | PROD-051 | [Outbound MCP](../packages/ai-expert/src/runtime/mcp-firewall.ts) and [skill manifest](../packages/ai-expert/skills/SKILL_MANIFEST.lock.json) | Schema drift, collisions and integrity checks |
-| PROD-052 | [Plan controls](../apps/web/src/product/copilot.tsx), [value matrix](../packages/ai-expert/src/calculators/value-matrix.ts), [settings](../apps/web/src/product/control-plane.tsx) | `pnpm test:e2e wave4.spec.ts` |
+| PROD-052 | [Plan controls](../apps/web/src/product/copilot.tsx), [value matrix](../packages/ai-expert/src/calculators/value-matrix.ts), [settings](../apps/web/src/product/control-plane.tsx) | `pnpm test:e2e wave4` |
 | PROD-053 | [Review and rollback](../apps/api/src/ledger.ts), [lineage](../packages/db/migrations/postgres/0007_lineage.sql) and [skill gate](../scripts/evaluate-skill.ts) | [Integration tests](../apps/api/src/integration.test.ts) |
 | PROD-054 | [Discovery and allocation](../packages/idea-gtm/src/calculators/voi-and-bandits.ts), [RITE](../apps/web/src/product/pivot.tsx) and [capacity](../packages/ai-expert/src/calculators/margin-model.ts) | `pnpm test` |
 | PROD-055 | [Suites I and J](../evals/harness.ts) | `pnpm harness:fast-gate` |
-

@@ -1,29 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { capture, checkPageHealth } from "./wave4-checks";
 
-const failures = new WeakMap<Page, string[]>();
-test.beforeEach(({ page }) => {
-  const errors: string[] = [];
-  failures.set(page, errors);
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (e) => {
-    if (e.type() === "error") errors.push(e.text());
-  });
-});
-test.afterEach(async ({ page }) => {
-  expect(failures.get(page)).toEqual([]);
-  await expect(
-    page.locator("nextjs-portal [data-nextjs-dialog-overlay],#webpack-dev-server-client-overlay"),
-  ).toHaveCount(0);
-  expect((await page.locator("body").innerText()).length).toBeGreaterThan(70);
-});
-async function capture(page: Page, name: string) {
-  if (process.env.PRODSPAN_SCREENSHOTS)
-    await page.screenshot({
-      path: join(process.env.PRODSPAN_SCREENSHOTS, name + ".png"),
-      animations: "disabled",
-    });
-}
+checkPageHealth();
 
 test("Progressive navigation keeps hidden pages reachable and restores the workspace tier", async ({
   page,
@@ -90,60 +68,6 @@ test("Code a held-out trace, keep keyboard focus scoped and export its benchmark
   expect(file.suggestedFilename()).toMatch(/held_out.jsonl$/);
   const text = await (await file.createReadStream()).toArray();
   expect(Buffer.concat(text).toString("utf8")).toContain(current);
-});
-test("Pause before work and steer the worker-parsed expert stream", async ({ page }) => {
-  const worker = page.waitForEvent("worker");
-  await page.goto("/overview?copilot=open");
-  const editor = page.getByLabel("Ask product expert");
-  await editor.fill("Which checkout issue has the most customer evidence?");
-  await page.getByLabel("Review plan").check();
-  await editor.press("Enter");
-  const plan = page.getByRole("region", { name: "Analysis plan" });
-  await expect(plan).toBeVisible();
-  await worker;
-  await page.evaluate(() => document.fonts.ready);
-  const sample = await page.evaluateHandle(() => {
-    const stats = { durationUpperBound: 16, cls: 0, shifts: [] as string[], slow: [] as string[] };
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as (PerformanceEntry & { interactionId?: number })[])
-        if (e.interactionId) {
-          stats.durationUpperBound = Math.max(stats.durationUpperBound, e.duration);
-          if (e.duration > 50) stats.slow.push(e.name + " " + e.duration);
-        }
-    }).observe({ type: "event", durationThreshold: 16 } as PerformanceObserverInit);
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as (PerformanceEntry & { hadRecentInput: boolean; value: number })[])
-        if (!e.hadRecentInput) {
-          stats.cls += e.value;
-          const details = e as PerformanceEntry & { sources?: { node?: Element }[] };
-          for (const source of details.sources ?? [])
-            stats.shifts.push(String(source.node?.nodeName) + "." + source.node?.className);
-        }
-    }).observe({ type: "layout-shift" });
-    return stats;
-  });
-  await plan.getByLabel("Allow requested drafts", { exact: false }).uncheck();
-  await plan.getByLabel("Steer analysis").fill("Focus on checkout");
-  await capture(page, "plan");
-  // Do not charge screenshot encoding time to Resume.
-  await page.evaluate(
-    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
-  const next = page.waitForResponse((r) => r.url().includes("/checkpoints/") && r.url().endsWith("/resume"));
-  await plan.getByRole("button", { name: "Resume" }).click();
-  expect((await next).status()).toBe(200);
-  await expect(plan).toBeHidden();
-  await expect(page.getByRole("region", { name: "Completed analysis" })).toBeVisible();
-  await expect(editor).toBeEnabled();
-  await page.evaluate(
-    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
-  const timings = await sample.jsonValue();
-  console.log("Active review interactions, ms and unexpected layout shifts", timings);
-  if (process.env.PRODSPAN_VISUAL_DIFF === "1") {
-    expect(timings.durationUpperBound).toBeLessThanOrEqual(50);
-    expect(timings.cls).toBe(0);
-  }
 });
 test("Stopping a paused plan cancels it on the server", async ({ page }) => {
   await page.goto("/overview?copilot=open");

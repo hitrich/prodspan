@@ -139,7 +139,7 @@ test.describe("Guided AI connections", () => {
     await expect(panel.getByRole("alert")).toContainText("different agent");
     await panel.getByLabel("Device code").fill("deadbeef");
     await approve.click();
-    await expect(panel.getByRole("status")).toContainText("Device approved");
+    await expect(panel.getByRole("status").filter({ hasText: "Device approved" })).toBeVisible();
     const forge = page.locator('.ps-ai-rail [data-figure="forge"]');
     await expect(forge).toHaveAttribute("data-mood", "thinking");
     await expect(forge).toHaveAttribute("data-animate", "false");
