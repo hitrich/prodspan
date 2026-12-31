@@ -242,8 +242,10 @@ async function run(first, second) {
   const retried = offline.waitForEvent("close");
   await offline.click("#retry");
   await retried;
-  await findPage(url);
+  const team = await findPage(url);
+  const leftTeam = team.waitForEvent("close");
   await command("Open Local Workspace");
+  await leftTeam;
   const personal = await findPage(LOCAL);
   await personal.getByTestId("local-ready").waitFor();
   assert.deepEqual(JSON.parse(readFileSync(path.join(profile, "connection.json"))), {
@@ -256,6 +258,8 @@ async function run(first, second) {
   await personalAgain.getByTestId("local-ready").waitFor();
   await command("Connect to a Team…");
   const resume = await findPage(START);
+  // The address form stays hidden while setup reads the saved connection.
+  await resume.locator("#server").waitFor();
   assert.equal(await resume.inputValue("#server"), first);
   const resumed = resume.waitForEvent("close");
   await resume.click("#connect");
@@ -280,7 +284,9 @@ async function run(first, second) {
   await application.evaluate(({ dialog }) => {
     dialog.showMessageBox = async () => ({ response: 0 });
   });
+  const leftOffline = retry.waitForEvent("close");
   await retry.click("#local");
+  await leftOffline;
   const local = await findPage(LOCAL);
   await local.getByTestId("local-ready").waitFor();
   await local.locator('[data-action="connect"]').click();
