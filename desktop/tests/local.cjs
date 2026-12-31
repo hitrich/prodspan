@@ -66,13 +66,14 @@ async function run(test) {
     });
     const current = await app.firstWindow();
     await current.waitForURL(PERSONAL + "/overview", { timeout: 120000 });
+    // Set network emulation before switching windows. Electron closes the first
+    // webContents as soon as the archive loads, even on a slow test host.
+    await context.setOffline(true);
     const opened = app.waitForEvent("window");
     await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items
       .flatMap((item) => item.submenu?.items || [])
       .find((item) => item.label === "Open 0.2 Projects").click());
     const page = await opened;
-    // Wait for Electron to attach its renderer before enabling network emulation.
-    await context.setOffline(true);
     await page.waitForURL(LOCAL);
     await page.getByTestId("local-ready").waitFor();
     await page.waitForFunction(() => !navigator.onLine);
