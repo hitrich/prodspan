@@ -1,0 +1,593 @@
+{
+  "details": {
+    "browsers": "Playwright on Linux Chromium",
+    "workspace": "Synthetic Acme workspace",
+    "routes": 13,
+    "widths": [
+      1024,
+      1440
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "reports": 52,
+    "maxShift": 0.0008598566249323388,
+    "maxInteractionMs": 152,
+    "maxOverflow": 0,
+    "errors": 0
+  },
+  "motion": {
+    "chromium": "161.0.8219.4",
+    "scrub": {
+      "frames": 121,
+      "updatedFrames": 112,
+      "meanFps": 60,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 5.26
+    },
+    "helpers": {
+      "frames": 121,
+      "updatedFrames": 119,
+      "meanFps": 60,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 4.31
+    },
+    "rows": 119992,
+    "scroll": {
+      "frames": 121,
+      "updatedFrames": 110,
+      "meanFps": 60,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 12.24
+    },
+    "mounted": 35,
+    "threshold": {
+      "frames": 120,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 2.66
+    },
+    "pan": {
+      "frames": 168,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 9.12
+    }
+  },
+  "pages": [
+    {
+      "path": "overview-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.0006410816333912037,
+      "shifts": [
+        "0.0000 #text.undefined #text.undefined #text.undefined #text.undefined #text.undefined",
+        "0.0006 SECTION.overview-band"
+      ],
+      "inp": 80
+    },
+    {
+      "path": "surfaces-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 80
+    },
+    {
+      "path": "signals-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.00037103910302265517,
+      "shifts": [
+        "0.0000 BUTTON.",
+        "0.0003 DIV.actions SPAN.previous-label #text.undefined"
+      ],
+      "inp": 128
+    },
+    {
+      "path": "issues-01950000-0000-7000-8000-000000000101-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 96
+    },
+    {
+      "path": "strategy-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.0002631795043317378,
+      "shifts": [
+        "0.0001 BUTTON.chrome-button chrome-icon-button",
+        "0.0001 STRONG. STRONG. STRONG. STRONG. STRONG.",
+        "0.0000 #text.undefined"
+      ],
+      "inp": 120
+    },
+    {
+      "path": "bets-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.00005303712277091906,
+      "shifts": [
+        "0.0001 BUTTON. BUTTON. STRONG. STRONG. STRONG."
+      ],
+      "inp": 104
+    },
+    {
+      "path": "competitors-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000005691390174897118,
+      "shifts": [
+        "0.0000 SMALL."
+      ],
+      "inp": 96
+    },
+    {
+      "path": "rules-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000046810699588477366,
+      "shifts": [
+        "0.0000 SMALL."
+      ],
+      "inp": 88
+    },
+    {
+      "path": "briefing-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 96
+    },
+    {
+      "path": "settings-ai-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 56
+    },
+    {
+      "path": "ai-inbox-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 56
+    },
+    {
+      "path": "sources-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 72
+    },
+    {
+      "path": "settings-1440-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 72
+    },
+    {
+      "path": "overview-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.0006784897541313014,
+      "shifts": [
+        "0.0000 #text.undefined #text.undefined #text.undefined #text.undefined #text.undefined",
+        "0.0006 SECTION.overview-band"
+      ],
+      "inp": 96
+    },
+    {
+      "path": "surfaces-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 64
+    },
+    {
+      "path": "signals-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.00037103910302265517,
+      "shifts": [
+        "0.0000 BUTTON.",
+        "0.0003 DIV.actions SPAN.previous-label #text.undefined"
+      ],
+      "inp": 136
+    },
+    {
+      "path": "issues-01950000-0000-7000-8000-000000000101-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 72
+    },
+    {
+      "path": "strategy-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.0002631795043317378,
+      "shifts": [
+        "0.0001 BUTTON.chrome-button chrome-icon-button",
+        "0.0001 STRONG. STRONG. STRONG. STRONG. STRONG.",
+        "0.0000 #text.undefined"
+      ],
+      "inp": 120
+    },
+    {
+      "path": "bets-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.00005303712277091906,
+      "shifts": [
+        "0.0001 BUTTON. BUTTON. STRONG. STRONG. STRONG."
+      ],
+      "inp": 72
+    },
+    {
+      "path": "competitors-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000005691390174897118,
+      "shifts": [
+        "0.0000 SMALL."
+      ],
+      "inp": 72
+    },
+    {
+      "path": "rules-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000046810699588477366,
+      "shifts": [
+        "0.0000 SMALL."
+      ],
+      "inp": 64
+    },
+    {
+      "path": "briefing-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 72
+    },
+    {
+      "path": "settings-ai-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 64
+    },
+    {
+      "path": "ai-inbox-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 88
+    },
+    {
+      "path": "sources-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 72
+    },
+    {
+      "path": "settings-1440-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 64
+    },
+    {
+      "path": "overview-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 72
+    },
+    {
+      "path": "surfaces-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 64
+    },
+    {
+      "path": "signals-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.0008598566249323388,
+      "shifts": [
+        "0.0001 BUTTON.",
+        "0.0008 DIV.actions SPAN.previous-label #text.undefined"
+      ],
+      "inp": 136
+    },
+    {
+      "path": "issues-01950000-0000-7000-8000-000000000101-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 72
+    },
+    {
+      "path": "strategy-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000411458617804783,
+      "shifts": [
+        "0.0002 BUTTON.chrome-button chrome-icon-button",
+        "0.0002 STRONG. STRONG. STRONG. STRONG. STRONG.",
+        "0.0000 #text.undefined"
+      ],
+      "inp": 72
+    },
+    {
+      "path": "bets-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000179027517636617,
+      "shifts": [
+        "0.0002 BUTTON. BUTTON. SPAN. STRONG. SPAN."
+      ],
+      "inp": 72
+    },
+    {
+      "path": "competitors-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000013189390301704408,
+      "shifts": [
+        "0.0000 SMALL."
+      ],
+      "inp": 72
+    },
+    {
+      "path": "rules-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.00010848045349121094,
+      "shifts": [
+        "0.0001 SMALL."
+      ],
+      "inp": 56
+    },
+    {
+      "path": "briefing-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 152
+    },
+    {
+      "path": "ai-inbox-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 56
+    },
+    {
+      "path": "sources-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 56
+    },
+    {
+      "path": "settings-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 48
+    },
+    {
+      "path": "overview-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 72
+    },
+    {
+      "path": "surfaces-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 80
+    },
+    {
+      "path": "signals-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.0008598566249323388,
+      "shifts": [
+        "0.0001 BUTTON.",
+        "0.0008 DIV.actions SPAN.previous-label #text.undefined"
+      ],
+      "inp": 136
+    },
+    {
+      "path": "issues-01950000-0000-7000-8000-000000000101-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 96
+    },
+    {
+      "path": "strategy-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000411458617804783,
+      "shifts": [
+        "0.0002 BUTTON.chrome-button chrome-icon-button",
+        "0.0002 STRONG. STRONG. STRONG. STRONG. STRONG.",
+        "0.0000 #text.undefined"
+      ],
+      "inp": 72
+    },
+    {
+      "path": "bets-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000179027517636617,
+      "shifts": [
+        "0.0002 BUTTON. BUTTON. SPAN. STRONG. SPAN."
+      ],
+      "inp": 72
+    },
+    {
+      "path": "competitors-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.000013189390301704408,
+      "shifts": [
+        "0.0000 SMALL."
+      ],
+      "inp": 72
+    },
+    {
+      "path": "rules-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0.00010848045349121094,
+      "shifts": [
+        "0.0001 SMALL."
+      ],
+      "inp": 56
+    },
+    {
+      "path": "briefing-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 80
+    },
+    {
+      "path": "settings-ai-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 64
+    },
+    {
+      "path": "ai-inbox-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 64
+    },
+    {
+      "path": "sources-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 64
+    },
+    {
+      "path": "settings-1024-dark",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 48
+    },
+    {
+      "path": "settings-ai-1024-light",
+      "audit": [],
+      "issues": [],
+      "overflow": 0,
+      "cls": 0,
+      "shifts": [],
+      "inp": 56
+    }
+  ]
+}

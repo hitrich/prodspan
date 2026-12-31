@@ -1,0 +1,2036 @@
+{
+  "browser": "161.0.8219.4",
+  "synthetic": true,
+  "fixture": "Acme · 120,000 product signals and 2,142 distribution events",
+  "checks": {
+    "unit": 331,
+    "integration": 46,
+    "bridge": 9,
+    "desktop": 9,
+    "python": 2,
+    "golden": 42
+  },
+  "limits": "Memory limits: 4288 MiB core, 5184 MiB with crawler.",
+  "schema": [
+    "PostgreSQL: 42 tables, 41 forced policies, tenant FKs, evidence gates, pooled context, append-only audit and ledger guards passed.",
+    "ClickHouse: immutable reader, bound parameters, both writers, retry deduplication, four materialized views and scoped erasure passed."
+  ],
+  "api": "OpenAPI references verified across 147 paths and 203 operations.",
+  "playwright": {
+    "checks": [
+      {
+        "fixture": "rounds-ui",
+        "passes": 123
+      },
+      {
+        "fixture": "rounds-isolated",
+        "passes": 6
+      },
+      {
+        "fixture": "rounds-writes-final",
+        "passes": 38
+      },
+      {
+        "fixture": "rounds-verified",
+        "passes": 64
+      }
+    ],
+    "unique": 207,
+    "listed": 207,
+    "missing": []
+  },
+  "screens": [
+    {
+      "round": "r1",
+      "screens": 82,
+      "observations": 4149,
+      "pageOrApiErrors": 0
+    },
+    {
+      "round": "r2-serial",
+      "screens": 82,
+      "observations": 4478,
+      "pageOrApiErrors": 0
+    },
+    {
+      "round": "r3-final",
+      "screens": 94,
+      "observations": 4214,
+      "pageOrApiErrors": 0
+    },
+    {
+      "round": "wave-first",
+      "screens": 36,
+      "observations": 1248,
+      "pageOrApiErrors": 0
+    },
+    {
+      "round": "wave-second",
+      "screens": 44,
+      "observations": 1558,
+      "pageOrApiErrors": 0
+    },
+    {
+      "round": "wave-final",
+      "screens": 106,
+      "observations": 4764,
+      "pageOrApiErrors": 0,
+      "samples": [
+        {
+          "view": "1440-overview",
+          "controls": 79,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-surfaces",
+          "controls": 63,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-signals",
+          "controls": 138,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-issue",
+          "controls": 55,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-strategy",
+          "controls": 88,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-bets",
+          "controls": 73,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-competitors",
+          "controls": 69,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-competitors-diffs",
+          "controls": 65,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-rules",
+          "controls": 43,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-rules-new",
+          "controls": 68,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-briefing",
+          "controls": 56,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-radar",
+          "controls": 39,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-pivot",
+          "controls": 38,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-launch",
+          "controls": 45,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-settings-ai",
+          "controls": 50,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-ai-inbox",
+          "controls": 56,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-sources",
+          "controls": 39,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-settings",
+          "controls": 36,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-settings-keys",
+          "controls": 12,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-welcome",
+          "controls": 6,
+          "overlaps": [],
+          "scrollers": [
+            [
+              "header",
+              "start-head",
+              12
+            ],
+            [
+              "main",
+              "start-main",
+              2
+            ]
+          ],
+          "errors": []
+        },
+        {
+          "view": "1440-missing-page",
+          "controls": 27,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-commands",
+          "controls": 107,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-shortcuts",
+          "controls": 4,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-sharing",
+          "controls": 4,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-workspace",
+          "controls": 81,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-account",
+          "controls": 83,
+          "overlaps": [],
+          "scrollers": [
+            [
+              "aside",
+              "rail",
+              75
+            ]
+          ],
+          "errors": []
+        },
+        {
+          "view": "768-overview",
+          "controls": 113,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-surfaces",
+          "controls": 62,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-signals",
+          "controls": 111,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-issue",
+          "controls": 52,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-strategy",
+          "controls": 75,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-bets",
+          "controls": 58,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-competitors",
+          "controls": 68,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-competitors-diffs",
+          "controls": 64,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-rules",
+          "controls": 42,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-rules-new",
+          "controls": 67,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-briefing",
+          "controls": 55,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-radar",
+          "controls": 38,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-pivot",
+          "controls": 37,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-launch",
+          "controls": 44,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-settings-ai",
+          "controls": 49,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-ai-inbox",
+          "controls": 43,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-sources",
+          "controls": 38,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-settings",
+          "controls": 35,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-settings-keys",
+          "controls": 12,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-welcome",
+          "controls": 6,
+          "overlaps": [],
+          "scrollers": [
+            [
+              "header",
+              "start-head",
+              12
+            ]
+          ],
+          "errors": []
+        },
+        {
+          "view": "768-missing-page",
+          "controls": 26,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-commands",
+          "controls": 141,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-shortcuts",
+          "controls": 4,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-sharing",
+          "controls": 4,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-workspace",
+          "controls": 115,
+          "overlaps": [],
+          "scrollers": [
+            [
+              "aside",
+              "rail",
+              239
+            ]
+          ],
+          "errors": []
+        },
+        {
+          "view": "768-account",
+          "controls": 117,
+          "overlaps": [],
+          "scrollers": [
+            [
+              "aside",
+              "rail",
+              239
+            ]
+          ],
+          "errors": []
+        },
+        {
+          "view": "390-overview",
+          "controls": 95,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-surfaces",
+          "controls": 44,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-signals",
+          "controls": 87,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-issue",
+          "controls": 34,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-strategy",
+          "controls": 57,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-bets",
+          "controls": 30,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-competitors",
+          "controls": 45,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-competitors-diffs",
+          "controls": 46,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-rules",
+          "controls": 24,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-rules-new",
+          "controls": 49,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-briefing",
+          "controls": 37,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-radar",
+          "controls": 20,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-pivot",
+          "controls": 19,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-launch",
+          "controls": 26,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-settings-ai",
+          "controls": 31,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-ai-inbox",
+          "controls": 25,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-sources",
+          "controls": 20,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-settings",
+          "controls": 17,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-settings-keys",
+          "controls": 12,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-welcome",
+          "controls": 6,
+          "overlaps": [],
+          "scrollers": [
+            [
+              "header",
+              "start-head",
+              12
+            ]
+          ],
+          "errors": []
+        },
+        {
+          "view": "390-missing-page",
+          "controls": 8,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-commands",
+          "controls": 123,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-shortcuts",
+          "controls": 4,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-sharing",
+          "controls": 4,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-navigation",
+          "controls": 21,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-workspace",
+          "controls": 23,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-account",
+          "controls": 25,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-overview",
+          "controls": 95,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-surfaces",
+          "controls": 44,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-signals",
+          "controls": 87,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-issue",
+          "controls": 34,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-strategy",
+          "controls": 57,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-bets",
+          "controls": 30,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-competitors",
+          "controls": 45,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-competitors-diffs",
+          "controls": 46,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-rules",
+          "controls": 24,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-rules-new",
+          "controls": 49,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-briefing",
+          "controls": 37,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-radar",
+          "controls": 20,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-pivot",
+          "controls": 19,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-launch",
+          "controls": 26,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-settings-ai",
+          "controls": 31,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-ai-inbox",
+          "controls": 25,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-sources",
+          "controls": 20,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-settings",
+          "controls": 17,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-settings-keys",
+          "controls": 12,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-welcome",
+          "controls": 6,
+          "overlaps": [],
+          "scrollers": [
+            [
+              "header",
+              "start-head",
+              12
+            ]
+          ],
+          "errors": []
+        },
+        {
+          "view": "320-missing-page",
+          "controls": 8,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-commands",
+          "controls": 123,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-shortcuts",
+          "controls": 4,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-sharing",
+          "controls": 4,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-navigation",
+          "controls": 21,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-workspace",
+          "controls": 23,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-account",
+          "controls": 25,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "round": "wave-release",
+      "screens": 44,
+      "observations": 1558,
+      "pageOrApiErrors": 0,
+      "samples": [
+        {
+          "view": "1440-radar",
+          "controls": 39,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-radar-dossier",
+          "controls": 50,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-radar-rejected_generic",
+          "controls": 37,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-pivot",
+          "controls": 38,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-launch",
+          "controls": 45,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-launch-data",
+          "controls": 45,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-launch-clips",
+          "controls": 51,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-launch-clips-data",
+          "controls": 51,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-launch-ops",
+          "controls": 55,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-launch-timeline",
+          "controls": 50,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "1440-briefing",
+          "controls": 56,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-radar",
+          "controls": 38,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-radar-dossier",
+          "controls": 10,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-radar-rejected_generic",
+          "controls": 36,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-pivot",
+          "controls": 37,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-launch",
+          "controls": 44,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-launch-data",
+          "controls": 44,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-launch-clips",
+          "controls": 50,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-launch-clips-data",
+          "controls": 50,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-launch-ops",
+          "controls": 54,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-launch-timeline",
+          "controls": 49,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "768-briefing",
+          "controls": 55,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-radar",
+          "controls": 20,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-radar-dossier",
+          "controls": 10,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-radar-rejected_generic",
+          "controls": 18,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-pivot",
+          "controls": 19,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-launch",
+          "controls": 26,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-launch-data",
+          "controls": 26,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-launch-clips",
+          "controls": 32,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-launch-clips-data",
+          "controls": 32,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-launch-ops",
+          "controls": 36,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-launch-timeline",
+          "controls": 31,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "390-briefing",
+          "controls": 37,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-radar",
+          "controls": 20,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-radar-dossier",
+          "controls": 10,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-radar-rejected_generic",
+          "controls": 18,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-pivot",
+          "controls": 19,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-launch",
+          "controls": 26,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-launch-data",
+          "controls": 26,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-launch-clips",
+          "controls": 32,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-launch-clips-data",
+          "controls": 32,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-launch-ops",
+          "controls": 36,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-launch-timeline",
+          "controls": 31,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        },
+        {
+          "view": "320-briefing",
+          "controls": 37,
+          "overlaps": [],
+          "scrollers": [],
+          "errors": []
+        }
+      ]
+    }
+  ],
+  "visual": {
+    "samples": 64,
+    "maxCls": 0.004752057294050853,
+    "maxInteractionMs": 136,
+    "seriousOrCritical": 0,
+    "issues": 0,
+    "maxOverflowPx": 0,
+    "results": [
+      {
+        "path": "overview-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0005911729600694445,
+        "shifts": [
+          "0.0006 SECTION.overview-band"
+        ],
+        "inp": 88
+      },
+      {
+        "path": "surfaces-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "signals-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0005396149811921296,
+        "shifts": [
+          "0.0005 DIV.actions BUTTON."
+        ],
+        "inp": 104
+      },
+      {
+        "path": "issues-01950000-0000-7000-8000-000000000101-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 80
+      },
+      {
+        "path": "strategy-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0002891989345576701,
+        "shifts": [
+          "0.0003 STRONG. STRONG. STRONG. STRONG. STRONG.",
+          "0.0000 #text.undefined"
+        ],
+        "inp": 72
+      },
+      {
+        "path": "bets-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.000565910600994513,
+        "shifts": [
+          "0.0006 DIV.ps-line"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "competitors-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0005557042502572016,
+        "shifts": [
+          "0.0006 DIV.ps-line"
+        ],
+        "inp": 80
+      },
+      {
+        "path": "rules-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00014458161865569275,
+        "shifts": [
+          "0.0001 SMALL."
+        ],
+        "inp": 64
+      },
+      {
+        "path": "briefing-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.001857716049382716,
+        "shifts": [
+          "0.0019 DIV.ps-line"
+        ],
+        "inp": 72
+      },
+      {
+        "path": "radar-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "pivot-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "launch-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0020505733453360766,
+        "shifts": [
+          "0.0021 DIV.ps-line"
+        ],
+        "inp": 80
+      },
+      {
+        "path": "settings-ai-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "ai-inbox-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "sources-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00043790622287326396,
+        "shifts": [
+          "0.0004 SECTION.panel setting-block BUTTON.text-link"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "settings-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "overview-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0005911729600694445,
+        "shifts": [
+          "0.0006 SECTION.overview-band"
+        ],
+        "inp": 72
+      },
+      {
+        "path": "surfaces-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "signals-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0005396149811921296,
+        "shifts": [
+          "0.0005 DIV.actions BUTTON."
+        ],
+        "inp": 136
+      },
+      {
+        "path": "issues-01950000-0000-7000-8000-000000000101-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "strategy-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0002891989345576701,
+        "shifts": [
+          "0.0003 STRONG. STRONG. STRONG. STRONG. STRONG.",
+          "0.0000 #text.undefined"
+        ],
+        "inp": 72
+      },
+      {
+        "path": "bets-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.000565910600994513,
+        "shifts": [
+          "0.0006 DIV.ps-line"
+        ],
+        "inp": 120
+      },
+      {
+        "path": "competitors-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0005557042502572016,
+        "shifts": [
+          "0.0006 DIV.ps-line"
+        ],
+        "inp": 72
+      },
+      {
+        "path": "rules-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00014458161865569275,
+        "shifts": [
+          "0.0001 SMALL."
+        ],
+        "inp": 56
+      },
+      {
+        "path": "briefing-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.001857716049382716,
+        "shifts": [
+          "0.0019 DIV.ps-line"
+        ],
+        "inp": 104
+      },
+      {
+        "path": "radar-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "pivot-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "launch-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0020505733453360766,
+        "shifts": [
+          "0.0021 DIV.ps-line"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "settings-ai-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "ai-inbox-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "sources-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00043790622287326396,
+        "shifts": [
+          "0.0004 SECTION.panel setting-block BUTTON.text-link"
+        ],
+        "inp": 56
+      },
+      {
+        "path": "settings-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "overview-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 88
+      },
+      {
+        "path": "surfaces-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "signals-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0012505191843956709,
+        "shifts": [
+          "0.0013 DIV.actions BUTTON."
+        ],
+        "inp": 96
+      },
+      {
+        "path": "issues-01950000-0000-7000-8000-000000000101-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "strategy-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00020745910732481812,
+        "shifts": [
+          "0.0002 STRONG. STRONG. STRONG. STRONG. STRONG.",
+          "0.0000 #text.undefined"
+        ],
+        "inp": 56
+      },
+      {
+        "path": "bets-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0013114574054876962,
+        "shifts": [
+          "0.0013 DIV.ps-line"
+        ],
+        "inp": 56
+      },
+      {
+        "path": "competitors-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0012878049165010452,
+        "shifts": [
+          "0.0013 DIV.ps-line"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "rules-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00033505757649739587,
+        "shifts": [
+          "0.0003 SMALL."
+        ],
+        "inp": 56
+      },
+      {
+        "path": "briefing-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.004305124282836914,
+        "shifts": [
+          "0.0043 DIV.ps-line"
+        ],
+        "inp": 56
+      },
+      {
+        "path": "radar-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "pivot-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "launch-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.004752057294050853,
+        "shifts": [
+          "0.0048 DIV.ps-line"
+        ],
+        "inp": 48
+      },
+      {
+        "path": "settings-ai-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "ai-inbox-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "sources-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0008523454501604041,
+        "shifts": [
+          "0.0009 SECTION.panel setting-block BUTTON.text-link"
+        ],
+        "inp": 80
+      },
+      {
+        "path": "settings-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "overview-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "surfaces-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "signals-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0012505191843956709,
+        "shifts": [
+          "0.0013 DIV.actions BUTTON."
+        ],
+        "inp": 72
+      },
+      {
+        "path": "issues-01950000-0000-7000-8000-000000000101-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "strategy-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0002068780784535799,
+        "shifts": [
+          "0.0002 STRONG. STRONG. STRONG. STRONG. STRONG.",
+          "0.0000 #text.undefined"
+        ],
+        "inp": 56
+      },
+      {
+        "path": "bets-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0013114574054876962,
+        "shifts": [
+          "0.0013 DIV.ps-line"
+        ],
+        "inp": 56
+      },
+      {
+        "path": "competitors-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0012878049165010452,
+        "shifts": [
+          "0.0013 DIV.ps-line"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "rules-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00033505757649739587,
+        "shifts": [
+          "0.0003 SMALL."
+        ],
+        "inp": 48
+      },
+      {
+        "path": "briefing-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.004305124282836914,
+        "shifts": [
+          "0.0043 DIV.ps-line"
+        ],
+        "inp": 72
+      },
+      {
+        "path": "radar-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "pivot-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "launch-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.004752057294050853,
+        "shifts": [
+          "0.0048 DIV.ps-line"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "settings-ai-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "ai-inbox-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "sources-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0008523454501604041,
+        "shifts": [
+          "0.0009 SECTION.panel setting-block BUTTON.text-link"
+        ],
+        "inp": 48
+      },
+      {
+        "path": "settings-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      }
+    ]
+  },
+  "motion": {
+    "chromium": "161.0.8219.4",
+    "welcome": {
+      "frames": 121,
+      "updatedFrames": 119,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 1.14
+    },
+    "scrub": {
+      "frames": 121,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 4.05
+    },
+    "helpers": {
+      "frames": 121,
+      "updatedFrames": 119,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 3.67
+    },
+    "rows": 122128,
+    "scroll": {
+      "frames": 121,
+      "updatedFrames": 110,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 10.4
+    },
+    "mounted": 33,
+    "threshold": {
+      "frames": 121,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 2.96
+    },
+    "pan": {
+      "frames": 120,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 4.05
+    }
+  },
+  "slowMotion": [
+    {
+      "reducedMotion": "no-preference",
+      "pressed": "0.96",
+      "mid": [
+        [
+          "0.943004",
+          "0.957253",
+          "blur(0.227986px)",
+          "0.3s, 0.3s, 0.3s"
+        ],
+        [
+          "0.0569964",
+          "0.292747",
+          "blur(3.77201px)",
+          "0.3s, 0.3s, 0.3s"
+        ]
+      ],
+      "end": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "reducedMotion": "reduce",
+      "pressed": "none",
+      "mid": [
+        [
+          "0",
+          "none",
+          "none",
+          "1e-05s"
+        ],
+        [
+          "1",
+          "none",
+          "none",
+          "1e-05s"
+        ]
+      ],
+      "end": [
+        "0",
+        "1"
+      ]
+    }
+  ],
+  "database": [
+    {
+      "query": "Explorer",
+      "p95Ms": 26.15,
+      "runs": 30,
+      "thresholdMs": 150
+    },
+    {
+      "query": "Command Center MV",
+      "p95Ms": 8.02,
+      "runs": 30,
+      "thresholdMs": 20
+    },
+    {
+      "query": "Evidence",
+      "p95Ms": 18.39,
+      "runs": 30,
+      "thresholdMs": 110
+    },
+    {
+      "query": "Competitor correlation",
+      "p95Ms": 8.41,
+      "runs": 30,
+      "thresholdMs": 150
+    },
+    {
+      "query": "Margin MV",
+      "p95Ms": 8.78,
+      "runs": 30,
+      "thresholdMs": 20
+    },
+    {
+      "query": "Feedback nearest neighbors",
+      "p95Ms": 4.68,
+      "runs": 30,
+      "thresholdMs": 50
+    },
+    {
+      "query": "Q1 Seven-day SSO friction",
+      "p95Ms": 24.52,
+      "runs": 30,
+      "thresholdMs": 85
+    },
+    {
+      "query": "Q2 Surface health",
+      "p95Ms": 13.45,
+      "runs": 30,
+      "thresholdMs": 45
+    },
+    {
+      "query": "Q3 Evidence with traces",
+      "p95Ms": 19.83,
+      "runs": 30,
+      "thresholdMs": 65
+    },
+    {
+      "query": "Q4 Competitor churn",
+      "p95Ms": 12.1,
+      "runs": 30,
+      "thresholdMs": 95
+    },
+    {
+      "query": "Q5 Margin by surface",
+      "p95Ms": 9.84,
+      "runs": 30,
+      "thresholdMs": 30
+    },
+    {
+      "query": "GTM-1 Distribution funnel",
+      "p95Ms": 21.24,
+      "runs": 30,
+      "thresholdMs": 60
+    }
+  ],
+  "gate": [
+    {
+      "benchmark": "AntiGenericUnicornGate",
+      "citations": 5,
+      "count": 2000,
+      "p50_ms": 0.03384900000003199,
+      "p95_ms": 0.0987660000000119,
+      "p99_ms": 0.12802399999998215
+    },
+    {
+      "benchmark": "AntiGenericUnicornGate",
+      "citations": 100,
+      "count": 2000,
+      "p50_ms": 1.1010620000001836,
+      "p95_ms": 1.7881929999998647,
+      "p99_ms": 2.0021819999997206
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+.ps-guardrail-reading {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ps-voice, var(--accent-graphic)) 7%, var(--ps-tint));
+}
+.ps-guardrail-window,
+.ps-guardrail-window span,
+.ps-guardrail-total,
+.ps-release-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.8125rem;
+}
+.ps-guardrail-window,
+.ps-release-status {
+  justify-content: space-between;
+}
+.ps-guardrail-window span {
+  gap: 5px;
+  color: var(--ps-helper-ink);
+  font-weight: 560;
+}
+.ps-guardrail-total > strong {
+  font-size: clamp(30px, 10cqi, 40px);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  font-weight: 620;
+}
+.ps-guardrail-total > span {
+  flex: 1 1 105px;
+  max-width: 18ch;
+  line-height: 1.3;
+}
+.ps-release-status span,
+.ps-guardrail-total span {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.ps-release-progress {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.ps-release-progress i {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--ps-line);
+  height: 5px;
+}
+.ps-release-progress i[data-reviewed="true"] {
+  background: var(--ps-helper-mark);
+}
+.ps-answer-card .ps-spec-checks.ps-release-run {
+  gap: 5px;
+}
+.ps-answer-card .ps-release-run .ps-release-check {
+  border: none;
+  border-radius: 10px;
+  padding: 4px 4px 4px 10px;
+}
+.ps-answer-card .ps-release-run .ps-release-check[data-open="true"] {
+  background: color-mix(in srgb, var(--ps-voice, var(--accent-graphic)) 5%, var(--ps-tint));
+}
+.ps-answer-card .ps-release-run .ps-release-check label {
+  gap: 9px;
+  line-height: 1.4;
+}
+.ps-answer-card .ps-release-run .ps-release-check input {
+  accent-color: var(--ps-helper-ink);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+}
+.ps-release-check label strong {
+  display: block;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  margin-bottom: 2px;
+}
+.ps-answer-card .ps-release-run .ps-release-check > div {
+  margin-inline: 27px 8px;
+  padding-bottom: 7px;
+}
+.ps-answer-card .ps-release-run .ps-release-check [aria-expanded="true"] svg,
+.ps-release-check[data-open="true"] label strong {
+  color: var(--ps-helper-ink);
+}
+@media (hover: hover) {
+  .ps-answer-card .ps-release-run .ps-release-check:hover {
+    background: var(--bg-hover);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-release-progress i,
+  .ps-release-run .ps-release-check {
+    transition: background-color 160ms ease;
+  }
+  .ps-release-check .icon-btn svg {
+    transition: transform 160ms ease;
+  }
+}

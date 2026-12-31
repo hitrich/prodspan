@@ -1,0 +1,337 @@
+.ps-cost-warning {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+}
+.ps-cost-warning svg {
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: 2px;
+}
+.ps-answer-card .ps-decision-figure {
+  --plot-ink: var(--ps-helper-ink, var(--accent-text));
+  --plot-mark: var(--ps-helper-mark, var(--accent-graphic));
+  --plot-wash: color-mix(in srgb, var(--ps-voice, var(--accent-graphic)) 22%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.ps-decision-figure .ps-plot-delta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  align-items: baseline;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.ps-decision-figure .ps-plot-delta strong {
+  font-size: clamp(26px, 8.5cqi, 34px);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  color: var(--plot-ink);
+  font-weight: 650;
+}
+
+.ps-decision-figure .ps-plot-readings {
+  display: flex;
+  position: relative;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.ps-decision-figure .ps-plot-readings button {
+  flex: 1 1 0;
+  display: grid;
+  gap: 1px;
+  align-content: start;
+  text-align: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  min-height: 44px;
+  min-width: 0;
+  padding: 3px 0;
+  font-size: inherit;
+  font-variant-numeric: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.ps-decision-figure .ps-plot-readings button:first-child {
+  text-align: start;
+}
+
+.ps-decision-figure .ps-plot-readings button:last-child {
+  text-align: end;
+}
+
+.ps-decision-figure .ps-plot-readings button strong {
+  color: var(--text-primary);
+  letter-spacing: -0.03em;
+  font-size: clamp(16px, 5cqi, 20px);
+  line-height: 1.19;
+  font-weight: 600;
+}
+
+.ps-decision-figure .ps-plot-readings button[aria-pressed="true"],
+.ps-decision-figure .ps-plot-readings button[aria-pressed="true"] strong {
+  color: var(--plot-ink);
+}
+
+.ps-decision-figure .ps-plot-readings button:is(:hover, :focus-visible) span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ps-decision-figure .ps-plot-readings button:focus-visible {
+  outline: 2px solid var(--plot-mark);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+.ps-decision-figure .ps-plot-readings button:focus-visible::after {
+  content: attr(title);
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 5px);
+  inset-inline: 0;
+  padding: 5px 8px;
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  border-radius: 5px;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ps-decision-figure .ps-scenario-slope {
+  position: relative;
+  margin-left: 25px;
+  height: var(--slope-height);
+  color: var(--plot-mark);
+  pointer-events: none;
+}
+
+/* Each endpoint shares the label's hit target, including the space below
+   the value. A tap anywhere on the plot selects a real reading. */
+.ps-margin-figure {
+  --slope-height: 81px;
+}
+.ps-margin-figure .ps-plot-readings {
+  direction: ltr;
+  gap: 0;
+}
+.ps-margin-figure .ps-plot-readings button {
+  position: relative;
+}
+.ps-margin-figure .ps-plot-readings button::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--slope-height) + 6px);
+}
+.ps-margin-figure .ps-plot-readings button:focus-visible::after {
+  content: none;
+}
+.ps-margin-figure .ps-usage-switch {
+  display: flex;
+  width: 100%;
+  text-align: start;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--plot-mark) 8%, var(--bg-surface));
+  color: var(--plot-ink);
+  font-weight: 530;
+  line-height: 1.4;
+}
+.ps-margin-figure .ps-usage-switch > svg {
+  flex: none;
+}
+.ps-margin-figure .ps-usage-switch:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--plot-mark) 14%, var(--bg-surface));
+}
+.ps-margin-figure .ps-usage-switch:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.ps-margin-figure .ps-usage-switch .ps-critical {
+  color: var(--status-regression-text);
+}
+
+.ps-decision-figure .ps-scenario-slope svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ps-decision-figure .ps-plot-zero {
+  position: absolute;
+  right: 100%;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+}
+
+.ps-decision-figure :is(.ps-plot-point, .ps-plot-halo, .ps-outcome-goal, .ps-outcome-start) {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.ps-decision-figure .ps-plot-point {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-surface);
+  background: var(--plot-mark);
+}
+
+.ps-decision-figure .ps-plot-halo {
+  border: 1px solid var(--plot-mark);
+  background: var(--plot-wash);
+  border-radius: 50%;
+  height: 22px;
+  width: 22px;
+}
+
+.ps-decision-figure figcaption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.ps-decision-figure figcaption b {
+  margin-inline-start: auto;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.ps-answer-card .ps-outcome-figure {
+  margin-top: 4px;
+}
+.ps-answer-card .ps-sensitivity small[data-axis="true"] {
+  color: var(--ps-helper-ink, var(--accent-text));
+  font-weight: 650;
+}
+.ps-answer-card .ps-sensitivity button {
+  border: none;
+}
+.ps-answer-card .ps-sensitivity button[aria-pressed="true"] {
+  color: var(--bg-surface);
+  background: var(--text-primary);
+}
+.ps-answer-card .ps-sensitivity button:focus-visible {
+  outline-offset: 1px;
+}
+.ps-answer-card .ps-scenario-reading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-variant-numeric: tabular-nums;
+  margin-block-end: 5px;
+  color: var(--text-secondary);
+}
+.ps-scenario-reading b {
+  color: var(--text-primary);
+  font-weight: 620;
+}
+
+.ps-decision-figure .ps-outcome-range {
+  position: relative;
+  height: 40px;
+  background: linear-gradient(var(--ps-line), var(--ps-line)) center / 100% 1px no-repeat;
+}
+
+.ps-decision-figure .ps-outcome-plan {
+  position: absolute;
+  top: calc(50% - 6px);
+  height: 12px;
+  background: repeating-linear-gradient(120deg, var(--plot-wash) 0 2px, var(--ps-tint) 2px 5px);
+}
+
+.ps-decision-figure .ps-outcome-goal {
+  width: 2px;
+  height: 32px;
+  background: var(--text-primary);
+}
+
+.ps-decision-figure .ps-outcome-start {
+  background: var(--text-secondary);
+  width: 2px;
+  height: 20px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ps-decision-figure :is(.ps-plot-halo, .ps-plot-point, .ps-plot-zero) {
+    transition:
+      left 250ms var(--ease),
+      top 250ms var(--ease);
+  }
+  .ps-margin-figure .ps-scenario-slope svg > path {
+    transition: d 250ms var(--ease);
+  }
+  .ps-margin-figure .ps-slope-line {
+    stroke-dasharray: 1;
+    animation: ps-plot-draw 380ms var(--ease);
+  }
+  .ps-margin-figure .ps-slope-area {
+    animation: ps-plot-reveal 260ms 115ms ease-out backwards;
+  }
+  .ps-scenario-reading b,
+  .ps-decision-figure .ps-plot-delta strong,
+  .ps-decision-figure .ps-plot-readings strong {
+    animation: ps-reading-in 200ms var(--ease);
+  }
+  .ps-margin-figure .ps-usage-switch {
+    transition: background-color 150ms var(--ease);
+  }
+  .ps-margin-figure .ps-usage-switch svg {
+    transition: translate 180ms var(--ease);
+  }
+  .ps-margin-figure .ps-usage-switch:hover svg:last-child {
+    translate: 3px 0;
+  }
+  .ps-margin-figure .ps-usage-switch:hover svg:only-of-type {
+    translate: -3px 0;
+  }
+}
+@keyframes ps-plot-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes ps-plot-reveal {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ps-reading-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+}
+@media (pointer: coarse) {
+  .ps-answer-card .ps-sensitivity button,
+  .ps-margin-figure .ps-usage-switch {
+    min-height: 44px;
+  }
+}

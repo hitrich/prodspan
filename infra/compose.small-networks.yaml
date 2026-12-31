@@ -1,0 +1,21 @@
+# Optional for Docker hosts whose default bridge pools are exhausted.
+# Set PRODSPAN_SUBNET_PREFIX to three free RFC1918 octets unique per project.
+networks:
+  frontend:
+    ipam:
+      config: [{subnet: "${PRODSPAN_SUBNET_PREFIX:-172.16.247}.0/28"}]
+  storage:
+    ipam:
+      config: [{subnet: "${PRODSPAN_SUBNET_PREFIX:-172.16.247}.16/28"}]
+  outbound:
+    ipam:
+      config: [{subnet: "${PRODSPAN_SUBNET_PREFIX:-172.16.247}.32/28"}]
+  crawl_rpc:
+    ipam:
+      config: [{subnet: "${PRODSPAN_SUBNET_PREFIX:-172.16.247}.48/28"}]
+  egress:
+    ipam:
+      config: [{subnet: "${PRODSPAN_SUBNET_PREFIX:-172.16.247}.64/28"}]
+  render_rpc:
+    ipam:
+      config: [{subnet: "${PRODSPAN_SUBNET_PREFIX:-172.16.247}.80/28"}]

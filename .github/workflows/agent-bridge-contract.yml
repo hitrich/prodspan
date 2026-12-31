@@ -1,0 +1,38 @@
+name: Agent bridge contract
+on: [pull_request, push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @prodspan/agent-bridge build
+      - run: pnpm test:bridge-contracts
+      - run: docker compose -f compose.yaml -f compose.dev.yaml up --build --wait postgres clickhouse valkey
+      - name: Confirm pairing, session and handoff against an isolated demo
+        env:
+          DATABASE_URL: postgresql://prodspan_app:devRuntimeOnly@127.0.0.1:15434/prodspan
+          DATABASE_ADMIN_URL: postgresql://prodspan_admin:devAdminOnly@127.0.0.1:15434/prodspan
+          CLICKHOUSE_URL: http://127.0.0.1:18124
+          CLICKHOUSE_USER: prodspan_query_ro
+          CLICKHOUSE_PASSWORD: devReadOnly
+          CLICKHOUSE_ADMIN_PASSWORD: devMigrateOnly
+          CLICKHOUSE_INGEST_PASSWORD: devIngestOnly
+          CLICKHOUSE_EVAL_PASSWORD: devEvalOnly
+          REDIS_URL: redis://:devQueueOnly@127.0.0.1:16380
+          PRODSPAN_DEMO: 'true'
+          PRODSPAN_AI_INTEGRATION: 'true'
+        run: |
+          pnpm db:migrate
+          pnpm seed:acme
+          pnpm exec vitest run evals/integration.test.ts
+      - if: always()
+        run: docker compose -f compose.yaml -f compose.dev.yaml down

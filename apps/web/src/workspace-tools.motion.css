@@ -1,0 +1,227 @@
+/* The preview has its own space. Moving the highlight never moves another result. */
+.chrome-command.workspace-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 282px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(684px, 100vw - 32px);
+  max-height: min(72dvh, 568px);
+  border-radius: 17px;
+  font-family: var(--workspace-type);
+}
+.workspace-search .chrome-command__header,
+.workspace-search .chrome-command__empty,
+.workspace-search .chrome-command__footer {
+  grid-column: 1 / -1;
+}
+.chrome-command.workspace-search .chrome-command__header {
+  border-color: var(--border-subtle);
+}
+.workspace-search .chrome-command__list {
+  padding-inline: 8px;
+  scrollbar-gutter: stable;
+}
+.chrome-command.workspace-search[data-size="md"] .chrome-menu__item {
+  min-height: 39px;
+  font: 500 15px / 1.3 var(--workspace-type);
+}
+.workspace-search .chrome-menu__meta:has(.page-purpose) {
+  /* Keep the task in the combobox's accessible option name. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.workspace-search .chrome-menu__meta .page-purpose {
+  display: inline;
+}
+.workspace-search .chrome-menu__item .chrome-menu__icon {
+  width: 18px;
+  height: 18px;
+}
+.chrome-command.workspace-search .chrome-menu__item[data-highlighted] .chrome-menu__icon {
+  color: var(--accent-text);
+}
+.workspace-search .chrome-menu__item:not([data-highlighted]) kbd {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-tertiary);
+}
+.workspace-search .chrome-menu__item kbd {
+  text-transform: uppercase;
+}
+.command-preview {
+  --ink: var(--accent-text);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  background: color-mix(in srgb, var(--ink) 4%, var(--bg-elevated));
+  pointer-events: none;
+}
+.command-preview[data-group="Plan and launch"] {
+  --ink: var(--chart-2);
+}
+.command-preview[data-group="Workspace"] {
+  --ink: var(--status-verified-win-text);
+}
+.command-illustration {
+  width: 100%;
+  height: 122px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  color: var(--ink);
+  background-image: radial-gradient(
+    color-mix(in srgb, currentColor 20%, transparent) 0.85px,
+    transparent 1px
+  );
+  background-size: 10px 10px;
+  background-position: center;
+}
+.command-illustration > svg {
+  width: 90%;
+  height: 100%;
+}
+.command-illustration > svg.lucide {
+  width: 56px;
+  height: 56px;
+  stroke-width: 1.4;
+}
+.command-tier {
+  display: grid;
+  grid-template-columns: repeat(4, 18px);
+  gap: 16px;
+}
+.command-tier svg[data-enabled="false"] {
+  color: var(--text-tertiary);
+  opacity: 0.32;
+}
+.command-description {
+  min-width: 0;
+  max-width: 100%;
+}
+.command-description span {
+  color: var(--text-secondary);
+  font: 510 12px / 1.4 var(--font-sans);
+}
+.command-description strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+  font: 625 24px / 1.14 var(--workspace-type);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.command-description p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font: 425 13px / 1.4 var(--font-sans);
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .command-illustration > svg:not(.lucide) path:last-child {
+    stroke-dasharray: 1;
+    animation: trace-route 390ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  }
+  .command-illustration > .lucide,
+  .command-tier [data-enabled="true"] {
+    animation: command-arrive 197ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .command-tier [data-enabled="true"]:nth-child(n + 5) {
+    animation-delay: 40ms;
+  }
+  .command-tier [data-enabled="true"]:nth-child(n + 9) {
+    animation-delay: 80ms;
+  }
+  .workspace-search .chrome-menu__item .chrome-menu__icon {
+    transition:
+      transform 145ms ease-out,
+      color 125ms;
+  }
+  .workspace-search .chrome-menu__item[data-highlighted] .chrome-menu__icon {
+    transform: scale(1.1);
+  }
+}
+@keyframes command-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+}
+
+@media (pointer: coarse) {
+  .chrome-command.workspace-search[data-size="md"] .chrome-menu__item {
+    min-height: 44px;
+  }
+}
+/* On a phone, share the existing count row so the list retains its touch area. */
+@media (max-width: 760px), (max-height: 580px) {
+  .chrome-command.workspace-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: min(568px, 100vw - 20px);
+    max-height: 80dvh;
+    top: 4dvh;
+  }
+  .workspace-search .chrome-command__list {
+    grid-column: 1 / -1;
+  }
+  .chrome-command.workspace-search .chrome-command__footer,
+  .workspace-search .command-preview {
+    height: 52px;
+    padding: 0 12px;
+    border-top: 1px solid var(--border-default);
+    background: none;
+  }
+  .workspace-search .command-preview + .chrome-command__footer {
+    grid-column: 2;
+    padding-left: 0;
+  }
+  .workspace-search .command-preview {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 10px;
+    text-align: left;
+  }
+  .workspace-search .command-illustration {
+    height: 32px;
+    width: 46px;
+    background: none;
+  }
+  .workspace-search .command-illustration > svg.lucide {
+    height: 23px;
+    width: 23px;
+  }
+  .workspace-search .command-illustration > svg:not(.lucide) path {
+    stroke-width: 6px;
+  }
+  .workspace-search .command-tier {
+    grid-template-columns: repeat(4, 8px);
+    gap: 3px;
+  }
+  .workspace-search .command-tier svg {
+    height: 8px;
+    width: 8px;
+    stroke-width: 3px;
+  }
+  .workspace-search .chrome-command__hint,
+  .workspace-search .command-description :is(span, strong) {
+    display: none;
+  }
+  .workspace-search .command-description p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 0;
+    font-size: 12px;
+  }
+}

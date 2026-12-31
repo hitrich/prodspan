@@ -1,0 +1,13 @@
+# Activate only when the operator explicitly configures a private backup bucket.
+services:
+  clickhouse:
+    build:
+      context: ./infra/docker/clickhouse
+      dockerfile: backup.Dockerfile
+    networks: [storage, backup_egress]
+    environment:
+      PRODSPAN_CH_BACKUP_ENDPOINT: ${PRODSPAN_CH_BACKUP_ENDPOINT:?Set a private HTTPS backup prefix}
+      PRODSPAN_CH_BACKUP_ACCESS_KEY_ID: ${PRODSPAN_CH_BACKUP_ACCESS_KEY_ID:?Set a backup access key}
+      PRODSPAN_CH_BACKUP_SECRET_ACCESS_KEY: ${PRODSPAN_CH_BACKUP_SECRET_ACCESS_KEY:?Set a backup secret}
+networks:
+  backup_egress: {}

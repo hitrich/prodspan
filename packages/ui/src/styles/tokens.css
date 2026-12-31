@@ -1,0 +1,604 @@
+/* ==========================================================================
+   ProdSpan Design System — Canonical Token Layer (packages/ui/src/styles/tokens.css)
+   Stack: Next.js 15 / React 19 / Tailwind CSS v4 / Radix UI
+   Contrast: 100% WCAG 2.2 AA mathematically verified (Light & Dark)
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. PRIMITIVE PALETTE (Internal only — NEVER consume directly in UI)
+     ------------------------------------------------------------------------ */
+  /* Cool Ink Neutral Ramp (Studio Lenzing / Dash0 inspired) */
+  --p-neutral-0: #FFFFFF;
+  --p-neutral-25: #FAFBFD;
+  --p-neutral-50: #F4F5F7;
+  --p-neutral-75: #F0F2F6;
+  --p-neutral-80: #F0F2F5;
+  --p-neutral-100: #ECEEF2;
+  --p-neutral-150: #E6E8EE;
+  --p-neutral-200: #D5D9E2;
+  --p-neutral-300: #CFD5DF;
+  --p-neutral-400: #858C9A;
+  --p-neutral-450: #7D8494;
+  --p-neutral-500: #687185;
+  --p-neutral-550: #5A606E;
+  --p-neutral-600: #525866;
+  --p-neutral-650: #454A54;
+  --p-neutral-700: #343A4A;
+  --p-neutral-750: #2B303E;
+  --p-neutral-800: #1E212B;
+  --p-neutral-825: #1D202A;
+  --p-neutral-840: #1A1D26;
+  --p-neutral-850: #191C24;
+  --p-neutral-875: #181A22;
+  --p-neutral-900: #111217;
+  --p-neutral-950: #090A0D;
+  --p-neutral-dark-sec: #A7AEBC;
+  --p-neutral-dark-ter: #858D9D;
+  --p-neutral-dark-pri: #F4F5F8;
+
+  /* Precision Coral-Vermilion Primary Signal Accent (Dash0 #E5484D family, H ~28.5°) */
+  --p-coral-50: #FFF1F0;
+  --p-coral-75: #FDEEEE;
+  --p-coral-200: #F5B9B5;
+  --p-coral-400: #FF7D73;
+  --p-coral-450: #F4655D;
+  --p-coral-500: #F05A50;
+  --p-coral-550: #E5484D;
+  --p-coral-600: #D4392F;
+  --p-coral-650: #CE3229;
+  --p-coral-700: #BF2C24;
+  --p-coral-725: #C03027;
+  --p-coral-750: #B42820;
+  --p-coral-800: #A8271F;
+  --p-coral-850: #9B211A;
+  --p-coral-900: #662523;
+  --p-coral-950: #2B1414;
+  --p-coral-975: #2A1516;
+
+  /* Critical — Deep Crimson-Rose (H ~10°) */
+  --p-crimson-50: #FFF0F5;
+  --p-crimson-200: #F3B2C8;
+  --p-crimson-400: #FF7AA8;
+  --p-crimson-600: #C91855;
+  --p-crimson-650: #BC144D;
+  --p-crimson-700: #A61144;
+  --p-crimson-900: #6E2040;
+  --p-crimson-950: #2C111D;
+
+  /* Regression — Burnt Amber (H ~57°) */
+  --p-amber-50: #FEF6E7;
+  --p-amber-200: #EFC98B;
+  --p-amber-400: #F5B04D;
+  --p-amber-500: #F5A623;
+  --p-amber-600: #C2670A;
+  --p-amber-650: #A65906;
+  --p-amber-700: #A35605;
+  --p-amber-750: #8B4D05;
+  --p-amber-900: #664415;
+  --p-amber-950: #291D0D;
+
+  /* Opportunity — Electric Cobalt (H ~263°) */
+  --p-cobalt-50: #EEF4FF;
+  --p-cobalt-200: #B5CEFA;
+  --p-cobalt-400: #77AAFF;
+  --p-cobalt-450: #5B96FF;
+  --p-cobalt-600: #2563EB;
+  --p-cobalt-700: #1A4EC2;
+  --p-cobalt-900: #244885;
+  --p-cobalt-950: #111E36;
+
+  /* Competitor Threat — Vivid Violet (H ~294°) */
+  --p-violet-50: #F5F0FF;
+  --p-violet-200: #D0BDF7;
+  --p-violet-400: #BD95FF;
+  --p-violet-450: #A78BFA;
+  --p-violet-600: #7C3AED;
+  --p-violet-650: #7432D9;
+  --p-violet-700: #6626C4;
+  --p-violet-900: #4C3085;
+  --p-violet-950: #201635;
+
+  /* Verified Win — Precision Emerald (H ~160°) */
+  --p-emerald-50: #ECFDF3;
+  --p-emerald-200: #9DE2BE;
+  --p-emerald-400: #4ADEA3;
+  --p-emerald-450: #34D399;
+  --p-emerald-600: #0E8A5F;
+  --p-emerald-650: #0E764E;
+  --p-emerald-700: #0E6B47;
+  --p-emerald-900: #1D5C43;
+  --p-emerald-950: #0E261C;
+
+  /* Extended Categorical Chart Accents */
+  --p-cyan-50: #ECFAFE;
+  --p-cyan-200: #9BD9EB;
+  --p-cyan-350: #49CCF5;
+  --p-cyan-650: #036D8C;
+  --p-cyan-700: #065F7A;
+  --p-cyan-900: #18546B;
+  --p-cyan-950: #0C232D;
+  --p-cyan-400: #38BDF8;
+  --p-cyan-600: #0284A8;
+  --p-magenta-400: #F472B6;
+  --p-magenta-600: #BE185D;
+  --p-slate-400: #94A3B8;
+  --p-slate-600: #606B7D;
+
+  /* ------------------------------------------------------------------------
+     2. SEMANTIC TOKENS — LIGHT MODE DEFAULT (:root)
+     ------------------------------------------------------------------------ */
+  color-scheme: light;
+
+  /* Surface Elevation Ladder */
+  --bg-canvas: var(--p-neutral-50);       /* #F4F5F7 — App shell, outer canvas, left rail */
+  --bg-surface: var(--p-neutral-0);       /* #FFFFFF — Cards, tables, main panels, omnibox */
+  --bg-elevated: var(--p-neutral-0);      /* #FFFFFF — Popovers, drawers, menus, cmd palette (+ shadow) */
+  --bg-subtle: var(--p-neutral-100);      /* #ECEEF2 — Inset wells, table headers, facet bars, chips */
+  --bg-hover: var(--p-neutral-75);        /* #F0F2F6 — Table row / menu item hover fill */
+  --bg-active: var(--p-neutral-150);      /* #E6E8EE — Active/pressed neutral surface */
+  --bg-selected: var(--p-coral-75);       /* #FDEEEE — Selected row / focused entity highlight */
+  --bg-inverse: var(--p-neutral-950);     /* #090A0D — Dark tooltips & inverse contrast chips */
+  --bg-scrim: rgba(9, 10, 13, 0.36);      /* Backdrop scrim for modal dialogs only */
+
+  /* Typography Ink Ladder */
+  --text-primary: var(--p-neutral-950);   /* #090A0D — Primary headings, values, copy (19.80:1 on surface) */
+  --text-secondary: var(--p-neutral-650); /* #454A54 — Secondary copy, subheaders (8.90:1 on surface) */
+  --text-tertiary: var(--p-neutral-550);  /* #5A606E — Timestamps, micro-labels, hints (6.30:1 on surface) */
+  --text-disabled: var(--p-neutral-400);  /* #858C9A — Disabled controls only (exempt per WCAG) */
+  --text-inverse: var(--p-neutral-0);     /* #FFFFFF — Text on dark tooltips / inverse badges */
+  --text-on-accent: var(--p-neutral-0);   /* #FFFFFF — Text on solid accent/status buttons */
+
+  /* Crisp 1px Hairline Border Ladder */
+  --border-subtle: var(--p-neutral-150);  /* #E6E8EE — Table row dividers, internal cell hairlines */
+  --border-default: var(--p-neutral-200); /* #D5D9E2 — Card outlines, rail border, panel dividers */
+  --border-strong: var(--p-neutral-450);  /* #7D8494 — Form inputs, checkboxes, active edges (3.75:1 >= 3:1) */
+  --border-focus: var(--p-coral-650);     /* #CE3229 — Keyboard :focus-visible ring (5.11:1 >= 3:1) */
+  --border-image-outline: rgba(0, 0, 0, 0.10); /* Pure black inset outline for teardown screenshots */
+
+  /* Primary Signal Accent (Dash0 Precision Coral-Red Family) */
+  --accent-solid: var(--p-coral-650);       /* #CE3229 — Primary CTA fill (#FFF text = 5.11:1) */
+  --accent-primary: var(--accent-solid);    /* Canonical alias consumed by Views 06–08 */
+  --accent-primary-rgb: 206, 50, 41;        /* RGB triplet for brush/selection alpha overlays */
+  --accent-solid-hover: var(--p-coral-750); /* #B42820 — Hover CTA fill (#FFF text = 6.43:1) */
+  --accent-solid-active: var(--p-coral-850);/* #9B211A — Pressed CTA fill (#FFF text = 8.00:1) */
+  --accent-text: var(--p-coral-700);        /* #BF2C24 — Accent inline text & links (5.83:1 on surface) */
+  --accent-graphic: var(--p-coral-550);     /* #E5484D — Iconic Dash0 coral sparklines, active bars (3.91:1) */
+  --accent-subtle: var(--p-coral-50);       /* #FFF1F0 — Accent badge/pill background */
+  --accent-border: var(--p-coral-200);      /* #F5B9B5 — Accent hairline border */
+
+  /* Semantic Ramp 1 — Critical (P0 drop-offs, outages, eval crashes) */
+  --status-critical-bg: var(--p-crimson-50);       /* #FFF0F5 */
+  --status-critical-border: var(--p-crimson-200);  /* #F3B2C8 */
+  --status-critical-text: var(--p-crimson-700);    /* #A61144 (6.83:1 on bg) */
+  --status-critical-solid: var(--p-crimson-650);   /* #BC144D (#FFF text = 6.28:1) */
+  --status-critical-icon: var(--p-crimson-700);
+
+  /* Semantic Ramp 2 — Regression (Metric drift, latency/CLS/COGS bleed) */
+  --status-regression-bg: var(--p-amber-50);       /* #FEF6E7 */
+  --status-regression-border: var(--p-amber-200);  /* #EFC98B */
+  --status-regression-text: var(--p-amber-750);    /* #8B4D05 (6.18:1 on bg) */
+  --status-regression-solid: var(--p-amber-700);   /* #A35605 (#FFF text = 5.40:1) */
+  --status-regression-icon: var(--p-amber-750);
+
+  /* Semantic Ramp 3 — Opportunity (High-ARR unmet demand, OST node) */
+  --status-opportunity-bg: var(--p-cobalt-50);      /* #EEF4FF */
+  --status-opportunity-border: var(--p-cobalt-200); /* #B5CEFA */
+  --status-opportunity-text: var(--p-cobalt-700);   /* #1A4EC2 (6.53:1 on bg) */
+  --status-opportunity-solid: var(--p-cobalt-600);  /* #2563EB (#FFF text = 5.17:1) */
+  --status-opportunity-icon: var(--p-cobalt-700);
+
+  /* Semantic Ramp 4 — Competitor Threat (Launch, undercut, Gap: Behind) */
+  --status-competitor-threat-bg: var(--p-violet-50);      /* #F5F0FF */
+  --status-competitor-threat-border: var(--p-violet-200); /* #D0BDF7 */
+  --status-competitor-threat-text: var(--p-violet-700);   /* #6626C4 (7.12:1 on bg) */
+  --status-competitor-threat-solid: var(--p-violet-650);  /* #7432D9 (#FFF text = 6.56:1) */
+  --status-competitor-threat-icon: var(--p-violet-700);
+
+  /* Semantic Ramp 5 — Verified Win (Shipped lift, Moat: Ahead, eval pass) */
+  --status-verified-win-bg: var(--p-emerald-50);      /* #ECFDF3 */
+  --status-verified-win-border: var(--p-emerald-200); /* #9DE2BE */
+  --status-verified-win-text: var(--p-emerald-700);   /* #0E6B47 (6.20:1 on bg) */
+  --status-verified-win-solid: var(--p-emerald-650);  /* #0E764E (#FFF text = 5.65:1) */
+  --status-verified-win-icon: var(--p-emerald-700);
+
+  /* Semantic Ramp 6 — Neutral (Parity, baseline, informational) */
+  --status-neutral-bg: var(--p-neutral-80);       /* #F0F2F5 */
+  --status-neutral-border: var(--p-neutral-300);  /* #CFD5DF */
+  --status-neutral-text: var(--p-neutral-650);    /* #454A54 (7.93:1 on bg) */
+  --status-neutral-solid: var(--p-neutral-600);   /* #525866 (#FFF text = 7.13:1) */
+  --status-neutral-icon: var(--p-neutral-550);
+
+  /* Categorical Chart & Sparkline Palette (All >= 3.0:1 on surface & elevated) */
+  --chart-1: var(--p-coral-550);   /* #E5484D — Primary Signal / Friction (3.91:1) */
+  --chart-2: var(--p-cobalt-600);  /* #2563EB — Feedback / Opportunity (5.17:1) */
+  --chart-3: var(--p-emerald-600); /* #0E8A5F — Verified Wins / Retention (4.36:1) */
+  --chart-4: var(--p-amber-600);   /* #C2670A — Margin / COGS / Regressions (4.01:1) */
+  --chart-5: var(--p-violet-600);  /* #7C3AED — Competitor Events (5.70:1) */
+  --chart-6: var(--p-cyan-600);    /* #0284A8 — Eval Telemetry / Latency (4.31:1) */
+  --chart-7: var(--p-magenta-600); /* #BE185D — Churn / High-ARR Escalation (6.04:1) */
+  --chart-8: var(--p-slate-600);   /* #606B7D — Baseline / Other (5.39:1) */
+
+  /* Semantic Chart Aliases (Used by TelemetryHistogram & CheckRule Preview) */
+  --chart-signal-friction: var(--chart-1);
+  --chart-signal-feedback: var(--chart-2);
+  --chart-signal-eval-fail: var(--chart-7);
+  --chart-signal-margin-spike: var(--chart-4);
+  --chart-signal-churn: var(--status-critical-solid);
+  --chart-signal-competitor: var(--chart-5);
+  --chart-gridline: var(--p-neutral-150);
+  --chart-baseline: var(--p-neutral-450);
+  --chart-threshold: var(--status-critical-solid);
+  --chart-brush-fill: rgba(206, 50, 41, 0.12);
+  --chart-brush-stroke: var(--accent-solid);
+
+  /* ------------------------------------------------------------------------
+     3. ELEVATION & SHADOWS (Overlays only — flat cards use 1px hairlines)
+     Named --elevation-* here so @theme inline maps --shadow-* with zero cycle
+     ------------------------------------------------------------------------ */
+  --elevation-none: none;
+  --elevation-xs: 0 1px 2px rgba(9, 10, 13, 0.05);
+  --elevation-popover:
+    0 0 0 1px var(--border-default),
+    0 4px 12px -2px rgba(9, 10, 13, 0.08),
+    0 2px 4px -1px rgba(9, 10, 13, 0.04);
+  --elevation-drawer:
+    -1px 0 0 0 var(--border-default),
+    -12px 0 32px -8px rgba(9, 10, 13, 0.10);
+  --elevation-command:
+    0 0 0 1px var(--border-default),
+    0 16px 40px -8px rgba(9, 10, 13, 0.16),
+    0 4px 12px -2px rgba(9, 10, 13, 0.06);
+
+  /* ------------------------------------------------------------------------
+     4. TYPOGRAPHY TOKENS (Mapped into Tailwind v4 @theme with zero cycle)
+     ------------------------------------------------------------------------ */
+  --font-family-sans: var(--font-inter), 'Inter', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-mono: var(--font-jetbrains-mono), 'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --fs-micro: 0.6875rem;        /* 11px — Micro labels, table col headers, histogram axes */
+  --fs-caption: 0.75rem;        /* 12px — Compact cells, timestamps, facet counts, tooltips */
+  --fs-body-sm: 0.8125rem;      /* 13px — Compact Telemetry default body, nav, filter input */
+  --fs-body: 0.875rem;          /* 14px — Executive Brief body, prose, card descriptions */
+  --fs-section: 0.9375rem;      /* 15px — Panel & drawer section headers */
+  --fs-title: 1.125rem;         /* 18px — Drawer titles, compact KPI headline values */
+  --fs-page: 1.5rem;            /* 24px — Page <h1> titles, Executive Brief hero KPIs */
+
+  --leading-micro: 1.27;
+  --leading-caption: 1.33;
+  --leading-body-sm: 1.46;
+  --leading-body: 1.5;
+  --leading-section: 1.33;
+  --leading-title: 1.25;
+  --leading-page: 1.2;
+
+  --tracking-tight: -0.02em;    /* 24px page titles */
+  --tracking-snug: -0.015em;    /* 18px titles */
+  --tracking-subtle: -0.01em;   /* 15px section headers */
+  --tracking-normal: 0em;       /* body & mono data */
+  --tracking-caps: 0.05em;      /* uppercase 11px micro-headers */
+
+  /* ------------------------------------------------------------------------
+     5. SPACING, RADII, LAYOUT SHELL & Z-INDEX (4px Base Grid)
+     ------------------------------------------------------------------------ */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radii-xs: 2px;              /* Histogram bars, micro indicators */
+  --radii-sm: 4px;              /* Badges, filter pills, kbd keycaps, citation chips */
+  --radii-md: 6px;              /* Buttons, inputs, menu rows, matrix cells */
+  --radii-lg: 8px;              /* Panels, drawers, modals, OST cards, command palette */
+  --radii-full: 9999px;         /* Live indicator dots & user avatars ONLY */
+
+  /* App Shell Geometry */
+  --rail-width-collapsed: 56px;
+  --rail-width-expanded: 220px;
+  --topbar-height: 44px;
+  --subbar-height: 40px;
+  --facet-sidebar-width: 240px;
+  --drawer-width-default: 640px;
+  --drawer-width-wide: 840px;
+  --copilot-width: 440px;
+
+  /* Z-Index Stack */
+  --z-base: 0;
+  --z-sticky: 20;               /* Sticky table headers */
+  --z-subbar: 22;               /* Secondary filter/tab sub-bar */
+  --z-topbar: 25;               /* Sticky 44px topbar */
+  --z-rail: 30;                 /* Left navigation rail */
+  --z-drawer: 40;               /* EvidenceDrawer */
+  --z-copilot: 45;              /* Docked/overlay AI Product Expert Copilot */
+  --z-popover: 50;              /* TimeRangePicker, filter autocomplete, menus */
+  --z-modal: 60;                /* Confirmations, Hotkey cheat sheet */
+  --z-command: 70;              /* Cmd+K Command Palette */
+  --z-toast: 80;                /* Actionable notifications */
+  --z-tooltip: 90;              /* Hover previews & truncated text tooltips */
+
+  /* ------------------------------------------------------------------------
+     6. MOTION TOKENS (GPU-composited properties only)
+     ------------------------------------------------------------------------ */
+  --duration-instant: 0ms;      /* High-frequency row hovers, focus cursor steps */
+  --duration-micro: 120ms;      /* Button press, pill add/remove, chevron, tab swap */
+  --duration-quick: 120ms;      /* Alias for micro-interactions */
+  --duration-exit: 120ms;       /* Asymmetric fast exit for popovers/drawers */
+  --duration-panel: 180ms;      /* Drawer slide-in, command palette, accordion */
+  --duration-drawer: 180ms;     /* Alias for EvidenceDrawer / CopilotDrawer slide */
+  --duration-chart: 220ms;      /* Histogram bar height morph on time-range zoom */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --scale-press: 0.96;          /* Tactile active press (never < 0.95) */
+
+  /* ------------------------------------------------------------------------
+     7. DENSITY TOKENS — DEFAULT: COMPACT TELEMETRY ([data-density="compact"])
+     ------------------------------------------------------------------------ */
+  --density-row-height: 32px;
+  --density-header-height: 30px;
+  --density-cell-px: 8px;
+  --density-cell-py: 4px;
+  --density-card-pad: 12px;
+  --density-panel-gap: 12px;
+  --density-section-gap: 16px;
+  --density-histogram-height: 72px;
+  --density-body-size: var(--fs-body-sm);     /* 13px */
+  --density-kpi-size: var(--fs-title);        /* 18px */
+  --density-control-height: 28px;
+  --playbook-card-min-height: 296px;          /* Zero-CLS reservation for DecisionPlaybookCard */
+  --agent-badge-height: 24px;                 /* Compact topbar/header AgentConnectionBadge */
+
+  /* ------------------------------------------------------------------------
+     8. INTERCONNECTED AI, MUTATION DIFF & AGENT BRIDGE TOKENS (WCAG AA Inherited)
+     ------------------------------------------------------------------------ */
+  /* Inline Before/After Mutation Diff Tokens (AiMutationDiffChip) */
+  --diff-removed-bg: var(--status-critical-bg);
+  --diff-removed-border: var(--status-critical-border);
+  --diff-removed-text: var(--status-critical-text);
+  --diff-added-bg: var(--status-verified-win-bg);
+  --diff-added-border: var(--status-verified-win-border);
+  --diff-added-text: var(--status-verified-win-text);
+
+  /* 3-Tier Workspace Autonomy Policy Tokens */
+  --mutation-tier0-bg: var(--status-opportunity-bg);
+  --mutation-tier0-border: var(--status-opportunity-border);
+  --mutation-tier0-text: var(--status-opportunity-text);
+  --mutation-tier1-bg: var(--status-verified-win-bg);
+  --mutation-tier1-border: var(--status-verified-win-border);
+  --mutation-tier1-text: var(--status-verified-win-text);
+  --mutation-tier2-bg: var(--status-regression-bg);
+  --mutation-tier2-border: var(--status-regression-border);
+  --mutation-tier2-text: var(--status-regression-text);
+  --mutation-tainted-bg: var(--status-critical-bg);
+  --mutation-tainted-border: var(--status-critical-border);
+  --mutation-tainted-text: var(--status-critical-text);
+
+  /* Product Horizon & Duration Forecast Rail (DecisionPlaybookCard / /bets) */
+  --unicorn-card-min-height: 248px;
+  --gtm-card-min-height: 280px;
+  --gtm-product-fill: var(--chart-2);
+  --gtm-distribution-fill: var(--chart-4);
+  --gtm-split-track-bg: var(--bg-subtle);
+  --gtm-split-divider: var(--bg-surface);
+  --pivot-signal-bg: var(--p-cyan-50);
+  --pivot-signal-border: var(--p-cyan-200);
+  --pivot-signal-text: var(--p-cyan-700);
+  --pivot-signal-solid: var(--p-cyan-650);
+  --pivot-signal-icon: var(--p-cyan-700);
+  --horizon-track-bg: var(--bg-subtle);
+  --horizon-p50-fill: var(--chart-2);                    /* 4.45:1 light / 5.61:1 dark on track */
+  --horizon-p90-fill: var(--status-opportunity-border);  /* Paired w/ solid end-cap tick */
+  --horizon-drift-marker: var(--accent-graphic);         /* 3.37:1 light / 4.86:1 dark on track */
+
+  /* BYO-Agent Bridge & Provider Heartbeat Status (AgentConnectionBadge on --bg-subtle) */
+  --agent-status-connected: var(--status-verified-win-icon);    /* 5.63:1 light / 9.49:1 dark */
+  --agent-status-connecting: var(--status-opportunity-icon);    /* 6.21:1 light / 6.95:1 dark */
+  --agent-status-degraded: var(--status-regression-icon);       /* 5.72:1 light / 8.67:1 dark */
+  --agent-status-disconnected: var(--status-neutral-icon);      /* 5.42:1 light / 4.87:1 dark */
+  --agent-status-error: var(--status-critical-icon);            /* 6.49:1 light / 6.66:1 dark */
+
+  /* ------------------------------------------------------------------------
+     9. CROSS-VIEW SEMANTIC SHORTHAND ALIASES (Guarantees 100% Parity 05↔06–08)
+     ------------------------------------------------------------------------ */
+  --text-muted: var(--text-tertiary);
+  --border-hairline: var(--border-default);
+  --border-warning: var(--status-regression-border);
+  --focus-ring: var(--border-focus);
+  --ring-focus: var(--border-focus);
+  --image-outline: var(--border-image-outline);
+
+  --semantic-critical: var(--status-critical-text);
+  --semantic-critical-bg: var(--status-critical-bg);
+  --semantic-regression: var(--status-regression-text);
+  --semantic-regression-bg: var(--status-regression-bg);
+  --semantic-warning: var(--status-regression-text);
+  --semantic-warning-bg: var(--status-regression-bg);
+  --semantic-opportunity: var(--status-opportunity-text);
+  --semantic-opportunity-bg: var(--status-opportunity-bg);
+  --semantic-info: var(--status-opportunity-text);
+  --semantic-info-bg: var(--status-opportunity-bg);
+  --semantic-competitor-threat: var(--status-competitor-threat-text);
+  --semantic-competitor-threat-bg: var(--status-competitor-threat-bg);
+  --semantic-threat: var(--status-competitor-threat-text);
+  --semantic-threat-bg: var(--status-competitor-threat-bg);
+  --semantic-verified-win: var(--status-verified-win-text);
+  --semantic-verified-win-bg: var(--status-verified-win-bg);
+  --semantic-win: var(--status-verified-win-text);
+  --semantic-win-bg: var(--status-verified-win-bg);
+  --semantic-neutral: var(--status-neutral-text);
+
+  --h-topbar: var(--topbar-height);
+  --h-subbar: var(--subbar-height);
+  --rail-w: var(--rail-width-expanded);
+  --drawer-evidence-w: var(--drawer-width-default);
+  --copilot-w: var(--copilot-width);
+  --z-sidebar: var(--z-rail);
+  --z-shell: var(--z-rail);
+}
+
+/* ==========================================================================
+   DARK MODE ([data-theme="dark"]) — Independently Calibrated in OKLCH
+   ========================================================================== */
+[data-theme="dark"] {
+  --pivot-signal-bg: var(--p-cyan-950);
+  --pivot-signal-border: var(--p-cyan-900);
+  --pivot-signal-text: var(--p-cyan-350);
+  --pivot-signal-icon: var(--p-cyan-350);
+  color-scheme: dark;
+
+  /* Surface Elevation Ladder (Deep Obsidian Carbon — Dash0 signature) */
+  --bg-canvas: var(--p-neutral-950);        /* #090A0D — App shell & left rail */
+  --bg-surface: var(--p-neutral-900);       /* #111217 — Cards, tables, panels */
+  --bg-elevated: var(--p-neutral-875);      /* #181A22 — Drawers, popovers, cmd palette */
+  --bg-subtle: var(--p-neutral-825);        /* #1D202A — Inset wells, headers, chips */
+  --bg-hover: var(--p-neutral-850);         /* #191C24 — Row / menu hover fill */
+  --bg-active: var(--p-neutral-750);        /* #2B303E — Pressed neutral surface */
+  --bg-selected: var(--p-coral-975);        /* #2A1516 — Selected row highlight */
+  --bg-inverse: var(--p-neutral-dark-pri);  /* #F4F5F8 — Inverse contrast chips/tooltips */
+  --bg-scrim: rgba(0, 0, 0, 0.64);
+
+  /* Typography Ink Ladder */
+  --text-primary: var(--p-neutral-dark-pri);   /* #F4F5F8 (17.16:1 on surface) */
+  --text-secondary: var(--p-neutral-dark-sec); /* #A7AEBC (8.39:1 on surface) */
+  --text-tertiary: var(--p-neutral-dark-ter);  /* #858D9D (5.61:1 on surface) */
+  --text-disabled: var(--p-neutral-600);       /* #525866 */
+  --text-inverse: var(--p-neutral-950);        /* #090A0D */
+  --text-on-accent: var(--p-neutral-0);        /* #FFFFFF */
+
+  /* Crisp 1px Hairline Border Ladder */
+  --border-subtle: var(--p-neutral-800);    /* #1E212B — Row hairlines */
+  --border-default: var(--p-neutral-750);   /* #2B303E — Card & rail edges */
+  --border-strong: var(--p-neutral-500);    /* #687185 — Form inputs (3.82:1 on surface >= 3:1) */
+  --border-focus: var(--p-coral-450);       /* #F4655D — Focus ring (6.12:1 >= 3:1) */
+  --border-image-outline: rgba(255, 255, 255, 0.10); /* Pure white inset outline */
+
+  /* Primary Signal Accent Dark */
+  --accent-solid: var(--p-coral-600);       /* #D4392F (#FFF text = 4.75:1) */
+  --accent-primary: var(--accent-solid);
+  --accent-primary-rgb: 212, 57, 47;
+  --accent-solid-hover: var(--p-coral-725); /* #C03027 (#FFF text = 5.69:1) */
+  --accent-solid-active: var(--p-coral-800);/* #A8271F (#FFF text = 7.06:1) */
+  --accent-text: var(--p-coral-400);        /* #FF7D73 (7.51:1 on surface) */
+  --accent-graphic: var(--p-coral-500);     /* #F05A50 (5.60:1 on surface) */
+  --accent-subtle: var(--p-coral-950);      /* #2B1414 */
+  --accent-border: var(--p-coral-900);      /* #662523 */
+
+  /* Semantic Ramp 1 — Critical Dark */
+  --status-critical-bg: var(--p-crimson-950);      /* #2C111D */
+  --status-critical-border: var(--p-crimson-900);  /* #6E2040 */
+  --status-critical-text: var(--p-crimson-400);    /* #FF7AA8 (7.14:1 on bg) */
+  --status-critical-solid: var(--p-crimson-600);   /* #C91855 (#FFF = 5.61:1) */
+  --status-critical-icon: var(--p-crimson-400);
+
+  /* Semantic Ramp 2 — Regression Dark */
+  --status-regression-bg: var(--p-amber-950);      /* #291D0D */
+  --status-regression-border: var(--p-amber-900);  /* #664415 */
+  --status-regression-text: var(--p-amber-400);    /* #F5B04D (8.78:1 on bg) */
+  --status-regression-solid: var(--p-amber-650);   /* #A65906 (#FFF = 5.18:1) */
+  --status-regression-icon: var(--p-amber-400);
+
+  /* Semantic Ramp 3 — Opportunity Dark */
+  --status-opportunity-bg: var(--p-cobalt-950);      /* #111E36 */
+  --status-opportunity-border: var(--p-cobalt-900);  /* #244885 */
+  --status-opportunity-text: var(--p-cobalt-400);    /* #77AAFF (7.11:1 on bg) */
+  --status-opportunity-solid: var(--p-cobalt-600);   /* #2563EB (#FFF = 5.17:1) */
+  --status-opportunity-icon: var(--p-cobalt-400);
+
+  /* Semantic Ramp 4 — Competitor Threat Dark */
+  --status-competitor-threat-bg: var(--p-violet-950);      /* #201635 */
+  --status-competitor-threat-border: var(--p-violet-900);  /* #4C3085 */
+  --status-competitor-threat-text: var(--p-violet-400);    /* #BD95FF (7.26:1 on bg) */
+  --status-competitor-threat-solid: var(--p-violet-650);   /* #7432D9 (#FFF = 6.56:1) */
+  --status-competitor-threat-icon: var(--p-violet-400);
+
+  /* Semantic Ramp 5 — Verified Win Dark */
+  --status-verified-win-bg: var(--p-emerald-950);      /* #0E261C */
+  --status-verified-win-border: var(--p-emerald-900);  /* #1D5C43 */
+  --status-verified-win-text: var(--p-emerald-400);    /* #4ADEA3 (9.35:1 on bg) */
+  --status-verified-win-solid: var(--p-emerald-650);   /* #0E764E (#FFF = 5.65:1) */
+  --status-verified-win-icon: var(--p-emerald-400);
+
+  /* Semantic Ramp 6 — Neutral Dark */
+  --status-neutral-bg: var(--p-neutral-840);           /* #1A1D26 */
+  --status-neutral-border: var(--p-neutral-700);       /* #343A4A */
+  --status-neutral-text: var(--p-neutral-dark-sec);    /* #A7AEBC (7.55:1 on bg) */
+  --status-neutral-solid: var(--p-neutral-600);        /* #525866 (#FFF = 7.13:1) */
+  --status-neutral-icon: var(--p-neutral-dark-ter);
+
+  /* Categorical Chart & Sparkline Palette Dark (All >= 5.19:1 on surface & elevated) */
+  --chart-1: var(--p-coral-500);   /* #F05A50 (5.60:1) */
+  --chart-2: var(--p-cobalt-450);  /* #5B96FF (6.46:1) */
+  --chart-3: var(--p-emerald-450); /* #34D399 (9.73:1) */
+  --chart-4: var(--p-amber-500);   /* #F5A623 (9.23:1) */
+  --chart-5: var(--p-violet-450);  /* #A78BFA (6.87:1) */
+  --chart-6: var(--p-cyan-400);    /* #38BDF8 (8.73:1) */
+  --chart-7: var(--p-magenta-400); /* #F472B6 (7.06:1) */
+  --chart-8: var(--p-slate-400);   /* #94A3B8 (7.29:1) */
+
+  --chart-gridline: var(--p-neutral-800);
+  --chart-baseline: var(--p-neutral-500);
+  --chart-threshold: var(--status-critical-text);
+  --chart-brush-fill: rgba(240, 90, 80, 0.16);
+  --chart-brush-stroke: var(--accent-graphic);
+
+  /* Overlay Shadows Dark (Tight obsidian rim + subtle occlusion) */
+  --elevation-xs: 0 1px 2px rgba(0, 0, 0, 0.40);
+  --elevation-popover:
+    0 0 0 1px var(--border-default),
+    0 8px 24px -4px rgba(0, 0, 0, 0.56),
+    0 2px 6px -1px rgba(0, 0, 0, 0.36);
+  --elevation-drawer:
+    -1px 0 0 0 var(--border-default),
+    -16px 0 40px -8px rgba(0, 0, 0, 0.64);
+  --elevation-command:
+    0 0 0 1px var(--border-strong),
+    0 20px 48px -8px rgba(0, 0, 0, 0.72),
+    0 4px 16px -2px rgba(0, 0, 0, 0.48);
+}
+
+/* ==========================================================================
+   DENSITY OVERRIDE — EXECUTIVE BRIEF ([data-density="brief"])
+   ========================================================================== */
+[data-density="brief"] {
+  --unicorn-card-min-height: 284px;
+  --gtm-card-min-height: 320px;
+  --density-row-height: 44px;
+  --density-header-height: 36px;
+  --density-cell-px: 14px;
+  --density-cell-py: 10px;
+  --density-card-pad: 20px;
+  --density-panel-gap: 20px;
+  --density-section-gap: 24px;
+  --density-histogram-height: 112px;
+  --density-body-size: var(--fs-body);      /* 14px */
+  --density-kpi-size: var(--fs-page);       /* 24px */
+  --density-control-height: 32px;
+  --playbook-card-min-height: 340px;
+  --agent-badge-height: 28px;
+}
+
+/* ==========================================================================
+   INCREASED CONTRAST PREFERENCE (Per-Appearance Overrides)
+   ========================================================================== */
+@media (prefers-contrast: more) {
+  :root {
+    --border-subtle: #B9C0CE;
+    --border-default: #7D8494;
+    --border-strong: #454A54;
+    --text-tertiary: #3A3F4A;
+  }
+
+  [data-theme="dark"] {
+    --border-subtle: #3A4154;
+    --border-default: #687185;
+    --border-strong: #A7AEBC;
+    --text-tertiary: #B8C0CE;
+  }
+}

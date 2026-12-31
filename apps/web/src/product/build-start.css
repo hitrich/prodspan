@@ -1,0 +1,365 @@
+/* Preserve the workspace dialog chrome. Only the steps below get a roomier rhythm. */
+.ps-modal:has(.build-start) {
+  --ps-gap: clamp(16px, 4vw, 28px);
+  border-radius: 19px;
+}
+.ps-modal:has(.build-start) .ps-scroll {
+  padding-block: 20px;
+  scroll-padding-block: 24px;
+}
+.ps .build-start {
+  min-width: 0;
+  font-size: 14px;
+  letter-spacing: -0.013em;
+}
+.build-start :is(form, fieldset) {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.build-start fieldset,
+.build-done {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.build-done {
+  align-items: flex-start;
+  padding-block: 12px 4px;
+}
+.build-done > svg {
+  color: var(--status-verified-win-text);
+}
+.ps .build-start h3[tabindex="-1"] {
+  color: var(--text-primary);
+  font-size: clamp(21px, 4.9vw, 25px);
+  line-height: 1.19;
+  letter-spacing: -0.039em;
+  font-weight: 625;
+  outline: none;
+}
+.ps .build-start h3 + p {
+  margin-top: -10px;
+  margin-bottom: 3px;
+}
+.ps .build-start p:not(.ps-critical) {
+  color: var(--text-secondary);
+}
+.build-start .build-note,
+.build-start .build-assumptions {
+  font-size: 13px;
+}
+.ps .build-steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 25px;
+  gap: 8px;
+}
+.build-steps li {
+  display: grid;
+  gap: 9px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 520;
+}
+.build-steps span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.build-steps li[aria-current] {
+  color: var(--text-primary);
+  font-weight: 625;
+}
+.build-steps i {
+  block-size: 3px;
+  background: var(--control-stroke);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.build-steps i::after {
+  content: "";
+  display: block;
+  block-size: 100%;
+  background: var(--text-primary);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.build-steps li[data-filled="true"] i::after {
+  transform: scaleX(1);
+}
+.build-steps li[aria-current] i::after {
+  background-color: var(--accent-graphic);
+}
+.build-start .build-preview .ps-line strong {
+  flex: 1 1 175px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.build-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.build-goal {
+  display: grid;
+  grid-template-columns: auto minmax(32px, 1fr) fit-content(50%);
+  gap: 6px 12px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--text-secondary);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.build-goal figcaption {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-primary);
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+.build-goal figcaption strong {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.build-goal figcaption svg {
+  color: var(--status-verified-win-text);
+  flex: none;
+}
+.build-goal div {
+  display: contents;
+}
+.build-goal span:last-child {
+  text-align: end;
+}
+.build-goal i,
+.build-goal b {
+  height: 8px;
+  display: block;
+  border-radius: 2px;
+  background-color: var(--bg-active);
+}
+.build-goal i b {
+  background-color: var(--text-tertiary);
+  transform-origin: left;
+}
+.build-goal div:last-child b {
+  background-color: var(--chart-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .build-goal i b {
+    transition: transform 280ms var(--ps-curve);
+    @starting-style {
+      transform: scaleX(0);
+    }
+  }
+}
+.ps .build-start .ps-field {
+  gap: 7px;
+  font-size: 13px;
+}
+.ps .build-start .ps-field :is(input, select, textarea) {
+  min-height: 40px;
+  font-size: 14px;
+}
+.build-start .ps-field textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+.ps .build-start .ps-field small {
+  font-size: 12px;
+}
+.build-start .build-preview {
+  display: grid;
+  padding: 16px;
+  gap: 4px;
+  background: var(--ps-tint);
+  border-radius: 12px;
+}
+.build-start .build-preview > strong {
+  font-size: 16px;
+  letter-spacing: -0.022em;
+}
+.build-start .ps-gtm-split {
+  margin-top: 10px;
+}
+.build-summary > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--ps-line);
+  gap: 8px;
+}
+.build-summary dt {
+  color: var(--text-secondary);
+}
+.build-summary dd {
+  font-weight: 560;
+}
+.ps .build-timeline {
+  list-style: none;
+  padding: 0;
+}
+.build-timeline li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 95px 8px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 31px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.build-timeline span {
+  text-align: end;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.build-timeline i {
+  position: relative;
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+}
+.build-timeline i::before {
+  content: "";
+  width: 1px;
+  position: absolute;
+  inset-block: 0;
+  background: var(--control-stroke);
+}
+.build-timeline li:first-child i::before {
+  top: 50%;
+}
+.build-timeline li:last-child i::before {
+  bottom: 50%;
+}
+.build-timeline i::after {
+  content: "";
+  z-index: 1;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  outline: 3px solid var(--bg-elevated);
+}
+.build-timeline li[data-launch="true"] {
+  color: var(--text-primary);
+  font-weight: 610;
+}
+.build-timeline li[data-launch="true"] i::after {
+  width: 8px;
+  height: 8px;
+  background: var(--accent-graphic);
+}
+.build-assumptions summary {
+  cursor: pointer;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 520;
+}
+.build-assumptions summary::-webkit-details-marker {
+  display: none;
+}
+.build-assumptions[open] svg {
+  transform: rotate(90deg);
+}
+.build-assumptions p {
+  margin-block-start: 5px;
+}
+.build-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--ps-line);
+}
+.ps .build-actions .chrome-button {
+  min-height: 40px;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .build-steps i::after {
+    transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .build-assumptions svg {
+    transition: transform 150ms ease-out;
+  }
+}
+@media (max-width: 500px), (pointer: coarse) {
+  .ps .build-start .ps-field :is(input, select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .build-assumptions summary,
+  .ps .build-start .chrome-button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 500px) {
+  .build-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .build-steps li {
+    font-size: 11px;
+  }
+  .build-steps li svg {
+    display: none;
+  }
+  .build-timeline li {
+    grid-template-columns: 83px 8px minmax(0, 1fr);
+    gap: 9px;
+  }
+}
+@media (max-width: 380px) {
+  .build-actions .chrome-button {
+    flex: 1 0 100%;
+  }
+  .build-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
+.build-steps li[aria-current] svg {
+  color: var(--accent-text);
+}
+.build-steps li:not([aria-current])[data-filled="true"] svg {
+  color: var(--status-verified-win-text);
+}
+.build-goal[data-met="false"] figcaption svg {
+  color: var(--chart-2);
+}
+.build-goal[data-met="true"] div:last-child b {
+  background-color: var(--status-verified-win-text);
+}
+.build-goal div i {
+  background: repeating-linear-gradient(
+    to right,
+    var(--bg-active) 0 calc(10% - 2px),
+    transparent calc(10% - 2px) 10%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .build-steps li[aria-current] svg,
+  .build-goal figcaption svg {
+    animation: build-mark 0.26s var(--ease);
+  }
+  @keyframes build-mark {
+    from {
+      opacity: 0.25;
+      transform: scale(0.75) rotate(-18deg);
+    }
+  }
+}

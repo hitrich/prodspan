@@ -1,0 +1,19 @@
+{
+  "name": "@prodspan/db",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "migrate": "tsx src/migrate.ts",
+    "verify": "tsx src/verify.ts"
+  },
+  "dependencies": {
+    "@types/pg": "^8.15.5",
+    "aws4fetch": "1.0.20",
+    "pg": "^8.16.3"
+  }
+}

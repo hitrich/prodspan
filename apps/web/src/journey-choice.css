@@ -1,0 +1,288 @@
+/* The path selector is also available when changing direction mid-setup. */
+.journey-choices {
+  isolation: isolate;
+  display: grid;
+  margin-top: 22px;
+  border-block: 1px solid var(--border-default);
+}
+.journey-highlight {
+  position: absolute;
+  inset: 2px 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--bg-hover);
+}
+.journey-choices [data-preview="true"] > svg {
+  color: var(--text-primary);
+}
+.journey-choices button[data-journey="idea"][data-preview="true"] > svg:first-of-type {
+  color: var(--status-verified-win-text);
+}
+.journey-choices button[data-journey="build"][data-preview="true"] > svg:first-of-type {
+  color: var(--chart-2);
+}
+.journey-choices button[data-journey="customers"][data-preview="true"] > svg:first-of-type {
+  color: var(--accent-text);
+}
+.prodspan .journey-choices button,
+.start-guide .start-shell .journey-choices button {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 22px;
+  gap: 12px;
+  align-items: center;
+  text-align: start;
+  margin-inline: -8px;
+  padding: 17px 8px;
+  position: relative;
+  color: var(--text-primary);
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.28;
+  cursor: pointer;
+}
+.journey-choices button + button::after {
+  content: "";
+  position: absolute;
+  inset: 0 8px auto;
+  height: 1px;
+  background: var(--border-subtle);
+}
+.journey-choices strong {
+  font-weight: 605;
+  letter-spacing: -0.025em;
+}
+.journey-choices em {
+  font-style: normal;
+  margin-left: 0.65em;
+  color: var(--text-tertiary);
+  font-weight: 500;
+  font-size: 12px;
+}
+.journey-choices button > svg:last-child {
+  justify-self: end;
+  color: var(--text-tertiary);
+}
+.journey-choices small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-top: 4px;
+  line-height: 1.4;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.start-shell[data-choose="true"] .start-progress {
+  display: none;
+}
+.start-shell[data-choose="true"] .start-main {
+  padding-block: 20px clamp(32px, 8vh, 78px);
+}
+.start-shell[data-choose="true"] .start-actions {
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.start-shell[data-choose="true"] .start-finishes {
+  margin: 0;
+  gap: 3px;
+  background: var(--bg-subtle);
+  border-radius: 28px;
+  padding: 4px;
+}
+.start-shell[data-choose="true"] .start-finishes button {
+  min-height: 36px;
+  border-radius: 23px;
+  color: var(--text-secondary);
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 14px;
+  border-color: transparent;
+  background: transparent;
+}
+.start-shell[data-choose="true"] .start-finishes button[aria-pressed="true"] {
+  color: var(--text-primary);
+}
+.start-shell[data-choose="true"] .finish-selection {
+  background: var(--segment-active);
+}
+.start-shell[data-choose="true"] .start-finishes button:focus-visible {
+  outline-offset: 0;
+}
+.start-shell[data-choose="true"] .finish-tick {
+  display: none;
+}
+.start-shell[data-choose="true"] .start-finishes button > svg {
+  width: 16px;
+}
+.start-shell[data-choose="true"] .tour-hint {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-top: 14px;
+  line-height: 1.45;
+}
+.topbar .continue-setup {
+  display: inline-flex;
+  flex: none;
+  font-size: 13px;
+  font-weight: 540;
+  height: 36px;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 0 10px;
+  border-radius: 18px;
+  color: var(--text-primary);
+  background: var(--rail-active);
+  cursor: pointer;
+}
+.topbar .continue-setup + .theme-switch {
+  margin-left: 0;
+}
+@media (hover: hover) {
+  .topbar .continue-setup:hover {
+    background: var(--bg-hover);
+  }
+  .journey-choices button:is(:hover, :focus-visible) > svg:last-child {
+    color: var(--text-primary);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journey-choices[data-still="false"] button,
+  .topbar .continue-setup {
+    transition:
+      scale 0.16s var(--ease),
+      background-color 0.16s ease-out;
+  }
+  .journey-choices[data-still="false"] button > svg {
+    transition:
+      transform 0.28s var(--ease),
+      color 0.18s;
+  }
+  .journey-choices[data-still="false"] button[data-preview="true"] > svg:last-child {
+    transform: translateX(3px);
+  }
+  .journey-choices[data-still="false"] button[data-preview="true"] > svg:first-of-type {
+    animation: journey-signal 420ms var(--ease);
+  }
+  .journey-choices button[data-journey="build"] > svg:first-of-type {
+    transform-origin: 20% 82%;
+    --signal-turn: -27deg;
+  }
+  .journey-choices button[data-journey="idea"] > svg:first-of-type {
+    --signal-turn: -84deg;
+  }
+  @keyframes journey-signal {
+    38% {
+      transform: rotate(var(--signal-turn, 9deg)) scale(1.11);
+    }
+    72% {
+      transform: rotate(4deg) scale(0.97);
+    }
+  }
+  .journey-choices[data-still="false"] button:active,
+  .topbar .continue-setup:active {
+    scale: 0.975;
+  }
+  .start-shell[data-choose="true"][data-still="false"] .journey-choices button {
+    animation: choice-enter 0.36s 0.06s var(--ease) backwards;
+  }
+  .start-shell[data-choose="true"][data-still="false"] .journey-choices button:nth-child(2) {
+    animation-delay: 0.105s;
+  }
+  .start-shell[data-choose="true"][data-still="false"] .journey-choices button:nth-child(3) {
+    animation-delay: 0.15s;
+  }
+  @keyframes choice-enter {
+    from {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+  }
+}
+@media (max-width: 1120px) {
+  .topbar .continue-setup span {
+    display: none;
+  }
+  .topbar .continue-setup {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+@media (max-width: 920px) {
+  .start-shell[data-choose="true"] .start-finishes button {
+    padding-inline: 10px;
+  }
+  .start-shell[data-choose="true"] .start-actions {
+    gap: 10px;
+  }
+  .start-shell[data-choose="true"] .start-actions .start-continue {
+    padding-inline: 14px;
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 760px), (max-width: 920px) and (orientation: portrait) {
+  .start-shell[data-choose="true"] .start-art {
+    width: min(65%, 27dvh);
+  }
+  .start-shell[data-choose="true"] .start-main {
+    padding-block: 0 26px;
+  }
+  .journey-choices {
+    margin-top: 16px;
+  }
+  .prodspan .journey-choices button,
+  .start-guide .start-shell .journey-choices button {
+    margin-inline: 0;
+    padding: 14px 0;
+    font-size: 15px;
+    gap: 8px;
+    grid-template-columns: 24px minmax(0, 1fr) 16px;
+  }
+  .journey-choices button + button::after {
+    inset-inline: 0;
+  }
+  .journey-highlight {
+    inset-inline: -7px;
+  }
+  .journey-choices small {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  .start-shell[data-choose="true"] .start-lede {
+    max-width: 38ch;
+  }
+  .start-shell[data-choose="true"] .tour-hint {
+    font-size: 12px;
+  }
+}
+@media (max-width: 510px) {
+  .topbar .mobile-brand {
+    min-width: 28px;
+    justify-content: center;
+  }
+  .topbar:has(.continue-setup) .mobile-brand strong {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .start-shell[data-choose="true"] .start-finishes button {
+    padding-inline: 8px;
+  }
+  .start-shell[data-choose="true"] .start-finishes button > svg {
+    display: none;
+  }
+  .start-shell[data-choose="true"] .start-art {
+    width: 135px;
+  }
+}
+@media (forced-colors: active) {
+  .journey-choices button:not(:focus-visible),
+  .continue-setup:not(:focus-visible) {
+    outline: 1px solid ButtonText;
+  }
+  .start-shell[data-choose="true"] .start-finishes button[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+}

@@ -1,0 +1,180 @@
+/* Keep real selects for submission, typeahead, autofill and the OS touch picker.
+   Match Chrome UI's small well and floating menu on both sides of the portal. */
+.prodspan.chrome-root select:not([multiple], [size]),
+.prodspan
+  .ps
+  :where(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]),
+    .ps-field textarea
+  ) {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  box-shadow: none;
+  transition:
+    border-color 120ms,
+    color 120ms;
+}
+.prodspan.chrome-root select:not([multiple], [size]) {
+  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.prodspan.chrome-root select:disabled,
+.prodspan .ps :is(input, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+@media (hover: hover) {
+  .prodspan.chrome-root select:enabled:hover,
+  .prodspan .ps :is(input, textarea):enabled:hover {
+    border-color: var(--text-secondary);
+  }
+}
+.prodspan.chrome-root select:not([multiple], [size]):focus,
+.prodspan
+  .ps
+  :where(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+    .ps-field textarea
+  ):focus {
+  border-color: var(--control-stroke);
+}
+.prodspan.chrome-root select:not([multiple], [size]):focus-visible,
+.prodspan .ps :is(input, .ps-field textarea):focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.prodspan.chrome-root select:not([multiple], [size]):is(:user-invalid, [aria-invalid="true"]),
+.prodspan .ps :is(input, .ps-field textarea):is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--status-critical-text);
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  @media (pointer: fine) and (min-width: 768px) and (forced-colors: none) {
+    .prodspan.chrome-root select:not([multiple], [size]),
+    .prodspan.chrome-root select:not([multiple], [size])::picker(select) {
+      appearance: base-select;
+    }
+    .prodspan.chrome-root select:not([multiple], [size]) {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      overflow: hidden;
+      padding-inline-end: 30px;
+      white-space: nowrap;
+    }
+    /* The UA's anonymous value box can exceed a narrow filter. Reserve the
+       final 28 px for the disclosure even when the label is clipped. */
+    .prodspan.chrome-root select:not([multiple], [size])::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: 28px;
+      background: var(--bg-surface);
+      pointer-events: none;
+    }
+    .prodspan.chrome-root select::picker-icon {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset-inline-end: 12px;
+      top: calc(50% - 3.5px);
+      width: 7px;
+      height: 7px;
+      border: solid var(--text-secondary);
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    .prodspan.chrome-root select:open::picker-icon {
+      border-color: var(--text-primary);
+      transform: translateY(2px) rotate(225deg);
+    }
+    .prodspan.chrome-root select::picker(select) {
+      min-inline-size: min(max(anchor-size(width), 164px), 100vw - 24px);
+      max-inline-size: min(32rem, 100vw - 24px);
+      max-block-size: min(23rem, 52dvh);
+      margin-block: 5px;
+      padding: 5px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: var(--bg-elevated);
+      box-shadow:
+        0 0 0 1px var(--border-default),
+        0 3px 6px #0001,
+        0 16px 36px -10px #0004;
+      color: var(--text-primary);
+      font: 400 13px / 1.35 var(--font-sans, system-ui);
+    }
+    .prodspan.chrome-root select:not([multiple], [size]) option:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 36px;
+      padding: 6px 9px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      color: inherit;
+    }
+    .prodspan.chrome-root select:not([multiple], [size]) option:checked {
+      background: var(--bg-selected);
+      font-weight: 600;
+    }
+    .prodspan.chrome-root select:not([multiple], [size]) option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      color: var(--text-primary);
+    }
+    @media (hover: hover) {
+      .prodspan.chrome-root select:not([multiple], [size]) option:enabled:hover {
+        background: var(--bg-hover);
+      }
+    }
+    .prodspan.chrome-root select:not([multiple], [size]) option:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: -2px;
+    }
+    .prodspan.chrome-root select:not([multiple], [size]) option:disabled {
+      color: var(--text-tertiary);
+      cursor: not-allowed;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .prodspan.chrome-root select::picker-icon {
+        transition:
+          transform 170ms var(--ease-snap),
+          border-color 120ms;
+      }
+      .prodspan.chrome-root select::picker(select) {
+        transition:
+          opacity 120ms,
+          translate 150ms var(--ease);
+      }
+      @starting-style {
+        .prodspan.chrome-root select:open::picker(select) {
+          opacity: 0;
+          translate: 0 -3px;
+        }
+      }
+    }
+  }
+}
+@media (forced-colors: active) {
+  .prodspan.chrome-root select:not([multiple], [size]),
+  .prodspan .ps :is(input, .ps-field textarea):enabled {
+    border-color: ButtonText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prodspan.chrome-root select:not([multiple], [size]) {
+    transition: none;
+  }
+}

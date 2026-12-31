@@ -1,0 +1,100 @@
+<clickhouse>
+    <profiles>
+        <prodspan_admin_profile>
+            <max_memory_usage>536870912</max_memory_usage>                  <!-- 512 MiB -->
+            <max_threads>2</max_threads>
+            <allow_ddl>1</allow_ddl>
+        </prodspan_admin_profile>
+
+        <prodspan_erase_profile>
+            <!-- ClickHouse classifies lightweight DELETE as DDL; RBAC restricts writes to deletion and the visibility bit. -->
+            <allow_ddl>1</allow_ddl>
+            <max_memory_usage>536870912</max_memory_usage>
+            <max_threads>2</max_threads>
+        </prodspan_erase_profile>
+
+        <prodspan_ingest_profile>
+            <max_memory_usage>536870912</max_memory_usage>                  <!-- 512 MiB -->
+            <max_bytes_before_external_group_by>268435456</max_bytes_before_external_group_by>
+            <max_bytes_before_external_sort>268435456</max_bytes_before_external_sort>
+            <max_threads>2</max_threads>
+            <!-- Synchronous micro-batch inserts required by 10/11 insert_deduplication_token -->
+            <async_insert>0</async_insert>
+            <allow_ddl>0</allow_ddl>
+        </prodspan_ingest_profile>
+
+        <prodspan_query_ro_profile>
+            <!-- 1 = strictly read-only SELECT queries; blocks ALL DDL/DML & unpermitted settings -->
+            <readonly>1</readonly>
+            <cancel_http_readonly_queries_on_client_close>1</cancel_http_readonly_queries_on_client_close>
+            <allow_ddl>0</allow_ddl>
+            <max_execution_time>5</max_execution_time>                      <!-- 5s Explorer default -->
+            <max_memory_usage>536870912</max_memory_usage>                  <!-- 512 MiB/query -->
+            <max_bytes_before_external_group_by>268435456</max_bytes_before_external_group_by>
+            <max_bytes_before_external_sort>268435456</max_bytes_before_external_sort>
+            <max_result_rows>10000</max_result_rows>
+            <max_rows_to_read>50000000</max_rows_to_read>
+            <max_ast_depth>100</max_ast_depth>
+            <timeout_overflow_mode>throw</timeout_overflow_mode>
+            <result_overflow_mode>throw</result_overflow_mode>
+            <max_threads>2</max_threads>
+            <constraints>
+                <readonly><const/></readonly>
+                <allow_ddl><const/></allow_ddl>
+                <!-- Bounded <changeable_in_readonly/> allows 14's 15s backtest & per-query caps without Code: 164 -->
+                <max_execution_time><min>1</min><max>15</max><changeable_in_readonly/></max_execution_time>
+                <max_memory_usage><max>536870912</max><changeable_in_readonly/></max_memory_usage>
+                <max_result_rows><max>10000</max><changeable_in_readonly/></max_result_rows>
+                <max_rows_to_read><max>50000000</max><changeable_in_readonly/></max_rows_to_read>
+                <max_ast_depth><max>100</max><changeable_in_readonly/></max_ast_depth>
+                <max_bytes_before_external_group_by><max>268435456</max><changeable_in_readonly/></max_bytes_before_external_group_by>
+                <timeout_overflow_mode><changeable_in_readonly/></timeout_overflow_mode>
+                <result_overflow_mode><changeable_in_readonly/></result_overflow_mode>
+            </constraints>
+        </prodspan_query_ro_profile>
+    </profiles>
+
+    <users>
+        <!-- Disable ClickHouse's built-in passwordless default user -->
+        <default remove="1" />
+
+        <prodspan_admin>
+            <password from_env="CLICKHOUSE_ADMIN_PASSWORD" />
+            <profile>prodspan_admin_profile</profile>
+            <networks><ip>::/0</ip></networks>
+            <grants><query>GRANT ALL ON prodspan.*</query></grants>
+        </prodspan_admin>
+
+        <prodspan_ingest_rw>
+            <password from_env="CLICKHOUSE_INGEST_PASSWORD" />
+            <profile>prodspan_ingest_profile</profile>
+            <networks><ip>::/0</ip></networks>
+            <grants>
+                <query>GRANT SELECT, INSERT ON prodspan.product_signals</query>
+                <query>GRANT SELECT, INSERT ON prodspan.ai_eval_traces</query>
+            </grants>
+        </prodspan_ingest_rw>
+
+        <prodspan_query_ro>
+            <password from_env="CLICKHOUSE_READONLY_PASSWORD" />
+            <profile>prodspan_query_ro_profile</profile>
+            <networks><ip>::/0</ip></networks>
+            <grants><query>GRANT SELECT ON prodspan.*</query></grants>
+        </prodspan_query_ro>
+        <prodspan_eval>
+            <password from_env="CLICKHOUSE_EVAL_PASSWORD" />
+            <profile>prodspan_ingest_profile</profile>
+            <networks><ip>::/0</ip></networks>
+            <grants><query>GRANT SELECT, INSERT ON prodspan.ai_eval_traces</query></grants>
+        </prodspan_eval>
+        <prodspan_eraser>
+            <password from_env="CLICKHOUSE_ERASE_PASSWORD" />
+            <profile>prodspan_erase_profile</profile>
+            <networks><ip>::/0</ip></networks>
+            <grants>
+                <query>GRANT SELECT, ALTER DELETE, ALTER UPDATE(_row_exists) ON prodspan.product_signals</query>
+                <query>GRANT SELECT, ALTER DELETE, ALTER UPDATE(_row_exists) ON prodspan.ai_eval_traces</query>
+            </grants>
+        </prodspan_eraser>
+    </users>
+</clickhouse>

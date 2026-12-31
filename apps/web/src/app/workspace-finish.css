@@ -1,0 +1,435 @@
+@import "../workspace-tools.motion.css";
+
+@font-face {
+  font-family: Figtree;
+  src: url("/fonts/figtree/variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+:root {
+  --workspace-type: Figtree, var(--font-sans);
+}
+main :is(h1, h2),
+.band-title h2,
+.attention .feed-row .feed-title,
+.rail .rail-link,
+.rail .tier-switch {
+  font-family: var(--workspace-type);
+  letter-spacing: -0.02em;
+}
+main h1,
+.page-heading h1 {
+  font-weight: 580;
+  letter-spacing: -0.032em;
+}
+.rail .rail-link {
+  font-size: 15px;
+  font-weight: 480;
+  letter-spacing: -0.01em;
+}
+.rail .rail-link[aria-current] {
+  font-weight: 630;
+}
+.auth #password-hint {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.auth #password-hint svg {
+  color: var(--status-verified-win-text);
+  visibility: hidden;
+}
+.auth .password-field:has(#password:valid) + #password-hint svg {
+  visibility: visible;
+  stroke-width: 2.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth .password-field:has(#password:valid) + #password-hint svg,
+  .auth .auth-title {
+    animation: command-arrive 180ms ease-out both;
+  }
+}
+
+.rail .browse-pages {
+  margin-top: 4px;
+  color: var(--text-tertiary);
+  width: 100%;
+}
+.rail .browse-pages:is(:hover, :focus-visible) {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+.rail .browse-pages[data-browsing="true"] {
+  color: var(--text-primary);
+  font-weight: 630;
+}
+.rail .browse-pages[data-browsing="true"] .lucide {
+  color: var(--accent-text);
+}
+.rail .rail-link small {
+  border: none;
+  font-weight: 620;
+  background: var(--bg-selected);
+  border-radius: 6px;
+  min-width: 20px;
+  text-align: center;
+}
+.rail .rail-link[aria-current] small {
+  color: var(--text-inverse);
+  background: var(--text-primary);
+}
+.rail .rail-link .lucide {
+  stroke-width: 1.7;
+}
+.rail .rail-link[aria-current] .lucide {
+  stroke-width: 2;
+}
+.chrome-tooltip.rail-hint {
+  position: relative;
+  display: block;
+  max-width: 286px;
+  width: max-content;
+  background: var(--bg-elevated);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  border-radius: 14px;
+  box-shadow:
+    0 2px 6px #0001,
+    0 12px 36px -12px #0004;
+}
+.rail-hint .command-preview {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  justify-items: start;
+}
+.rail-hint .command-illustration {
+  height: 52px;
+  background-size: 7px 7px;
+}
+.rail-hint .command-illustration svg {
+  width: 100%;
+  height: 44px;
+}
+.rail-hint .command-illustration path:last-child {
+  stroke-width: 6;
+}
+.rail-hint .command-description span {
+  display: none;
+}
+.rail-hint .command-description strong {
+  font-size: 15px;
+  letter-spacing: -0.015em;
+  margin-top: 0;
+}
+.rail-hint:has(kbd) strong {
+  padding-inline-end: 36px;
+}
+.rail-hint .command-description p {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.rail-hint kbd {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  font: 530 12px / 1.25 var(--font-mono);
+  color: var(--text-secondary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Only full page changes get a direction. Keep mounted forms and charts steady. */
+  .page[data-arrival] {
+    animation: open-workspace-page 190ms var(--ease);
+  }
+  .page[data-arrival] h1 {
+    animation: open-workspace-heading 240ms var(--ease);
+  }
+  .page[data-arrival="return"] {
+    --arrive-from: -10px;
+  }
+  .rail-link[aria-current="page"] > .lucide {
+    animation: select-workspace-page 290ms var(--ease);
+  }
+  @keyframes open-workspace-page {
+    from {
+      opacity: 0.64;
+    }
+  }
+  @keyframes open-workspace-heading {
+    from {
+      translate: var(--arrive-from, 10px) 0;
+    }
+  }
+  @keyframes select-workspace-page {
+    from {
+      scale: 0.86;
+    }
+    50% {
+      scale: 1.1;
+    }
+  }
+}
+.compact-rail .route-keys,
+.rail-link:has(small) .route-keys {
+  display: none;
+}
+.rail[data-routing] .route-keys,
+.page-browser[data-routing] .page-groups a kbd {
+  display: block;
+  opacity: 1;
+  color: var(--accent-text);
+  font: 650 14px / 18px var(--workspace-type);
+}
+.rail[data-routing] :is(.route-keys span, .rail-link:has(.route-keys) small),
+.page-browser[data-routing] .page-groups kbd span {
+  display: none;
+}
+.compact-rail .rail[data-routing] .route-keys {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.compact-rail .rail[data-routing] .rail-link:has(.route-keys) :is(.lucide, small),
+.compact-rail .rail[data-routing] .rail-link:has(.route-keys)::after {
+  visibility: hidden;
+}
+.ps-dialog.page-browser {
+  width: min(920px, 94vw);
+  border-radius: 16px;
+}
+.page-browser > div {
+  padding: 22px 24px 24px;
+}
+.page-browser .between h2 {
+  font: 615 23px / 1.2 var(--workspace-type);
+  letter-spacing: -0.03em;
+}
+.page-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.page-groups section {
+  --route-color: var(--accent-text);
+  display: flex;
+  flex-direction: column;
+}
+.page-groups section:nth-child(2) {
+  --route-color: var(--chart-2);
+}
+.page-groups section:nth-child(3) {
+  --route-color: var(--status-verified-win-text);
+}
+.page-groups h3 {
+  font: 600 16px / 1.3 var(--workspace-type);
+  letter-spacing: -0.018em;
+  margin: 15px 8px 8px;
+}
+.page-route {
+  color: var(--route-color);
+  background-color: color-mix(in srgb, currentColor 5%, var(--bg-elevated));
+  background-image: radial-gradient(color-mix(in srgb, currentColor 19%, transparent) 0.8px, transparent 1px);
+  background-size: 10px 10px;
+  background-position: center;
+  border-radius: 9px;
+  order: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.page-route > svg {
+  display: block;
+  width: 100%;
+  max-height: 84px;
+}
+.page-route path {
+  stroke-linecap: round;
+}
+.page-route svg > path:first-child {
+  opacity: 0.76;
+}
+.page-groups a {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  color: var(--text-primary);
+  font: 565 15px / 1.25 var(--workspace-type);
+  text-decoration: none;
+  position: relative;
+}
+.page-groups a .lucide {
+  margin-top: 1px;
+  color: var(--text-secondary);
+  flex: none;
+  stroke-width: 1.7;
+}
+.page-groups small {
+  display: block;
+  font: 400 12px / 1.4 var(--font-sans);
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+.page-groups a[aria-current] {
+  background: var(--bg-subtle);
+}
+.page-groups a:is(:hover, :focus-visible) {
+  background: var(--bg-hover);
+}
+.page-groups a:is(:hover, :focus-visible, [aria-current]) .lucide {
+  color: var(--route-color);
+}
+.page-groups a kbd {
+  position: absolute;
+  right: 9px;
+  top: 10px;
+  color: var(--text-secondary);
+  font: 500 11px / 16px var(--font-mono);
+  opacity: 0;
+}
+.page-groups a:is(:hover, :focus-visible) kbd {
+  opacity: 1;
+}
+/* A route stop and its row are the same link, including for modified clicks.
+   The drawing uses a 254-unit viewBox, so both axes scale with the column width. */
+@media (min-width: 820px) and (pointer: fine) and (forced-colors: none) {
+  .page-groups section {
+    position: relative;
+    container-type: inline-size;
+  }
+  .page-groups a {
+    position: static;
+  }
+  .page-groups a kbd {
+    top: auto;
+    margin-top: 1px;
+  }
+  .page-groups a::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--stop-x) * 100%);
+    top: calc(var(--stop-y) * 100cqw);
+    width: 15cqw;
+    height: 15cqw;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail[data-routing] .route-keys,
+  .page-browser[data-routing] .page-groups a kbd {
+    animation: command-arrive 150ms ease-out both;
+  }
+  /* Unfold the labels around the fixed icons. Resizing the shell itself would
+     force every chart to remeasure on each frame. */
+  .shell:not(.compact-rail) .rail-link > span:not(.rail-active) {
+    transition:
+      opacity 155ms ease-out,
+      transform 230ms cubic-bezier(0.22, 1, 0.36, 1);
+    @starting-style {
+      opacity: 0;
+      transform: translateX(-6px);
+    }
+  }
+  .page-route svg > path:first-child {
+    stroke-dasharray: 1;
+    animation: trace-route 460ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  }
+  .route-marker {
+    transition: transform 310ms cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  .page-groups kbd {
+    transition: opacity 125ms;
+  }
+  .rail-link .lucide-layout-grid rect {
+    transform-origin: center;
+    transition: transform 260ms cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  .rail-link:is(:hover, :focus-visible) .lucide-layout-grid rect {
+    transform: rotate(90deg);
+  }
+}
+@keyframes trace-route {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@media (max-width: 819px) {
+  .page-browser > div {
+    padding: 14px 16px 20px;
+  }
+  .page-groups {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .page-groups section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 4px;
+    align-items: center;
+  }
+  .page-groups h3 {
+    margin: 0;
+    padding: 4px;
+    font-size: 15px;
+    grid-area: 1 / 1;
+  }
+  .page-groups .page-route {
+    grid-area: 1 / 2;
+    width: min(126px, 100%);
+    justify-self: end;
+    background: none;
+  }
+  .page-groups a {
+    min-height: 46px;
+    align-items: center;
+    padding: 7px 4px;
+    gap: 7px;
+    font-size: 14px;
+  }
+  .page-groups small,
+  .page-groups kbd,
+  .page-browser[data-routing] .page-groups a kbd {
+    display: none;
+  }
+  .page-groups a svg {
+    margin-top: 0;
+  }
+  .page-browser > div > .between {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-elevated);
+  }
+}
+@media (forced-colors: active) {
+  .page-groups [aria-current] {
+    text-decoration: underline;
+  }
+  .page-route {
+    visibility: hidden;
+  }
+}
+
+/* Use the destination's own illustration for a cold route, before its data view mounts. */
+.route-opening .command-preview {
+  background: none;
+  padding-block: clamp(30px, 9dvh, 110px);
+  gap: 12px;
+}
+.route-opening .command-illustration {
+  height: 90px;
+  max-width: 185px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .route-opening .command-illustration > svg path:last-child {
+    animation-duration: 0.68s;
+  }
+}

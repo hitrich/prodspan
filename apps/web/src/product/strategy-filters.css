@@ -1,0 +1,111 @@
+.ps-page .ps-line > .btn.ps-filter-toggle,
+.ps-page .ps-filter-summary {
+  display: none;
+}
+.ps-filter-fields {
+  display: contents;
+}
+.ps-filter-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-graphic);
+}
+@container (max-width: 480px) {
+  .ps-page.ps-portfolio .ps-bet-toolbar,
+  .ps-page.ps-competitors .ps-compare-tools {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ps-page.ps-competitors .ps-compare-tools > .chrome-button {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 40px;
+  }
+  .ps-page .ps-line > .btn.ps-filter-toggle {
+    display: inline-flex;
+    justify-self: start;
+    gap: 5px;
+    min-height: 40px;
+  }
+  .ps-page .ps-filter-summary {
+    display: inline;
+    justify-self: end;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ps-page .ps-filter-fields {
+    grid-area: 2 / 1 / auto / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ps-filter-toggle[aria-expanded="true"] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .ps-page .ps-filter-fields[data-open="false"] {
+    display: none;
+  }
+  .ps-page .ps-filter-fields select.field {
+    min-height: 40px;
+  }
+  .ps-filter-fields .ps-link {
+    grid-column: 1 / -1;
+    min-height: 32px;
+    justify-self: start;
+  }
+}
+
+.ps-competitors .ps-short-name,
+.ps-tabs .ps-bet-tab-short {
+  display: none;
+}
+
+@container (max-width: 600px) {
+  .ps-page.ps-competitors > .ps-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1.06fr 1.25fr 1fr;
+    gap: 2px;
+  }
+  .ps-page.ps-competitors > .ps-tabs > button {
+    flex-direction: column;
+    min-height: 50px;
+    padding-inline: 2px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .ps-competitors .ps-complete-name {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+    width: 1px;
+    height: 1px;
+  }
+  .ps-competitors .ps-short-name {
+    display: inline;
+  }
+}
+@media (max-width: 480px) {
+  .ps-tabs .ps-bet-tab-full {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+    width: 1px;
+    height: 1px;
+  }
+  .ps-tabs .ps-bet-tab-short {
+    display: inline;
+  }
+  .ps .ps-tabs:is([aria-label="Bet details"], [aria-label="Compare changes"]) {
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .ps .ps-tabs:is([aria-label="Bet details"], [aria-label="Compare changes"]) > button {
+    min-height: 44px;
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+}

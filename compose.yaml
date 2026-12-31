@@ -1,0 +1,236 @@
+name: prodspan
+# Local demo defaults. Use infra/production.sh to generate credentials and start behind Caddy.
+x-runtime: &runtime
+  DATABASE_URL: postgresql://prodspan_app:${POSTGRES_APP_PASSWORD:-devRuntimeOnly}@postgres:5432/prodspan
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: prodspan_query_ro
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_READONLY_PASSWORD:-devReadOnly}
+  REDIS_URL: redis://:${VALKEY_PASSWORD:-devQueueOnly}@valkey:6379
+  PRODSPAN_DEMO: ${PRODSPAN_DEMO:-true}
+  PRODSPAN_READ_ONLY: ${PRODSPAN_READ_ONLY:-false}
+  PRODSPAN_TELEMETRY: "false"
+  PRODSPAN_ORIGIN: ${PRODSPAN_ORIGIN:-http://localhost:3000}
+
+x-artifacts: &artifacts
+  <<: *runtime
+  ARTIFACT_DIR: /var/lib/prodspan/artifacts
+  PRODSPAN_ARTIFACT_S3_ENDPOINT: ${PRODSPAN_ARTIFACT_S3_ENDPOINT:-}
+  PRODSPAN_ARTIFACT_S3_REGION: ${PRODSPAN_ARTIFACT_S3_REGION:-}
+  PRODSPAN_ARTIFACT_S3_BUCKET: ${PRODSPAN_ARTIFACT_S3_BUCKET:-}
+  PRODSPAN_ARTIFACT_S3_ACCESS_KEY_ID: ${PRODSPAN_ARTIFACT_S3_ACCESS_KEY_ID:-}
+  PRODSPAN_ARTIFACT_S3_SECRET_ACCESS_KEY: ${PRODSPAN_ARTIFACT_S3_SECRET_ACCESS_KEY:-}
+  PRODSPAN_ARTIFACT_S3_SESSION_TOKEN: ${PRODSPAN_ARTIFACT_S3_SESSION_TOKEN:-}
+
+x-app: &app
+  <<: *artifacts
+  NODE_ENV: development
+  PRODSPAN_VAULT_KEY: ${PRODSPAN_VAULT_KEY:-}
+  PRODSPAN_VAULT_KEY_ID: ${PRODSPAN_VAULT_KEY_ID:-v1}
+  PRODSPAN_VAULT_PREVIOUS_KEYS: ${PRODSPAN_VAULT_PREVIOUS_KEYS:-}
+
+x-bootstrap: &bootstrap
+  <<: *artifacts
+  NODE_OPTIONS: --max-old-space-size=240
+  DATABASE_ADMIN_URL: postgresql://prodspan_admin:${POSTGRES_PASSWORD:-devAdminOnly}@postgres:5432/prodspan
+  CLICKHOUSE_ADMIN_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD:-devMigrateOnly}
+  CLICKHOUSE_INGEST_PASSWORD: ${CLICKHOUSE_INGEST_PASSWORD:-devIngestOnly}
+  CLICKHOUSE_ERASE_PASSWORD: ${CLICKHOUSE_ERASE_PASSWORD:-devEraseOnly}
+
+x-health: &health
+  interval: 3s
+  timeout: 3s
+  retries: 40
+  start_period: 5s
+
+x-ready: &ready
+  postgres: { condition: service_healthy }
+  clickhouse: { condition: service_healthy }
+  valkey: { condition: service_healthy }
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  postgres:
+    # Do not silently upgrade or downgrade the vector extension in persistent volumes.
+    image: ${PRODSPAN_POSTGRES_IMAGE:-pgvector/pgvector:0.8.7-pg17}
+    restart: unless-stopped
+    mem_limit: 1024m
+    shm_size: 128m
+    command: ["postgres","-c","shared_buffers=256MB","-c","work_mem=4MB","-c","max_connections=75"]
+    networks: [storage]
+    environment:
+      POSTGRES_DB: prodspan
+      POSTGRES_USER: prodspan_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devAdminOnly}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *health
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","prodspan_admin","-d","prodspan"]
+
+  clickhouse:
+    build: ./infra/docker/clickhouse
+    restart: unless-stopped
+    mem_limit: 2048m
+    networks: [storage]
+    environment:
+      CLICKHOUSE_SKIP_USER_SETUP: "1"
+      CLICKHOUSE_ADMIN_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD:-devMigrateOnly}
+      CLICKHOUSE_INGEST_PASSWORD: ${CLICKHOUSE_INGEST_PASSWORD:-devIngestOnly}
+      CLICKHOUSE_EVAL_PASSWORD: ${CLICKHOUSE_EVAL_PASSWORD:-devEvalOnly}
+      CLICKHOUSE_READONLY_PASSWORD: ${CLICKHOUSE_READONLY_PASSWORD:-devReadOnly}
+      CLICKHOUSE_ERASE_PASSWORD: ${CLICKHOUSE_ERASE_PASSWORD:-devEraseOnly}
+    volumes: [chdata:/var/lib/clickhouse]
+    ulimits:
+      nofile: {soft: 262144, hard: 262144}
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping | grep -q Ok"]
+
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    networks: [storage]
+    environment:
+      REDISCLI_AUTH: ${VALKEY_PASSWORD:-devQueueOnly}
+    command: ["sh","-ec",'exec valkey-server --appendonly yes --maxmemory 192mb --maxmemory-policy noeviction --requirepass "$$REDISCLI_AUTH"']
+    volumes: [queue:/data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL","valkey-cli ping | grep -q PONG"]
+
+  migrate:
+    build: {context: ., target: api}
+    mem_limit: 384m
+    volumes: [artifacts:/var/lib/prodspan/artifacts]
+    networks: [storage]
+    depends_on: *ready
+    environment: *bootstrap
+    command: ["sh","-ec",'node --import tsx packages/db/src/migrate.ts && if [ "$$PRODSPAN_DEMO" = true ]; then node --import tsx seeds/acme-ai-saas/index.ts; fi']
+
+  api:
+    <<: *service
+    stop_grace_period: 30s
+    build: {context: ., target: api}
+    mem_limit: 384m
+    networks: [storage, frontend, outbound, crawl_rpc]
+    volumes: [artifacts:/var/lib/prodspan/artifacts]
+    depends_on:
+      <<: *ready
+      migrate: {condition: service_completed_successfully}
+    environment:
+      <<: *app
+      NODE_OPTIONS: --max-old-space-size=240
+      CLICKHOUSE_EVAL_PASSWORD: ${CLICKHOUSE_EVAL_PASSWORD:-devEvalOnly}
+      CRAWLER_RPC_SECRET: ${CRAWLER_RPC_SECRET:-devLocalOnlyCrawlerRpcSecret}
+      EGRESS_PROXY_URL: http://egress-proxy:3128
+      PRODSPAN_ALLOW_SIGNUP: ${PRODSPAN_ALLOW_SIGNUP:-false}
+      PRODSPAN_OIDC_ISSUER: ${PRODSPAN_OIDC_ISSUER:-}
+      PRODSPAN_OIDC_CLIENT_ID: ${PRODSPAN_OIDC_CLIENT_ID:-}
+      PRODSPAN_OIDC_CLIENT_SECRET: ${PRODSPAN_OIDC_CLIENT_SECRET:-}
+      PRODSPAN_SESSION_SECRET: ${PRODSPAN_SESSION_SECRET:-}
+      CLICKHOUSE_ERASE_PASSWORD: ${CLICKHOUSE_ERASE_PASSWORD:-devEraseOnly}
+      AI_LOCAL_ENDPOINT_ALLOWLIST: ${AI_LOCAL_ENDPOINT_ALLOWLIST:-}
+      AI_LOCAL_ONLY: ${AI_LOCAL_ONLY:-false}
+      PRODSPAN_LOCAL_ONLY: ${PRODSPAN_LOCAL_ONLY:-false}
+      PRODSPAN_MODEL_PRICES:
+      PRODSPAN_REPO_MCP_URL: ${PRODSPAN_REPO_MCP_URL:-}
+      PRODSPAN_REPO_WORKSPACE_ID: ${PRODSPAN_REPO_WORKSPACE_ID:-}
+      PRODSPAN_REPO_MCP_TOKEN_FILE: ${PRODSPAN_REPO_MCP_TOKEN_FILE:-}
+      PRODSPAN_REDDIT_WORKSPACE_ID: ${PRODSPAN_REDDIT_WORKSPACE_ID:-}
+      PRODSPAN_REDDIT_TOKEN_FILE: ${PRODSPAN_REDDIT_TOKEN_FILE:-}
+      PRODSPAN_REDDIT_USER_AGENT: ${PRODSPAN_REDDIT_USER_AGENT:-}
+      PORT: 4000
+      HOST: 0.0.0.0
+    ports: ["${PRODSPAN_BIND:-127.0.0.1}:${PRODSPAN_API_PORT:-4000}:4000"]
+    healthcheck:
+      <<: *health
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4000/readyz').then(r => process.exit(r.ok ? 0 : 1)).catch(()=>process.exit(1))"]
+
+  worker:
+    <<: *service
+    stop_grace_period: 60s
+    build: {context: ., target: worker}
+    mem_limit: 320m
+    networks: [storage, crawl_rpc, render_rpc, outbound]
+    volumes: [artifacts:/var/lib/prodspan/artifacts]
+    depends_on:
+      <<: *ready
+      migrate: {condition: service_completed_successfully}
+    environment:
+      <<: *app
+      NODE_OPTIONS: --max-old-space-size=208
+      CLICKHOUSE_INGEST_PASSWORD: ${CLICKHOUSE_INGEST_PASSWORD:-devIngestOnly}
+      WORKER_HEALTH_PORT: 4001
+      PRODSPAN_WORKSPACES: ${PRODSPAN_WORKSPACES:-}
+      AI_LOCAL_ENDPOINT_ALLOWLIST: ${AI_LOCAL_ENDPOINT_ALLOWLIST:-}
+      AI_LOCAL_ONLY: ${AI_LOCAL_ONLY:-false}
+      PRODSPAN_LOCAL_ONLY: ${PRODSPAN_LOCAL_ONLY:-false}
+      PRODSPAN_MODEL_PRICES:
+      EGRESS_PROXY_URL: http://egress-proxy:3128
+      BROWSER_RENDERER_URL: http://browser-renderer:3200
+      ENABLE_PLAYWRIGHT: ${ENABLE_PLAYWRIGHT:-false}
+      CRAWLER_RPC_SECRET: ${CRAWLER_RPC_SECRET:-devLocalOnlyCrawlerRpcSecret}
+    healthcheck:
+      <<: *health
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4001/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(()=>process.exit(1))"]
+
+  web:
+    <<: *service
+    build: {context: ., target: web}
+    mem_limit: 256m
+    networks: [frontend]
+    depends_on: {api: {condition: service_healthy}}
+    environment:
+      API_URL: http://api:4000
+      NODE_OPTIONS: --max-old-space-size=160
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports: ["${PRODSPAN_BIND:-127.0.0.1}:${PRODSPAN_WEB_PORT:-3000}:3000"]
+    healthcheck:
+      <<: *health
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/overview').then(r => process.exit(r.ok ? 0 : 1)).catch(()=>process.exit(1))"]
+
+  egress-proxy:
+    <<: *service
+    profiles: [crawler]
+    build: {context: ., target: egress-proxy}
+    mem_limit: 128m
+    networks: [crawl_rpc, egress]
+    environment:
+      NODE_OPTIONS: --max-old-space-size=72
+      CRAWLER_RPC_SECRET: ${CRAWLER_RPC_SECRET:-devLocalOnlyCrawlerRpcSecret}
+    healthcheck:
+      <<: *health
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3128/health').then(r => process.exit(r.ok ? 0 : 1)).catch(()=>process.exit(1))"]
+
+  browser-renderer:
+    <<: *service
+    profiles: [crawler]
+    build: {context: ., target: browser-renderer}
+    mem_limit: 768m
+    networks: [render_rpc]
+    depends_on: [egress-proxy]
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
+      ENABLE_PLAYWRIGHT: ${ENABLE_PLAYWRIGHT:-false}
+      CRAWLER_RPC_SECRET: ${CRAWLER_RPC_SECRET:-devLocalOnlyCrawlerRpcSecret}
+    healthcheck:
+      <<: *health
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3200/health').then(r => process.exit(r.ok ? 0 : 1)).catch(()=>process.exit(1))"]
+
+networks:
+  storage: {internal: true}
+  frontend: {}
+  outbound: {}
+  crawl_rpc: {internal: true}
+  render_rpc: {internal: true}
+  egress: {}
+volumes:
+  pgdata: {}
+  chdata: {}
+  queue: {}
+  artifacts: {}

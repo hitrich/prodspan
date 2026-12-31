@@ -1,0 +1,30 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/node_modules",
+      "!!**/.next",
+      "!!**/dist",
+      "!!film",
+      "!!.taste-skill",
+      "!!packages/chrome-ui",
+      "!!packages/ui/src/styles",
+      "!!**/test-results",
+      "!!**/playwright-report",
+      "!!**/pnpm-lock.yaml",
+      "!!infra/helm/prodspan/templates"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "linter": {
+    "rules": {
+      "preset": "none",
+      "suspicious": { "noExplicitAny": "error", "noDoubleEquals": "error", "noDuplicateObjectKeys": "error" },
+      "correctness": {
+        "noUnreachable": "error",
+        "noInvalidUseBeforeDeclaration": "error",
+        "useJsxKeyInIterable": "error"
+      }
+    }
+  }
+}

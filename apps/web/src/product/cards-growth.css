@@ -1,0 +1,540 @@
+/* One scrolling transcript. Each response grows with the choices the reader opens. */
+.ps-card.ps-answer-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 0 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  gap: 14px;
+  border-radius: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow: visible;
+  container: answer / inline-size;
+}
+.ps-answer-card :is(.ps-line, .ps-inline, .ps-actions-row) > .btn {
+  white-space: normal;
+  min-height: 36px;
+  line-height: 1.35;
+  font-size: 0.8125rem;
+}
+.ps-answer-card :is(.ps-recommendation, .ps-experiment, .ps-risk-focus) {
+  display: grid;
+  gap: 6px;
+}
+.ps-answer-card .ps-recommendation h3 {
+  font-size: clamp(19px, 5.5cqi, 23px);
+  letter-spacing: -0.032em;
+  font-weight: 620;
+  line-height: 1.28;
+  text-wrap: balance;
+}
+.ps-answer-card .ps-recommendation > p {
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+.ps-answer-card .ps-recommendation > small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 520;
+}
+.ps-recommendation > small > svg {
+  color: var(--accent-text);
+  flex: none;
+}
+.ps-answer-card + .ps-answer-card {
+  padding-top: 18px;
+  border-top: 1px solid var(--ps-line);
+}
+.ps-answer-card :is(small, .ps-growth-support > span) {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.ps-answer-card .ps-growth-support p {
+  margin-block-start: 6px;
+}
+.ps-growth-support > :is(p, span),
+.ps-growth-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+:is(.ps-growth-support, .ps-growth-fact) svg {
+  color: var(--text-secondary);
+  margin-block-start: 0.18em;
+}
+.ps-answer-card .ps-customer-line {
+  margin: 0;
+  position: relative;
+  padding-inline-start: 24px;
+  color: var(--text-primary);
+  line-height: 1.52;
+  font-size: 15px;
+  text-wrap: pretty;
+}
+.ps-answer-card .ps-customer-line::before {
+  box-sizing: border-box;
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block-start: 6px;
+  width: 11px;
+  height: 10px;
+  border-inline: 4px solid var(--accent-graphic);
+  border-radius: 2px;
+  transform: skewX(-13deg);
+}
+.ps-interview:not([hidden]),
+.ps-activation {
+  display: grid;
+  gap: 10px;
+  background: var(--ps-tint);
+  font-variant-numeric: tabular-nums;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+.ps-interview {
+  scroll-margin-block-start: 58px;
+}
+.ps-interview .ps-split {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.ps-answer-card .ps-interview .ps-buyer-options button {
+  flex: 1 0 64px;
+  justify-items: center;
+  gap: 5px;
+  background: var(--bg-surface);
+  text-align: center;
+  text-wrap: balance;
+}
+.ps-answer-card .ps-interview .ps-buyer-options button[aria-pressed="true"] {
+  background: var(--action);
+  color: var(--action-ink);
+  border-color: var(--action);
+}
+.ps-interview .ps-answer-list li::marker {
+  color: var(--accent-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ps-interview > p {
+  border-top: 1px solid var(--ps-line);
+  padding-top: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.ps-activation {
+  --gap-fill: repeating-linear-gradient(115deg, var(--accent-graphic) 0 2px, transparent 2px 4px);
+  gap: 0;
+}
+.ps-activation-now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--ps-line);
+}
+.ps-activation-now strong {
+  flex: none;
+  white-space: nowrap;
+  font-size: clamp(22px, 6.8cqi, 30px);
+  letter-spacing: -0.04em;
+  font-weight: 620;
+}
+.ps-activation-now > p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ps-activation-now b {
+  color: var(--text-primary);
+}
+.ps-goal-settings,
+.ps-goal-settings label,
+.ps-goal-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.ps-goal-settings {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ps-goal-stepper {
+  gap: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 9px;
+}
+.ps-goal-stepper strong {
+  min-width: 5ch;
+  font-size: 14px;
+  text-align: center;
+}
+.ps-goal-control {
+  position: relative;
+  display: grid;
+}
+.ps-activation .ps-goal-control input[type="range"] {
+  accent-color: var(--accent-graphic);
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+  min-height: 36px;
+}
+.ps-goal-rail {
+  display: none;
+}
+@media (forced-colors: none) {
+  .ps-activation .ps-goal-control input[type="range"] {
+    appearance: none;
+    border: none;
+    background: transparent;
+    position: relative;
+    padding: 0;
+    accent-color: var(--accent-graphic);
+  }
+  .ps-goal-rail {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+    inset-inline: 7px 10px;
+    height: 16px;
+    top: calc(50% - 8px);
+    border-radius: 3px;
+    background: var(--dial-rail);
+    mask-image: repeating-linear-gradient(
+      to right,
+      black 0 calc(2.5% - 2px),
+      transparent calc(2.5% - 2px) 2.5%
+    );
+    overflow: hidden;
+  }
+  .ps-goal-rail > i,
+  .ps-goal-rail > b {
+    display: block;
+    height: 100%;
+    position: absolute;
+    inset-inline-start: 0;
+    background: var(--text-primary);
+  }
+  .ps-goal-rail > b {
+    background: var(--gap-fill);
+  }
+  .ps-goal-control input::-webkit-slider-thumb {
+    appearance: none;
+    background: var(--accent-graphic);
+    border-radius: 100%;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--bg-surface);
+    box-shadow:
+      0 0 0 1px var(--border-default),
+      0 2px 4px rgba(0, 0, 0, 0.15);
+  }
+  .ps-goal-control input::-moz-range-thumb {
+    background: var(--accent-graphic);
+    border-radius: 100%;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--bg-surface);
+    box-shadow:
+      0 0 0 1px var(--border-default),
+      0 2px 4px rgba(0, 0, 0, 0.15);
+  }
+}
+.ps-activation output {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.ps-activation output > i {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--gap-fill);
+}
+.ps-activation output strong {
+  color: var(--text-primary);
+}
+@media (forced-colors: active) {
+  .ps-interview .ps-buyer-options button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+  .ps-activation output > i {
+    display: none;
+  }
+}
+.ps-answer-card .ps-comparison {
+  display: grid;
+  gap: 10px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.ps-comparison > div {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.ps-comparison dt {
+  color: var(--text-secondary);
+}
+.ps-comparison dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ps-comparison dd > strong {
+  flex: none;
+  min-width: 66px;
+  text-align: end;
+}
+.ps-comparison-track {
+  display: block;
+  position: relative;
+  flex: 1;
+  height: 6px;
+  background: var(--bg-active);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.ps-comparison-track i,
+.ps-comparison-track b {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  background: var(--text-primary);
+  transform-origin: left;
+}
+.ps-comparison-track i:dir(rtl) {
+  transform-origin: right;
+}
+.ps-comparison-track i[data-loss="true"] {
+  background: var(--status-critical-solid);
+}
+.ps-comparison-track b {
+  width: 1px;
+  background: var(--text-secondary);
+}
+.ps-comparison > div:first-child:not(:last-child) .ps-comparison-track i:not([data-loss="true"]) {
+  background: var(--text-secondary);
+}
+.ps-answer-card .ps-traction-impact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr));
+  padding: 12px;
+  gap: 12px;
+  margin-top: 5px;
+}
+.ps-answer-card .ps-traction-impact > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 0;
+  padding: 0;
+}
+.ps-traction-test {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ps-traction-test svg {
+  color: var(--ps-helper-ink, var(--accent-text));
+}
+.ps-experiment-options {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ps-answer-card .ps-experiment-options button {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  flex: 1 0 76px;
+  min-height: 42px;
+  padding: 6px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  line-height: 1.4;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ps-answer-card .ps-risk-options button {
+  flex-basis: 40%;
+  justify-content: start;
+  text-align: start;
+  padding-inline: 10px;
+}
+.ps-answer-card .ps-experiment-options button[aria-pressed="true"] {
+  font-weight: 600;
+  background: var(--bg-selected);
+}
+.ps-answer-card .ps-experiment dl > div {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  padding-block: 6px;
+  gap: 12px;
+  font-size: 0.8125rem;
+}
+.ps-answer-card .ps-experiment dt {
+  color: var(--text-secondary);
+  font-weight: 550;
+}
+.ps-answer-more {
+  display: grid;
+  gap: 0;
+  font-size: 0.8125rem;
+  min-width: 0;
+}
+.ps-answer-more > details.ps-detail {
+  border: none;
+  border-block-start: 1px solid var(--ps-line);
+  border-radius: 0;
+  background: transparent;
+  min-width: 0;
+}
+.ps-answer-more > details.ps-detail > summary {
+  padding-inline: 0;
+  min-height: 40px;
+  font-size: 0.8125rem;
+}
+.ps-answer-more > details.ps-detail > div {
+  padding: 0 0 12px;
+  border: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ps-answer-card .ps-answer-list {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 1.4em;
+  list-style: revert;
+}
+.ps-answer-card .ps-spec-checks,
+.ps-answer-card .ps-annual-assumptions {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.ps-answer-card legend {
+  font-weight: 600;
+  margin-block-end: 4px;
+}
+.ps-answer-card .ps-spec-checks label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  padding-block: 4px;
+}
+.ps-answer-card .ps-spec-checks input {
+  margin-block-start: 3px;
+  width: 16px;
+  height: 16px;
+}
+.ps-answer-card .ps-spec-checks small {
+  display: block;
+}
+.ps-answer-card .ps-risk-focus {
+  margin-block-start: 2px;
+  gap: 2px;
+}
+.ps-answer-card .ps-spec-checks input:checked + span {
+  color: var(--text-secondary);
+}
+@media (hover: hover) {
+  .ps-answer-card .ps-experiment-options button:hover {
+    background: var(--bg-hover);
+  }
+  .ps-answer-card .ps-interview .ps-buyer-options button[aria-pressed="false"]:hover {
+    border-color: var(--text-secondary);
+    background: var(--bg-hover);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-goal-rail > i {
+    transform-origin: left;
+    animation: answer-scale 260ms var(--ease);
+  }
+  .ps-goal-control input::-webkit-slider-thumb {
+    transition: scale 150ms var(--ease);
+  }
+  .ps-goal-control input:active::-webkit-slider-thumb {
+    scale: 1.15;
+  }
+  .ps-answer-card .ps-comparison-track i {
+    transition: transform 260ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  @starting-style {
+    .ps-answer-card .ps-comparison-track i {
+      transform: scaleX(0) !important;
+    }
+  }
+  .ps-interview:not([hidden]),
+  .ps-answer-more > details[open] > div {
+    animation: answer-reveal 140ms ease-out;
+  }
+  @keyframes answer-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@container answer (max-width: 290px) {
+  .ps-activation-now {
+    display: grid;
+    gap: 3px;
+  }
+  .ps-comparison > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .ps-answer-card .ps-experiment dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .ps-answer-card .ps-capacity :is(th, td) {
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .ps-goal-stepper .icon-btn,
+  .ps-interview .ps-copy {
+    height: 44px;
+    width: 44px;
+  }
+  .ps-answer-card :is(.ps-line, .ps-actions-row) > .btn,
+  .ps-activation .ps-goal-control input[type="range"],
+  .ps-answer-card .ps-detail > summary {
+    min-height: 44px;
+  }
+  .ps-answer-card :is(input:not([type="checkbox"]), select) {
+    font-size: 1rem;
+  }
+}

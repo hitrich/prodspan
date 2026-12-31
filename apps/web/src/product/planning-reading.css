@@ -1,0 +1,42 @@
+.planning-reading {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.planning-wheel {
+  position: relative;
+  display: inline-flex;
+  clip-path: inset(0 -0.04em);
+}
+.planning-wheel [data-was] {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planning-reading {
+    --wheel-direction: 1;
+  }
+  .planning-reading[data-down="true"] {
+    --wheel-direction: -1;
+  }
+  .planning-wheel [data-was] {
+    display: block;
+    position: absolute;
+    inset: 0;
+    animation: planning-leave 210ms var(--ease) both;
+  }
+  .planning-wheel [data-was]::before {
+    content: attr(data-was);
+  }
+  .planning-wheel [data-was] + span {
+    animation: planning-enter 210ms var(--ease) both;
+  }
+  @keyframes planning-enter {
+    from {
+      transform: translateY(calc(100% * var(--wheel-direction)));
+    }
+  }
+  @keyframes planning-leave {
+    to {
+      transform: translateY(calc(-100% * var(--wheel-direction)));
+    }
+  }
+}

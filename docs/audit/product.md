@@ -1,0 +1,16 @@
+# Product views audit
+
+| Specs | Findings and changes | Evidence and limits |
+| --- | --- | --- |
+| 02, 03, 07 | Several shared URLs lost the selected outcome, bet grouping, competitor pair or alert. Added outcome traversal, strategy aliases, LNO allocation, sort order, release selection and creation, approval and blocking acceptance results. Shipment locks are reflected in the editor. | Playwright navigates between strategy and bets and reloads the selected group and ordering. The API audit covers guarded status changes. |
+| 05, 07, 12, 14 | Added a comparison selector, filter shortcuts, assisted and PQL rule editor modes, interactive Slack bot credentials and workspace responder links. The webhook option remains available. | Browser tests open a seeded comparison, switch to a specific raw change and inspect the notification form. No vendor requests were sent. The channel API handles encryption. |
+| 08, 13 | Implemented one-shot contextual prompts, Shift-click drafting, expert widths, read-only samples, mutation search and keyboard selection. Briefings show alert evidence, noise counts and forecast calibration, support schedule settings, and export Markdown and Slack Block Kit locally. | Verified draft-only prompts, lens, width and reopen behavior plus inbox search and inspector reload. The isolated Acme run exercised schedule edits, scoped generation and local exports. Live external providers and scheduled outbound deliveries were not tested here. |
+| 16, 17, 19 | Virtualized tables above 100 rows. Checked mobile and desktop layouts in Chromium. | The first Ubuntu production build passed and five read-only tests passed in 10.6 seconds. Eleven product unit tests passed, and Biome reported no issues. The [integrated checks](README.md) include the later search, approval, measurement and delivery changes. Mobile widths matched the 390 px viewport for strategy, bets and competitors. Large-table timing, field performance and full visual baselines are separate checks. |
+
+The follow-up moves search and status counts to the server. The inbox, briefing archive and expert conversation history all follow the server cursor. Direct briefing links load the requested UUID independently of the current page. North Star metrics show period comparisons when a time range is selected and distinguish stored values from insufficient data. Browser coverage now checks the search requests, counts and exact archive lookup.
+
+The issue drawer queries proposals by target. It prioritizes pending changes, displays two different sets of fields and links to the complete filtered inbox, even when agents suggest the same field twice. The navigation badge uses the total number of pending items across all pages.
+
+The visual suite surfaced header movement when the briefing schedule, archive choices and bet allocation arrived asynchronously. Those controls now reserve space during loading. The screenshot review found clipped LNO labels. The revised labels now sit outside proportional bars. External providers were verified only through controlled fixtures.
+
+The browser tests live in `tests/e2e/product.spec.ts`. Only use `PRODSPAN_E2E_WRITES=acme-only` on a disposable seeded stack. The tests check the workspace ID, demo mode and owner role before writing. Ubuntu artifacts are under `/data/prodspan/review-product`.

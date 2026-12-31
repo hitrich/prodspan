@@ -1,0 +1,32 @@
+# Combine with compose.yaml using infra/production.sh. No direct API/web ports.
+services:
+  api:
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+      PRODSPAN_ALLOW_UNAUTH_PUBLIC_SANDBOX: ${PRODSPAN_ALLOW_UNAUTH_PUBLIC_SANDBOX:-false}
+  worker:
+    environment:
+      NODE_ENV: production
+  web:
+    ports: !reset []
+  caddy:
+    build:
+      context: infra/docker
+      dockerfile: Caddy.Dockerfile
+    restart: unless-stopped
+    networks: [frontend]
+    mem_limit: 128m
+    environment:
+      PRODSPAN_DOMAIN: ${PRODSPAN_DOMAIN:?Set PRODSPAN_DOMAIN}
+      PRODSPAN_TLS_EMAIL: ${PRODSPAN_TLS_EMAIL:?Set PRODSPAN_TLS_EMAIL}
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_healthy}
+    ports: ["80:80","443:443","443:443/udp"]
+    volumes:
+      - certs:/data
+      - caddy-config:/config
+volumes:
+  certs: {}
+  caddy-config: {}

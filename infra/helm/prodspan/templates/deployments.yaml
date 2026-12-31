@@ -1,0 +1,139 @@
+{{- range $name, $config := .Values.components }}
+{{- if or (has $name (list "api" "web" "worker")) (and $.Values.crawler.enabled (or (eq $name "egress-proxy") $.Values.crawler.visual)) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+spec:
+  replicas: {{ $config.replicas }}
+  selector:
+    matchLabels: &match
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: {{ $name }}
+  template:
+    metadata:
+      labels: *match
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ printf "%s/%s:%s" $.Values.registry $name ($.Values.tag | default $.Chart.AppVersion) | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          {{- if $config.port }}
+          ports:
+            - { name: http, containerPort: {{ $config.port }} }
+          readinessProbe:
+            httpGet: { path: {{ $config.readiness | quote }}, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 30
+          {{- end }}
+          resources:
+            requests: { cpu: 100m, memory: 96Mi }
+            limits: { memory: {{ $config.memory }} }
+          env:
+            - { name: NODE_ENV, value: production }
+            - { name: PRODSPAN_DEMO, value: "false" }
+            - { name: PRODSPAN_TELEMETRY, value: "false" }
+            - { name: PRODSPAN_ORIGIN, value: {{ printf "https://%s" $.Values.host | quote }} }
+            - { name: HOME, value: /tmp }
+            {{- if or (eq $name "api") (eq $name "worker") }}
+            {{- if $.Values.artifacts.s3 }}
+            - { name: PRODSPAN_ARTIFACT_STORAGE, value: s3 }
+            {{- else }}
+            - { name: ARTIFACT_DIR, value: /var/lib/prodspan/artifacts }
+            {{- end }}
+            - { name: HOST, value: "0.0.0.0" }
+            {{- end }}
+            {{- if and $.Values.crawler.enabled (ne $name "web") }}
+            - { name: EGRESS_PROXY_URL, value: "http://egress-proxy:3128" }
+            - { name: BROWSER_RENDERER_URL, value: "http://browser-renderer:3200" }
+            - { name: ENABLE_PLAYWRIGHT, value: {{ $.Values.crawler.visual | quote }} }
+            {{- end }}
+          {{- if ne $name "web" }}
+          envFrom:
+            {{- if has $name (list "api" "worker") }}
+            - secretRef: { name: {{ index $.Values.secrets $name }} }
+            {{- end }}
+            {{- if $.Values.crawler.enabled }}
+            - secretRef: { name: {{ $.Values.secrets.crawler }} }
+            {{- end }}
+          {{- end }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            {{- if eq $name "web" }}
+            - { name: cache, mountPath: /opt/prodspan/apps/web/.next/cache }
+            {{- else if and (not $.Values.artifacts.s3) (has $name (list "api" "worker")) }}
+            - { name: artifacts, mountPath: /var/lib/prodspan/artifacts }
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 512Mi }
+        {{- if eq $name "web" }}
+        - name: cache
+          emptyDir: { sizeLimit: 128Mi }
+        {{- else if and (not $.Values.artifacts.s3) (has $name (list "api" "worker")) }}
+        - name: artifacts
+          persistentVolumeClaim:
+            claimName: {{ $.Values.artifacts.existingClaim | default (printf "%s-artifacts" $.Release.Name) }}
+        {{- end }}
+{{- if $config.port }}
+---
+apiVersion: v1
+kind: Service
+metadata: { name: {{ $name }} }
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/component: {{ $name }}
+  ports:
+    - { name: http, port: {{ $config.port }}, targetPort: http }
+{{- end }}
+{{- if $config.maxReplicas }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: {{ $.Release.Name }}-{{ $name }} }
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $.Release.Name }}-{{ $name }}
+  minReplicas: {{ $config.replicas }}
+  maxReplicas: {{ $config.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: {{ $.Release.Name }}-{{ $name }} }
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: {{ $name }}
+{{- end }}
+{{- end }}
+{{- end }}

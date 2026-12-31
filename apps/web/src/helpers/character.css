@@ -1,0 +1,783 @@
+/* Faces, poses and choreography are shared with the offline desktop welcome.
+   The gaze, idle and one-shot gestures use separate layers so the pointer never
+   has to wait for an animation to end. */
+.helper-figure {
+  width: var(--helper-size, 100%);
+  aspect-ratio: 1;
+  display: block;
+  position: relative;
+  flex: none;
+  user-select: none;
+  container-type: inline-size;
+  forced-color-adjust: none;
+  --face: 50%;
+  --eyes: 37%;
+  --tall: 23%;
+  --tilt: 6deg;
+  --ink: #140c21;
+  --beat: 810ms;
+  --spark: #ffd76e;
+  --glint: polygon(50% 0, 63% 35%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 35%);
+  --mouth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M2 3C3 11 15 11 16 3' fill='none' stroke='%23180921' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.helper-move,
+.helper-body {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: block;
+  pointer-events: none;
+  transform-origin: 50% 68%;
+}
+.helper-body {
+  background: var(--strip) no-repeat 50% 50% / 1300% 100%;
+}
+.helper-gaze {
+  position: absolute;
+  top: var(--face);
+  left: var(--center, 50%);
+  transform: translate(calc(-50% + var(--look-x, 0%)), calc(-50% + var(--look-y, 0%)));
+  width: var(--eyes);
+  height: var(--tall);
+  display: flex;
+  justify-content: space-between;
+}
+.helper-gaze > i {
+  display: block;
+  width: 32.5%;
+  height: 100%;
+  border-radius: var(--curve, 90% / 50%);
+  transform: rotate(var(--tilt));
+  background:
+    radial-gradient(ellipse 18.5% 10% at 34% 20%, white 90%, transparent 100%),
+    radial-gradient(ellipse 7.5% 4% at 59% 32%, #fffd 84%, transparent 100%),
+    radial-gradient(ellipse 95% 51% at 34% 5%, #fff6, #96ace31a 62%, transparent 72%),
+    radial-gradient(ellipse 103% 38% at 51% 108%, var(--shine, #a982f8aa), transparent 86%),
+    linear-gradient(176deg, #251932, #070511 50%, var(--ink));
+  box-shadow:
+    inset 0 0 1.17cqi 0.24cqi #050412,
+    inset -0.4cqi 0.51cqi 0.38cqi #ffe3f446,
+    0 0.39cqi 0.44cqi 0.12cqi #fff7eec9,
+    0 -0.37cqi 0.46cqi 0.08cqi #180c34bd;
+}
+.helper-gaze:after {
+  content: "";
+  position: absolute;
+  width: var(--smile, 24%);
+  height: 32%;
+  left: 50%;
+  top: var(--lip, 65%);
+  translate: -50% 0;
+  background: var(--mouth) center / contain no-repeat;
+  filter: drop-shadow(0 0.25cqi 0.2cqi #fff8);
+}
+[data-figure="forge"] {
+  --face: 55%;
+  --center: 49%;
+  --tall: 20.8%;
+  --tilt: 3deg;
+  --curve: 68% / 44%;
+  --shine: #4cf0ff88;
+  --mouth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M2 6Q10 10 16 3' fill='none' stroke='%23100c21' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  --idle: crew-inspect;
+  --act: crew-salute;
+  --tempo: 8.2s;
+  --pause: 1.2s;
+  --lean: -6deg;
+  --hop: -4%;
+}
+[data-figure="bloom"] {
+  --face: 48%;
+  --eyes: 39%;
+  --tall: 24%;
+  --tilt: 8deg;
+  --spark: #ff72b7;
+  --shine: #fa75beaa;
+  --idle: crew-sway;
+  --act: crew-blossom;
+  --beat: 950ms;
+  --tempo: 7.1s;
+  --pause: 2.2s;
+  --lean: 10deg;
+  --hop: -6%;
+}
+[data-figure="pico"] {
+  --face: 52%;
+  --eyes: 39%;
+  --tall: 21%;
+  --tilt: -3deg;
+  --shine: #f5ff7e88;
+  --mouth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 12'%3E%3Cpath d='M2 4Q6 12 11 5Q16 12 20 4' fill='none' stroke='%23170d18' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --smile: 26%;
+  --idle: crew-count;
+  --act: crew-pounce;
+  --beat: 730ms;
+  --tempo: 5.9s;
+  --pause: 0.32s;
+  --lean: -8deg;
+  --hop: -9%;
+}
+[data-figure="orbit"] {
+  --face: 43.4%;
+  --tall: 22%;
+  --eyes: 36.5%;
+  --idle: crew-loop;
+  --act: crew-bank;
+  --beat: 1140ms;
+  --tempo: 9.8s;
+  --pause: 2.9s;
+  --lean: 7deg;
+  --hop: -6%;
+  --spark: #feeca6;
+}
+[data-figure="ember"] {
+  --face: 56%;
+  --tilt: 8deg;
+  --shine: #ff895aaa;
+  --spark: #ff974c;
+  --mouth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 14'%3E%3Cpath d='M1 2Q9 4 17 2C16 17 2 17 1 2Z' fill='%23190522'/%3E%3Cpath d='M4.5 10Q9 6 13.5 10Q9 14 4.5 10Z' fill='%23ff6c8a'/%3E%3C/svg%3E");
+  --idle: crew-flicker;
+  --act: crew-flare;
+  --beat: 735ms;
+  --tempo: 6.45s;
+  --pause: 1.76s;
+  --lean: -11deg;
+  --hop: -8%;
+}
+[data-figure="wisp"] {
+  --face: 45%;
+  --tall: 24%;
+  --eyes: 36%;
+  --tilt: 1deg;
+  --shine: #3df6df88;
+  --mouth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cellipse cx='6' cy='6' rx='4.6' ry='5.4' fill='%23081728'/%3E%3C/svg%3E");
+  --lip: 72%;
+  --smile: 18%;
+  --idle: crew-hover;
+  --act: crew-drift;
+  --beat: 1200ms;
+  --tempo: 10.8s;
+  --pause: 3.6s;
+  --lean: 9deg;
+  --hop: -10%;
+  --spark: #46e6cf;
+}
+[data-figure="scout"] {
+  --face: 59%;
+  --tall: 20.5%;
+  --tilt: 4deg;
+  --shine: #ff9882aa;
+  --idle: crew-peek;
+  --act: crew-listen;
+  --beat: 835ms;
+  --tempo: 6.1s;
+  --pause: 1.46s;
+  --lean: -12deg;
+  --hop: -7%;
+  --spark: #ff9554;
+}
+[data-figure="regent"] {
+  --face: 55%;
+  --tall: 22%;
+  --tilt: 0deg;
+  --curve: 76% / 48%;
+  --shine: #549fffaa;
+  --mouth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M2 4Q9 10 16 4' fill='none' stroke='%23110a21' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --idle: crew-poise;
+  --act: crew-bow;
+  --beat: 990ms;
+  --tempo: 9.45s;
+  --pause: 0.84s;
+  --lean: 5deg;
+  --hop: -3%;
+}
+[data-figure="val"] {
+  --face: 45.5%;
+  --tall: 23%;
+  --eyes: 40%;
+  --tilt: 7deg;
+  --shine: #ff82adaa;
+  --spark: #ff578e;
+  --idle: crew-pulse;
+  --act: crew-heartbeat;
+  --beat: 925ms;
+  --tempo: 7.7s;
+  --pause: 2.58s;
+  --lean: -9deg;
+  --hop: -4%;
+}
+[data-figure="volt"] {
+  --face: 52%;
+  --center: 46%;
+  --tilt: 10deg;
+  --shine: #33e6ffbc;
+  --curve: 73% / 45%;
+  --spark: #ffdc27;
+  --idle: crew-twitch;
+  --act: crew-zip;
+  --beat: 580ms;
+  --tempo: 5.12s;
+  --pause: 3.04s;
+  --lean: 9deg;
+  --hop: -6%;
+}
+
+/* Keep the ambient motion sparse. Each performer has its own clock. */
+@media (prefers-reduced-motion: no-preference) {
+  .helper-figure[data-animate="true"] {
+    --settle: cubic-bezier(0.23, 1, 0.32, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .helper-figure[data-animate="true"] .helper-move {
+    animation: var(--idle) var(--tempo) ease-in-out var(--pause) infinite;
+    transition:
+      rotate 0.24s var(--settle),
+      translate 0.24s var(--settle);
+  }
+  .helper-figure[data-animate="true"] .helper-gaze i {
+    animation: crew-blink var(--tempo) ease-in-out var(--pause) infinite;
+  }
+  .helper-figure[data-animate="true"] .helper-gaze:after {
+    transition: scale 0.17s var(--settle);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(button, [role="option"]):hover .helper-figure[data-animate="true"] .helper-move,
+    .helper-figure[data-animate="true"]:hover .helper-move {
+      rotate: var(--lean);
+      translate: 0 var(--hop);
+    }
+    :is(button, [role="option"]):hover .helper-figure[data-animate="true"] .helper-gaze:after,
+    .helper-figure[data-animate="true"]:hover .helper-gaze:after {
+      scale: 1.14;
+    }
+  }
+  :is(button:active .helper-figure, .helper-figure:active)[data-animate="true"] .helper-move {
+    translate: 0 3%;
+    rotate: 0deg;
+    transition-duration: 90ms;
+  }
+  /* Only play the second strip once it has decoded. Its endpoints are
+     centered, so the idle rotation never leaks through the moving silhouette. */
+  .helper-figure[data-animate="true"][data-reaction] .helper-body {
+    animation:
+      crew-sculpt var(--beat),
+      var(--act) var(--beat) ease-in-out;
+  }
+  .helper-figure[data-animate="true"][data-reaction] .helper-gaze {
+    animation: crew-glance var(--beat) ease-in-out;
+  }
+  .helper-figure[data-animate="true"][data-reaction] .helper-gaze i {
+    animation: crew-squint var(--beat) ease-in-out;
+  }
+  .helper-figure:is(
+      [data-figure="forge"],
+      [data-figure="scout"],
+      [data-figure="pico"],
+      [data-figure="volt"]
+    )[data-reaction]
+    .helper-gaze
+    i:last-child {
+    animation-name: crew-wink;
+  }
+  .helper-figure:is([data-figure="val"], [data-figure="bloom"])[data-reaction] .helper-gaze i,
+  .helper-figure[data-reaction="pin"] .helper-gaze i {
+    animation-name: crew-joy;
+  }
+  .helper-figure[data-figure="wisp"][data-reaction] .helper-gaze:after {
+    animation: crew-ooh var(--beat);
+  }
+  .helper-figure[data-animate="true"][data-reaction] .helper-move:before,
+  .helper-figure[data-animate="true"][data-reaction] .helper-move:after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    width: 16%;
+    aspect-ratio: 1;
+    right: 1%;
+    top: 15%;
+    z-index: 1;
+    background: var(--fleck, var(--spark));
+    clip-path: var(--glint);
+    animation: crew-fleck var(--beat) both;
+  }
+  .helper-figure[data-animate="true"][data-reaction] .helper-move:before {
+    top: 31%;
+    left: 2%;
+    width: 11%;
+    animation-delay: calc(0.105 * var(--beat));
+    --fly: -54%;
+  }
+  /* Material details echo the object's sculpt. */
+  [data-figure="bloom"] .helper-move {
+    --glint: ellipse(34% 50% at 50% 50%);
+  }
+  [data-figure="pico"] .helper-move {
+    --glint: ellipse(40% 50% at 50% 50%);
+  }
+  [data-figure="pico"] .helper-move {
+    --fleck: radial-gradient(ellipse closest-side, #ffe57e 48%, #c98418 53%, #ffe08a 64%, #ffaa1a 80%);
+  }
+  [data-figure="ember"] .helper-move {
+    --glint: polygon(42% 0, 77% 48%, 73% 84%, 45% 100%, 19% 77%, 22% 42%);
+  }
+  [data-figure="wisp"] .helper-move {
+    --glint: circle(47%);
+  }
+  [data-figure="wisp"] .helper-move {
+    --fleck:
+      radial-gradient(circle at 36% 26%, #fff 7%, transparent 12%),
+      radial-gradient(circle, #4cfaff38 45%, #75ffe7 67%);
+  }
+  [data-figure="scout"] .helper-move {
+    --glint: polygon(15% 0, 58% 16%, 85% 48%, 91% 93%, 72% 96%, 65% 58%, 45% 32%, 11% 18%);
+  }
+  [data-figure="regent"] .helper-move {
+    --glint: polygon(50% 0, 87% 50%, 50% 100%, 13% 50%);
+  }
+  [data-figure="volt"] .helper-move {
+    --glint: polygon(55% 0, 10% 57%, 44% 57%, 23% 100%, 95% 36%, 60% 36%, 91% 0);
+  }
+  :is([data-figure="val"], [data-reaction="pin"]) .helper-move {
+    --spark: #ff618f;
+    --fleck: var(--spark);
+    --glint: polygon(
+      2% 30%,
+      6% 18%,
+      14% 10%,
+      29% 7%,
+      41% 11%,
+      50% 22%,
+      60% 11%,
+      71% 7%,
+      86% 10%,
+      95% 18%,
+      98% 30%,
+      95% 46%,
+      84% 62%,
+      50% 95%,
+      16% 62%,
+      5% 46%
+    );
+  }
+  .helper-figure[data-animate="true"][data-mood="thinking"] .helper-move {
+    animation: crew-consider 1.85s ease-in-out infinite;
+  }
+  .helper-figure[data-animate="true"][data-mood="thinking"] .helper-gaze {
+    animation: crew-read 1.85s ease-in-out infinite;
+  }
+  .helper-figure[data-animate="true"][data-mood="trouble"] .helper-move {
+    animation: crew-shake 0.42s ease-in-out;
+  }
+}
+.helper-figure[data-mood="trouble"] .helper-gaze:after {
+  rotate: 180deg;
+}
+/* Every loop leaves a long, neutral rest between gestures. */
+@keyframes crew-inspect {
+  0%,
+  18%,
+  37%,
+  100% {
+    transform: none;
+  }
+  22%,
+  28% {
+    transform: translateY(2.6%) rotate(-4deg);
+  }
+  25%,
+  33% {
+    transform: translateY(-1%);
+  }
+}
+@keyframes crew-sway {
+  0%,
+  12%,
+  46%,
+  100% {
+    transform: none;
+  }
+  23% {
+    transform: rotate(-5deg) translateY(-2%);
+  }
+  34% {
+    transform: rotate(6deg) translateY(-3%);
+  }
+}
+@keyframes crew-count {
+  0%,
+  30%,
+  47%,
+  100% {
+    transform: none;
+  }
+  34% {
+    transform: translate(-1%, -4%) rotate(-3deg);
+  }
+  38% {
+    transform: translateY(1%);
+  }
+  42% {
+    transform: translate(1%, -3%) rotate(3deg);
+  }
+}
+@keyframes crew-loop {
+  0%,
+  15%,
+  45%,
+  100% {
+    transform: none;
+  }
+  23% {
+    transform: translate(-2%, -2%) rotate(-4deg);
+  }
+  31% {
+    transform: translateY(-4%);
+  }
+  39% {
+    transform: translate(2%, -2%) rotate(4deg);
+  }
+}
+@keyframes crew-flicker {
+  0%,
+  13%,
+  28%,
+  100% {
+    transform: none;
+  }
+  16%,
+  22% {
+    transform: translateY(-2%) rotate(-3deg);
+  }
+  19% {
+    transform: translateY(-3.5%) rotate(4deg);
+  }
+}
+@keyframes crew-hover {
+  0%,
+  10%,
+  72%,
+  100% {
+    transform: none;
+  }
+  32% {
+    transform: translate(-2%, -5%) rotate(-3deg);
+  }
+  55% {
+    transform: translate(2%, -3%) rotate(4deg);
+  }
+}
+@keyframes crew-peek {
+  0%,
+  16%,
+  36%,
+  100% {
+    transform: none;
+  }
+  21%,
+  28% {
+    transform: rotate(-8deg) translateY(-2%);
+  }
+  32% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes crew-poise {
+  0%,
+  18%,
+  36%,
+  100% {
+    transform: none;
+  }
+  23%,
+  29% {
+    transform: translateY(-2.5%) rotate(3deg);
+  }
+  32% {
+    transform: translateY(1%);
+  }
+}
+@keyframes crew-pulse {
+  0%,
+  30%,
+  37%,
+  45%,
+  100% {
+    transform: none;
+  }
+  33% {
+    transform: scale(1.04);
+  }
+  40% {
+    transform: scale(1.025);
+  }
+}
+@keyframes crew-twitch {
+  0%,
+  22%,
+  32%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-2.3%) rotate(-5deg);
+  }
+  28% {
+    transform: translateX(1.7%) rotate(3deg);
+  }
+}
+@keyframes crew-blink {
+  0%,
+  5%,
+  8%,
+  66%,
+  69%,
+  100% {
+    scale: 1 1;
+  }
+  6.5%,
+  67.5% {
+    scale: 1 0.09;
+  }
+}
+@keyframes crew-sculpt {
+  0%,
+  100% {
+    background-image: var(--gesture);
+    background-position: 0% 50%;
+    animation-timing-function: steps(12);
+  }
+  43%,
+  52% {
+    background-image: var(--gesture);
+    background-position: 100% 50%;
+    animation-timing-function: steps(12);
+  }
+}
+@keyframes crew-glance {
+  20%,
+  64% {
+    transform: translate(-50%, -53%);
+  }
+}
+@keyframes crew-squint {
+  32% {
+    scale: 1.04 0.81;
+  }
+  60% {
+    scale: 1 1.06;
+  }
+}
+@keyframes crew-wink {
+  0%,
+  20%,
+  72%,
+  100% {
+    transform: rotate(var(--tilt));
+  }
+  33%,
+  54% {
+    transform: rotate(-9deg) scale(1.05, 0.135);
+  }
+}
+@keyframes crew-joy {
+  0%,
+  25%,
+  68%,
+  100% {
+    scale: 1 1;
+  }
+  36%,
+  56% {
+    scale: 1.08 0.46;
+    clip-path: polygon(
+      0 75%,
+      5% 52%,
+      17% 32%,
+      32% 20%,
+      50% 16%,
+      68% 20%,
+      83% 32%,
+      95% 52%,
+      100% 75%,
+      91% 84%,
+      72% 60%,
+      50% 54%,
+      28% 60%,
+      9% 84%
+    );
+    background: #130b20;
+    box-shadow: none;
+  }
+}
+@keyframes crew-ooh {
+  43% {
+    scale: 1.32 1.54;
+  }
+}
+@keyframes crew-fleck {
+  14% {
+    opacity: 0;
+    transform: translate(0, 48%) rotate(-19deg) scale(0.46);
+  }
+  39% {
+    opacity: 1;
+    transform: translate(var(--fly, 39%), -32%) rotate(12deg) scale(1.05);
+  }
+  84%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--fly, 58%), -114%) rotate(36deg) scale(0.58);
+  }
+}
+@keyframes crew-salute {
+  21% {
+    transform: translateY(4%) rotate(-3deg);
+  }
+  43% {
+    transform: translateY(-4%) rotate(8deg);
+  }
+  76% {
+    transform: translateY(1.6%) rotate(-2deg);
+  }
+}
+@keyframes crew-blossom {
+  14% {
+    transform: rotate(-9deg) scale(0.96);
+  }
+  49% {
+    transform: rotate(12deg) translateY(-3%) scale(1.04);
+  }
+  83% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes crew-pounce {
+  12% {
+    transform: translateY(4%) scale(1.04, 0.93);
+  }
+  36% {
+    transform: translateY(-11%) rotate(7deg);
+  }
+  61% {
+    transform: translateY(3%) scale(1.04, 0.95);
+  }
+  79% {
+    transform: translateY(-4%) rotate(-4deg);
+  }
+}
+@keyframes crew-bank {
+  20% {
+    transform: translate(-3%, -3%) rotate(-4deg);
+  }
+  50% {
+    transform: translate(4%, -7%) rotate(6deg);
+  }
+  83% {
+    transform: translateY(1.5%) rotate(-3deg);
+  }
+}
+@keyframes crew-flare {
+  18% {
+    transform: rotate(-10deg);
+  }
+  36% {
+    transform: translateY(-7%) rotate(7deg);
+  }
+  56% {
+    transform: translateY(-5%) rotate(-6deg);
+  }
+  76% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes crew-drift {
+  30% {
+    transform: translate(-7%, -6%) rotate(-6deg);
+  }
+  62% {
+    transform: translate(6%, -7%) rotate(6deg);
+  }
+  87% {
+    transform: translate(-1%, 1%);
+  }
+}
+@keyframes crew-listen {
+  22% {
+    transform: translateY(-4%) rotate(-7deg);
+  }
+  46%,
+  58% {
+    transform: translateY(-5%) rotate(14deg);
+  }
+  79% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes crew-bow {
+  16% {
+    transform: translateY(-3%);
+  }
+  43%,
+  54% {
+    transform: translateY(5%) rotate(-10deg);
+  }
+  78% {
+    transform: translateY(-2%) rotate(2deg);
+  }
+}
+@keyframes crew-heartbeat {
+  16%,
+  51% {
+    transform: scale(1.096);
+  }
+  31%,
+  68% {
+    transform: scale(0.968);
+  }
+  85% {
+    transform: scale(1.025);
+  }
+}
+@keyframes crew-zip {
+  11% {
+    transform: translateX(-6%) rotate(-9deg);
+  }
+  24% {
+    transform: translate(7%, -3%) rotate(6deg);
+  }
+  39% {
+    transform: translate(-3%, -5%) rotate(-3deg);
+  }
+  52% {
+    transform: translateX(3%) rotate(4deg);
+  }
+  73% {
+    transform: translateX(-1%);
+  }
+}
+@keyframes crew-consider {
+  48% {
+    transform: translateY(-5%) rotate(calc(0.65 * var(--lean)));
+  }
+}
+@keyframes crew-read {
+  0%,
+  100% {
+    transform: translate(-59%, -58%);
+  }
+  47%,
+  58% {
+    transform: translate(-40%, -58%);
+  }
+}
+@keyframes crew-shake {
+  22%,
+  65% {
+    transform: translateX(-4%);
+  }
+  43%,
+  81% {
+    transform: translateX(3%);
+  }
+}

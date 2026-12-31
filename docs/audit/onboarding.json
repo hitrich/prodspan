@@ -1,0 +1,199 @@
+{
+  "dateUTC": "2026-12-30",
+  "environment": "Ubuntu, Chromium, production web build, one Playwright worker. Synthetic demo or isolated registration.",
+  "functional": {
+    "demo": 85,
+    "writeEnabled": 28,
+    "newWorkspace": 4,
+    "distinctCasesPassed": 100
+  },
+  "comparison": {
+    "test": "tests/e2e/vitals.spec.ts",
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        1024,
+        768
+      ]
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "input": "Maximum event duration on Ctrl+K and Escape. Lab sample.",
+    "limits": {
+      "keyboardMs": 200,
+      "layoutShift": 0.01,
+      "overflowPx": 1
+    },
+    "initialPass": {
+      "casesPassed": 51,
+      "peakKeyboardMs": {
+        "value": 328,
+        "paths": [
+          "rules-1024-dark"
+        ]
+      }
+    },
+    "columns": [
+      "route-width-theme",
+      "keyboardMs",
+      "layoutShift"
+    ],
+    "reports": 52,
+    "casesPassed": 52,
+    "peakKeyboardMs": {
+      "value": 152,
+      "paths": [
+        "signals-1440-light"
+      ]
+    },
+    "peakLayoutShift": {
+      "value": 0.004305124282836914,
+      "paths": [
+        "briefing-1024-light",
+        "briefing-1024-dark"
+      ]
+    },
+    "seriousOrCritical": 0,
+    "runtimeIssues": 0,
+    "maxOverflowPx": 0,
+    "samples": [
+      ["overview-1440-light", 64, 0.00051684],
+      ["surfaces-1440-light", 72, 0],
+      ["signals-1440-light", 152, 0.00053961],
+      ["issues-01950000-0000-7000-8000-000000000101-1440-light", 80, 0],
+      ["strategy-1440-light", 88, 0.0002892],
+      ["bets-1440-light", 72, 0.00056591],
+      ["competitors-1440-light", 96, 0.0005557],
+      ["rules-1440-light", 64, 0.00002658],
+      ["briefing-1440-light", 56, 0.00185772],
+      ["settings-ai-1440-light", 80, 0],
+      ["ai-inbox-1440-light", 48, 0],
+      ["sources-1440-light", 64, 0],
+      ["settings-1440-light", 56, 0],
+      ["overview-1440-dark", 88, 0.00051684],
+      ["surfaces-1440-dark", 64, 0],
+      ["signals-1440-dark", 96, 0.00053961],
+      ["issues-01950000-0000-7000-8000-000000000101-1440-dark", 96, 0],
+      ["strategy-1440-dark", 120, 0.0002892],
+      ["bets-1440-dark", 56, 0.00056591],
+      ["competitors-1440-dark", 72, 0.0005557],
+      ["rules-1440-dark", 56, 0.00002658],
+      ["briefing-1440-dark", 56, 0.00185772],
+      ["settings-ai-1440-dark", 64, 0],
+      ["ai-inbox-1440-dark", 48, 0],
+      ["sources-1440-dark", 88, 0],
+      ["settings-1440-dark", 56, 0],
+      ["overview-1024-light", 56, 0],
+      ["surfaces-1024-light", 96, 0],
+      ["signals-1024-light", 128, 0.00125052],
+      ["issues-01950000-0000-7000-8000-000000000101-1024-light", 56, 0],
+      ["strategy-1024-light", 56, 0.00020688],
+      ["bets-1024-light", 48, 0.00131146],
+      ["competitors-1024-light", 48, 0.0012878],
+      ["rules-1024-light", 56, 0.00006159],
+      ["briefing-1024-light", 48, 0.00430512],
+      ["settings-ai-1024-light", 72, 0],
+      ["ai-inbox-1024-light", 48, 0],
+      ["sources-1024-light", 48, 0],
+      ["settings-1024-light", 56, 0],
+      ["overview-1024-dark", 80, 0],
+      ["surfaces-1024-dark", 64, 0],
+      ["signals-1024-dark", 120, 0.00125052],
+      ["issues-01950000-0000-7000-8000-000000000101-1024-dark", 64, 0],
+      ["strategy-1024-dark", 72, 0.00020688],
+      ["bets-1024-dark", 56, 0.00131146],
+      ["competitors-1024-dark", 64, 0.0012878],
+      ["rules-1024-dark", 48, 0.00006159],
+      ["briefing-1024-dark", 80, 0.00430512],
+      ["settings-ai-1024-dark", 64, 0],
+      ["ai-inbox-1024-dark", 48, 0],
+      ["sources-1024-dark", 64, 0],
+      ["settings-1024-dark", 40, 0]
+    ]
+  },
+  "guideInspector": {
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "horizontalOverflowPx": 0,
+        "brokenImages": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "horizontalOverflowPx": 0,
+        "brokenImages": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "horizontalOverflowPx": 0,
+        "brokenImages": 0
+      }
+    ],
+    "allowed": [
+      "placeholder-data"
+    ],
+    "warnings": 1,
+    "warning": "The full-window 1440 px introduction uses a 50 px title."
+  },
+  "motion": {
+    "chromium": "161.0.8219.4",
+    "welcome": {
+      "frames": 122,
+      "updatedFrames": 119,
+      "meanFps": 60,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 1.26
+    },
+    "scrub": {
+      "frames": 122,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 4.53
+    },
+    "helpers": {
+      "frames": 121,
+      "updatedFrames": 119,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 4.68
+    },
+    "rows": 119995,
+    "scroll": {
+      "frames": 122,
+      "updatedFrames": 110,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 10.15
+    },
+    "mounted": 33,
+    "threshold": {
+      "frames": 120,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 2.92
+    },
+    "pan": {
+      "frames": 125,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 4.77
+    }
+  }
+}

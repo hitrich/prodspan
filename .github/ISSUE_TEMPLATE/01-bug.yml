@@ -1,0 +1,33 @@
+name: Report a bug
+description: Share a problem with the app, an integration or a developer tool.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** [Report suspected vulnerabilities privately](https://github.com/hitrich/prodspan/security/policy).
+        Use fictional examples. Remove credentials, customer content and tenant identifiers from text and attachments.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Describe the result you expected and what happened instead.
+      placeholder: I expected the chart to keep the dates I picked. When I switched metrics, it reset to seven days.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can someone reproduce it?
+      description: Start with the page or command. If possible, use the Acme demo to show the shortest path to the problem.
+      placeholder: |
+        1. Open Overview in the Acme demo.
+        2. Choose a date range.
+        3. Select Gross margin.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Where did you see it?
+      description: Include the version or commit if known, how you run ProdSpan and any relevant browser or operating system details.
+      placeholder: Local Docker Compose demo, Chrome on macOS, keyboard navigation

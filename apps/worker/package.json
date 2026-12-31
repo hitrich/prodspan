@@ -1,0 +1,27 @@
+{
+  "name": "@prodspan/worker",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "@prodspan/ai-expert": "workspace:*",
+    "@prodspan/security": "workspace:*",
+    "@prodspan/domain": "workspace:*",
+    "@prodspan/db": "workspace:*",
+    "@prodspan/connectors": "workspace:*",
+    "@prodspan/comp-intel": "workspace:*",
+    "bullmq": "^5.66.0",
+    "ioredis": "^5.8.2"
+  }
+}

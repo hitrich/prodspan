@@ -1,0 +1,122 @@
+.discovery-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  align-items: end;
+  gap: 10px 14px;
+}
+.discovery-outcome {
+  display: grid;
+  gap: 6px;
+  line-height: 1.5;
+  padding: 12px 14px;
+  background: var(--ps-tint);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.discovery-options button[aria-pressed="true"] {
+  background: var(--bg-selected);
+  border-color: var(--border-strong);
+}
+.discovery-options .ps-link {
+  margin-inline-start: auto;
+  min-height: 36px;
+}
+.discovery-outcome strong {
+  font-size: 15px;
+  letter-spacing: -0.025em;
+}
+.discovery-outcome[data-skip="false"] strong:last-child {
+  color: var(--status-verified-win-text);
+}
+.discovery-bars,
+.discovery-rank {
+  display: grid;
+  grid-template-columns: auto minmax(26px, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ps .discovery-bars {
+  margin-top: 6px;
+}
+.discovery-bars > div,
+.discovery-bars dd,
+.discovery-rank button {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.discovery-bars dt {
+  text-align: start;
+}
+.discovery-bars dd {
+  grid-column: 2 / -1;
+}
+.discovery-bars i,
+.discovery-rank i {
+  height: 6px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.discovery-bars b,
+.discovery-rank b {
+  height: 100%;
+  display: block;
+  transform-origin: left;
+  background: var(--text-secondary);
+}
+.discovery-bars div + div b {
+  background: var(--accent-graphic);
+}
+.discovery-rank {
+  gap: 3px 12px;
+  padding-block: 6px;
+}
+.discovery-rank > small {
+  grid-column: 1 / -1;
+}
+.discovery-rank button {
+  padding: 8px;
+  border-radius: 5px;
+  min-height: 36px;
+}
+.discovery-rank button:is([aria-pressed="true"], :hover, :focus-visible) {
+  background: var(--bg-hover);
+}
+.discovery-rank i {
+  position: relative;
+  background: linear-gradient(
+    90deg,
+    transparent calc(50% - 1px),
+    currentColor calc(50% - 1px) 50%,
+    transparent 50%
+  );
+}
+.discovery-rank b {
+  position: absolute;
+  width: 50%;
+  left: 50%;
+}
+.discovery-rank i[data-loss="true"] b {
+  left: 0;
+  transform-origin: right;
+  background: var(--status-critical-icon);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .discovery-bars b,
+  .discovery-rank b {
+    transition: transform 160ms var(--ease);
+  }
+}
+.discovery-outcome > span {
+  color: var(--text-secondary);
+}
+.discovery-inputs .ps-field {
+  min-width: 0;
+}
+.discovery-inputs input {
+  width: 100%;
+}

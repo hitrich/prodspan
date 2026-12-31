@@ -1,0 +1,122 @@
+.ps-answer-card .ps-specialist-impact {
+  font-variant-numeric: tabular-nums;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ps-answer-card .ps-specialist-impact > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+
+.ps-answer-card .ps-specialist-impact dd small {
+  letter-spacing: normal;
+  font-weight: 500;
+}
+
+.ps-answer-card .ps-risk-options small,
+.ps-answer-card .ps-specialist-toolbar > strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ps-answer-card .ps-specialist-focus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.ps-answer-card .ps-report-text {
+  display: flex;
+  align-items: start;
+  gap: 6px;
+}
+
+.ps-answer-card .ps-report-text .ps-customer-line {
+  flex: 1;
+  min-width: 0;
+}
+
+.ps-answer-card .ps-specialist-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ps-answer-card[data-kind="pricing_margin_simulator"] .chrome-segmented button,
+.ps-answer-card .ps-specialist-toolbar .chrome-segmented button {
+  flex: 1;
+  min-height: 30px;
+}
+
+.ps-answer-card .ps-specialist-toolbar > strong {
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.ps-answer-card .ps-specialist-toolbar > strong svg {
+  color: var(--accent-text);
+}
+
+.ps-answer-card .ps-answer-browser {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ps-answer-card .ps-answer-browser:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+
+.ps-answer-card .ps-release-check {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 6px;
+  border-top: 1px solid var(--ps-line);
+  padding-top: 6px;
+}
+
+.ps-answer-card .ps-spec-checks .ps-release-check label {
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+
+.ps-answer-card .ps-release-check label input {
+  flex: none;
+}
+
+.ps-answer-card .ps-release-check [aria-expanded="true"] svg {
+  color: var(--accent-text);
+  transform: rotate(180deg);
+}
+
+.ps-answer-card .ps-release-check > div {
+  grid-column: 1 / -1;
+  margin-inline-start: 26px;
+  padding-block-end: 4px;
+}
+
+.ps-answer-card :is(.ps-release-check, .ps-specialist-focus) .icon-btn {
+  min-width: 32px;
+  min-height: 32px;
+}
+
+@media (pointer: coarse) {
+  .ps-answer-card[data-kind="pricing_margin_simulator"] .chrome-segmented button,
+  .ps-answer-card .ps-specialist-toolbar .chrome-segmented button {
+    min-height: 40px;
+  }
+
+  .ps-answer-card :is(.ps-release-check, .ps-specialist-focus) .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

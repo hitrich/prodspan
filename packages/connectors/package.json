@@ -1,0 +1,33 @@
+{
+  "name": "@prodspan/connectors",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prodspan/sdk": "workspace:*",
+    "@prodspan/query-lang": "workspace:*",
+    "@prodspan/db": "workspace:*",
+    "@prodspan/domain": "workspace:*",
+    "@prodspan/security": "workspace:*",
+    "@prodspan/comp-intel": "workspace:*",
+    "fastify": "^5.6.2",
+    "zod": "^3.25.76",
+    "ioredis": "^5.8.2",
+    "csv-parse": "^6.1.0",
+    "bullmq": "^5.66.0",
+    "protobufjs": "^7.5.5",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5"
+  }
+}

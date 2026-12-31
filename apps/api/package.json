@@ -1,0 +1,42 @@
+{
+  "name": "@prodspan/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "openapi": "tsx src/openapi.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/cors": "^11.1.0",
+    "@fastify/swagger": "^9.5.2",
+    "@node-rs/argon2": "^2.0.2",
+    "@prodspan/ai-expert": "workspace:*",
+    "@prodspan/connectors": "workspace:*",
+    "@prodspan/db": "workspace:*",
+    "@prodspan/domain": "workspace:*",
+    "@prodspan/idea-gtm": "workspace:*",
+    "@prodspan/mcp-server": "workspace:*",
+    "@prodspan/query-lang": "workspace:*",
+    "@prodspan/security": "workspace:*",
+    "bullmq": "^5.66.0",
+    "csv-parse": "^6.1.0",
+    "@prodspan/comp-intel": "workspace:*",
+    "fastify": "^5.6.2",
+    "ioredis": "^5.7.0",
+    "openid-client": "^6.8.1",
+    "pg": "^8.16.3",
+    "secure-json-parse": "^4.1.0",
+    "tsx": "^4.20.6",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5"
+  }
+}

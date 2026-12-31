@@ -1,0 +1,33 @@
+ProdSpan
+Copyright 2026 ProdSpan contributors
+
+The core application and infrastructure are distributed under Apache-2.0.
+The SDKs, OpenProductSignal schema, agent bridge, expert skill packs and
+skill starter template are distributed under the MIT licenses in their
+respective directories.
+
+The source distribution includes Chrome UI by Mora (@loreanai) in packages/chrome-ui.
+Its original copyright notice and MIT license are reproduced in that directory.
+The bundled file drop zone uses native keyboard and focus behavior.
+
+The web application and its screenshots use Lucide icons, including portions
+derived from Feather. The ISC and MIT notices for both sets of icons are in
+apps/web/public/third-party/Lucide-LICENSE.txt.
+
+The web application uses OpenUI's @openuidev/react-lang package by Thesys Inc.
+for interactive answers. Its MIT license is in
+apps/web/public/third-party/OpenUI-LICENSE.txt.
+
+The strategy canvas uses elkjs for graph layout. The Eclipse Public License
+2.0 is in apps/web/public/third-party/elkjs-LICENSE.md. The upstream source
+is available at https://github.com/kieler/elkjs. See pnpm-lock.yaml for the
+versions used in this checkout.
+
+Inter and JetBrains Mono are delivered via Fontsource under the SIL Open Font
+License. License files are included with the respective dependencies.
+The web app bundles Figtree and Instrument Sans under the SIL Open Font License.
+Each font directory under apps/web/public/fonts includes its OFL.txt file.
+The desktop setup includes a local copy of Inter Variable and its SIL Open Font
+License in desktop/assets/Inter-LICENSE.txt. Electron and Chromium licenses are
+included with the native distributions.
+

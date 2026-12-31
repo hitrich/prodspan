@@ -1,0 +1,22 @@
+{
+  "name": "@prodspan/security",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ssrf": "./src/ssrf.ts",
+    "./autonomy-policy": "./src/autonomy-policy.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.0.1",
+    "ipaddr.js": "^2.2.0",
+    "json-canonicalize": "2.0.0",
+    "fast-json-patch": "^3.1.1"
+  }
+}

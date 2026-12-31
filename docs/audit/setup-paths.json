@@ -1,0 +1,472 @@
+{
+  "host": "Ubuntu, production web build in headless Chromium",
+  "sample": "Acme, fresh context per page. Each frame sample uses 44 consecutive requestAnimationFrame intervals after network idle. Time the first closed checklist row with Event Timing. Overview uses reload without a click.",
+  "before": {
+    "setup": [
+      {
+        "stage": "idea",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "build",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "customers",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 16
+      },
+      {
+        "stage": "idea",
+        "width": 1440,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "build",
+        "width": 1440,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "customers",
+        "width": 1440,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "idea",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.04346721088729952,
+        "maxStepInteractionMs": 16
+      },
+      {
+        "stage": "build",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.05242687822089432,
+        "maxStepInteractionMs": 16
+      },
+      {
+        "stage": "customers",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.028525310315241612,
+        "maxStepInteractionMs": 16
+      },
+      {
+        "stage": "idea",
+        "width": 390,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.04346721088729952,
+        "maxStepInteractionMs": 16
+      },
+      {
+        "stage": "build",
+        "width": 390,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.05242687822089432,
+        "maxStepInteractionMs": 16
+      },
+      {
+        "stage": "customers",
+        "width": 390,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.028525310315241612,
+        "maxStepInteractionMs": 16
+      }
+    ],
+    "overview": [
+      {
+        "stage": "idea",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.001461548353909465
+      },
+      {
+        "stage": "build",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.0009718964334705075
+      },
+      {
+        "stage": "customers",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.0005454764660493827
+      },
+      {
+        "stage": "idea",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.01236901033522642
+      },
+      {
+        "stage": "build",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.01236901033522642
+      },
+      {
+        "stage": "customers",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.012339519741548068
+      }
+    ],
+    "concurrent": [
+      {
+        "page": "surfaces-1440-light",
+        "maxCommandInteractionMs": 232
+      },
+      {
+        "page": "signals-1440-light",
+        "maxCommandInteractionMs": 248
+      }
+    ]
+  },
+  "after": {
+    "setup": [
+      {
+        "stage": "idea",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "build",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "customers",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 32
+      },
+      {
+        "stage": "idea",
+        "width": 1440,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "build",
+        "width": 1440,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "customers",
+        "width": 1440,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "idea",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "build",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "customers",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 16
+      },
+      {
+        "stage": "idea",
+        "width": 390,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      },
+      {
+        "stage": "build",
+        "width": 390,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 16
+      },
+      {
+        "stage": "customers",
+        "width": 390,
+        "theme": "light",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0,
+        "maxStepInteractionMs": 24
+      }
+    ],
+    "overview": [
+      {
+        "stage": "idea",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.001461548353909465
+      },
+      {
+        "stage": "build",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.0009718964334705075
+      },
+      {
+        "stage": "customers",
+        "width": 1440,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.0005454764660493827
+      },
+      {
+        "stage": "idea",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.8,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.00003887534491069901
+      },
+      {
+        "stage": "build",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.00002591689660713268
+      },
+      {
+        "stage": "customers",
+        "width": 390,
+        "theme": "dark",
+        "framesPerSecond": 60,
+        "p95FrameIntervalMs": 16.7,
+        "overflowPx": 0,
+        "errors": [],
+        "seriousOrCriticalFindings": [],
+        "cumulativeLayoutShift": 0.000011662603473209705
+      }
+    ],
+    "serial": [
+      {
+        "page": "surfaces-1440-light",
+        "maxCommandInteractionMs": 64
+      },
+      {
+        "page": "signals-1440-light",
+        "maxCommandInteractionMs": 104
+      },
+      {
+        "page": "surfaces-1440-light",
+        "maxCommandInteractionMs": 72
+      },
+      {
+        "page": "signals-1440-light",
+        "maxCommandInteractionMs": 104
+      },
+      {
+        "page": "surfaces-1440-light",
+        "maxCommandInteractionMs": 80
+      },
+      {
+        "page": "signals-1440-light",
+        "maxCommandInteractionMs": 96
+      }
+    ]
+  }
+}

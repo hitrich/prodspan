@@ -1,0 +1,96 @@
+.guidance {
+  --helper-size: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(32px, 6vh, 68px) 18px;
+  gap: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--text-primary);
+}
+.guidance-mark {
+  color: var(--text-secondary);
+}
+.guidance-copy {
+  max-width: 430px;
+  min-width: 0;
+}
+.guidance-copy strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.26;
+  font-weight: 610;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+.guidance .guidance-copy p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--text-secondary);
+}
+.guidance-actions {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.guidance .guidance-actions > .btn,
+.guidance .guidance-actions > .chrome-button {
+  min-height: 36px;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: center;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .guidance .guidance-actions > :is(.btn, .chrome-button, .text-link) {
+    min-height: 44px;
+  }
+}
+.guidance[data-compact="true"] {
+  --helper-size: 42px;
+  padding: 22px 12px;
+  gap: 9px;
+}
+.guidance[data-compact="true"] .guidance-copy strong {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.guidance[data-compact="true"] .guidance-copy p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.guidance[data-compact="true"] .guidance-actions {
+  margin-top: 2px;
+}
+/* A single next step can use the canvas. Inline messages retain the
+   surrounding section's spacing. */
+@media (min-height: 650px) {
+  :is(.page, .overview) > .guidance[data-compact="false"]:last-child {
+    min-height: clamp(345px, 59dvh, 680px);
+    --helper-size: 100px;
+  }
+  :is(.page, .overview) > .guidance[data-compact="false"]:last-child .guidance-copy strong {
+    font-size: clamp(20px, 1.6vw, 24px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guidance[data-still="false"] > .helper-figure {
+    animation: greet-helper 420ms var(--ease) both;
+  }
+  @keyframes greet-helper {
+    from {
+      opacity: 0;
+      transform: translateY(10px) rotate(-9deg) scale(0.92);
+    }
+  }
+}

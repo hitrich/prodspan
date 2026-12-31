@@ -1,0 +1,466 @@
+/* These components also render inside streamed cards and product drawers. */
+.playbook-content,
+.ps.ps-playbook,
+.ps.playbook-empty {
+  min-height: var(--playbook-card-min-height, 296px);
+}
+.ps.ps-playbook,
+.ps .playbook-empty {
+  container: playbook / inline-size;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.ps-playbook .playbook-heading,
+.playbook-empty > .ps-line {
+  letter-spacing: -0.02em;
+  font-size: 15px;
+  gap: 6px;
+}
+.playbook-empty > .ps-line > svg {
+  color: var(--accent-text);
+  width: 18px;
+  height: 18px;
+}
+.playbook-heading h3 {
+  flex: 1;
+  line-height: 1.35;
+}
+.step-route {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  font-variant-numeric: tabular-nums;
+}
+.step-route button {
+  --stop: var(--bg-subtle);
+  outline-offset: -3px;
+  flex: 1 0 94px;
+  min-width: 0;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 6px 2px;
+  gap: 6px;
+  scroll-snap-align: center;
+  border-radius: 8px;
+  color: var(--text-secondary);
+}
+.step-route button::before,
+.step-route button::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  top: 20px;
+  width: calc(50% - 20px);
+  border-top: 2px dotted var(--border-default);
+}
+.step-route button::after {
+  right: 0;
+}
+.step-route button::before {
+  left: 0;
+}
+.step-route button:first-child::before,
+.step-route button:last-child::after {
+  display: none;
+}
+.step-route button[data-complete="true"]::after,
+.step-route button[data-complete="true"] + button::before {
+  border-top: 2px solid var(--status-verified-win-text);
+}
+.step-route b,
+.step-marker {
+  width: 30px;
+  height: 30px;
+  background: var(--stop);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 13px;
+}
+.step-route button > span:last-child {
+  max-width: min(100%, 22ch);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.32;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-wrap: balance;
+}
+.step-route button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--text-primary);
+}
+.step-route button[data-complete="true"] b {
+  color: var(--status-verified-win-text);
+}
+.step-route button[aria-pressed="true"] b {
+  background: transparent;
+  color: var(--text-inverse);
+}
+.step-route button[aria-pressed="true"] > span:last-child {
+  font-weight: 600;
+}
+.step-marker {
+  position: absolute;
+  z-index: -1;
+  left: calc(50% - 15px);
+  top: 6px;
+  background: var(--bg-inverse);
+}
+@container playbook (max-width: 310px) {
+  .step-route button {
+    flex-basis: 70px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .step-route b {
+    transition: transform 180ms var(--ease);
+  }
+  .step-route button:hover b {
+    transform: scale(1.09);
+  }
+  .step-route button:active b {
+    transform: scale(0.96);
+  }
+}
+@media (forced-colors: active) {
+  .step-route button[aria-pressed="true"] b {
+    outline: 2px solid Highlight;
+  }
+}
+.playbook-focus {
+  padding: 15px 16px;
+  display: grid;
+  gap: 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-graphic) 5%, var(--bg-surface));
+}
+.ps-playbook .playbook-focus strong {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+.ps-playbook .playbook-focus .ps-line {
+  gap: 4px;
+}
+.ps-playbook .playbook-focus .ps-stack small {
+  line-height: 1.5;
+}
+.ps-playbook .playbook-focus small.ps-row {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.ps-playbook .playbook-complete p {
+  flex: 1 1 170px;
+}
+.playbook-focus .ps-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  line-height: 1.5;
+}
+.ps-playbook .playbook-focus small:first-child {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.plan-sources {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.plan-sources > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.plan-sources > li > :is(button, div) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 10px 4px;
+  text-align: start;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: inherit;
+}
+.plan-sources > li > button {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.plan-sources > li > button:is(:hover, :focus-visible) {
+  background: var(--bg-hover);
+}
+.plan-sources :is(small, span) {
+  grid-column: 1;
+}
+.plan-sources small {
+  color: var(--text-secondary);
+}
+.plan-sources svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--text-secondary);
+}
+.ps-playbook :is(p, .ps-steps li > small),
+.ps .playbook-empty p {
+  max-width: 68ch;
+  line-height: 1.5;
+}
+.playbook-horizon,
+.playbook-horizon > span,
+.playbook-progress {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 12px / 1.4 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.playbook-horizon {
+  --horizon-p50-fill: var(--text-primary);
+  --horizon-p90-fill: var(--border-strong);
+  margin-top: -8px;
+  flex-wrap: wrap;
+}
+.playbook-horizon .playbook-rail {
+  flex: 1;
+  min-width: 48px;
+  height: 6px;
+  margin-inline: 5px;
+  position: relative;
+  background: var(--horizon-track-bg);
+}
+.playbook-rail > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--horizon-p90-fill);
+  border-right: 1px solid var(--text-secondary);
+}
+.playbook-rail > i + i {
+  background: var(--horizon-p50-fill);
+}
+.playbook-rail > b {
+  position: absolute;
+  inset-block: -4px;
+  width: 2px;
+  background: var(--horizon-drift-marker);
+}
+.ps-playbook .playbook-roles {
+  align-self: stretch;
+  min-width: 0;
+  max-width: 100%;
+}
+.ps-playbook .playbook-roles button {
+  flex: 1 1 auto;
+  line-height: 1.25;
+  white-space: normal;
+  height: auto;
+  min-height: 29px;
+  padding: 5px 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.playbook-progress {
+  gap: 12px;
+  justify-content: space-between;
+}
+.playbook-progress .chrome-meter {
+  flex: 1;
+  min-width: 42px;
+}
+.playbook-progress > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  white-space: nowrap;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.playbook-progress[data-complete="true"] {
+  color: var(--status-verified-win-text);
+}
+.playbook-progress[data-complete="true"] .chrome-meter__cells > i[data-on] {
+  background: currentColor;
+}
+.playbook-dispatch .playbook-destination {
+  margin-top: -4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.playbook-destination > svg {
+  color: var(--accent-text);
+}
+.playbook-dispatch .ps-btns .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.playbook-dispatch input[name="branch"] {
+  font-family: var(--ps-font);
+}
+.playbook-dispatch input[aria-invalid="true"] {
+  border-color: var(--status-critical-solid);
+}
+.playbook-progress .chrome-meter__cells > i {
+  height: 5px;
+  border-radius: 1px;
+  border: none;
+  background: var(--border-subtle);
+  box-shadow: none;
+}
+.playbook-progress .chrome-meter__cells > i[data-on] {
+  background: var(--accent-graphic);
+}
+.ps-playbook .ps-steps {
+  margin: 0;
+}
+.ps-playbook .ps-steps li .ps-row {
+  justify-content: space-between;
+}
+.ps-playbook .ps-steps .chrome-choice-label {
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+  padding-block: 6px;
+  margin-block: -6px;
+}
+@media (hover: hover) {
+  .ps-playbook .ps-steps .chrome-choice-label:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.ps-playbook .ps-steps .chrome-choice-label:focus-within strong {
+  color: var(--accent-text);
+}
+.ps-playbook .ps-steps .chrome-checkbox {
+  flex: 0 0 16px;
+  min-width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+.ps-playbook .ps-steps li > p,
+.ps-playbook .ps-steps li > small {
+  margin-left: 26px;
+  color: var(--text-secondary);
+}
+.ps-playbook .ps-steps li > small {
+  display: flex;
+  gap: 6px;
+  font: 12px / 1.5 var(--font-sans);
+  color: var(--text-tertiary);
+}
+.ps-playbook .ps-steps li > small > svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.ps-playbook .ps-steps li[data-done="true"] > small {
+  color: var(--status-verified-win-text);
+}
+.stop-action {
+  display: block;
+  color: var(--text-secondary);
+}
+.playbook-stop > svg {
+  color: var(--status-regression-text);
+}
+.playbook-handoff:not(:empty) {
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.playbook-empty {
+  justify-content: center;
+}
+.ps :is(.playbook-handoff, .playbook-empty) .chrome-button {
+  padding-inline: 12px;
+  border-radius: 6px;
+  min-height: 32px;
+  font-size: 12px;
+}
+@container playbook (max-width: 330px) {
+  .ps-playbook .playbook-roles button {
+    font-size: 11.5px;
+    padding-inline: 4px;
+    min-height: 38px;
+  }
+}
+@keyframes playbook-row {
+  from {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .playbook-progress .chrome-meter__cells > i {
+    transition:
+      background-color 180ms var(--ease),
+      scale 180ms var(--ease);
+  }
+  .playbook-progress .chrome-meter__cells > i[data-on] {
+    scale: 1 1.4;
+  }
+  .playbook-progress[data-complete="true"] > span svg path,
+  .ps-playbook .ps-steps li[data-done="true"] .chrome-checkbox svg path {
+    stroke-dasharray: 26;
+    animation: playbook-tick 260ms var(--ease) backwards;
+  }
+  @keyframes playbook-tick {
+    from {
+      stroke-dashoffset: 26;
+    }
+  }
+  .ps-playbook .ps-steps strong {
+    transition: color 150ms var(--ease);
+  }
+  .playbook-progress[data-complete="true"] > span,
+  .playbook-focus > div > .ps-stack,
+  .playbook-destination {
+    animation: playbook-row 160ms var(--ease) backwards;
+  }
+}
+@media (forced-colors: active) {
+  .playbook-progress .chrome-meter__cells > i[data-on],
+  .playbook-rail > i {
+    background: Highlight;
+  }
+}
+
+@container playbook (max-width: 410px) {
+  .ps-playbook .playbook-roles:has(> button:nth-of-type(4)) {
+    display: grid;
+    height: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .ps-playbook .playbook-roles:has(> button:nth-of-type(4)) > .chrome-segmented__thumb {
+    display: none;
+  }
+  .ps-playbook .playbook-roles button[aria-pressed="true"] {
+    background: var(--bg-selected);
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .playbook-focus .btn,
+  .playbook-complete .btn,
+  .ps-playbook .playbook-roles button {
+    min-height: 44px;
+  }
+}

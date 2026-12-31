@@ -1,0 +1,43 @@
+{
+  "name": "@prodspan/agent-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Outbound-only agent bridge and device pairing client for ProdSpan",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "prodspan-agent-bridge": "./bin/prodspan-agent-bridge.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "test": "vitest run --root ../.. packages/agent-bridge",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --project tsconfig.build.json",
+    "prepack": "pnpm build",
+    "connect": "tsx src/cli.ts connect"
+  },
+  "dependencies": {
+    "@napi-rs/keyring": "^2.1.3",
+    "ws": "^8.18.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1"
+  }
+}

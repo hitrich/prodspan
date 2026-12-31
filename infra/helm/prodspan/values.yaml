@@ -1,0 +1,55 @@
+registry: ghcr.io/prodspan
+tag: ""
+host: prodspan.example
+imagePullSecrets: []
+ingress:
+  enabled: true
+  class: nginx
+  tlsSecretName: prodspan-tls
+# Existing Kubernetes Secrets are scoped per service. The migration role
+# is used by a Helm hook and never mounted into long-running deployments.
+secrets:
+  api: prodspan-api
+  worker: prodspan-worker
+  crawler: prodspan-crawler
+  migration: prodspan-migration
+externalSecrets:
+  enabled: false
+  store: prodspan
+  prefix: prodspan
+artifacts:
+  s3: false
+  existingClaim: ""
+  storageClass: ""
+  size: 10Gi
+crawler:
+  enabled: false
+  visual: false
+components:
+  web:
+    port: 3000
+    readiness: /overview
+    replicas: 2
+    maxReplicas: 10
+    memory: 256Mi
+  api:
+    port: 4000
+    readiness: /readyz
+    # A live agent bridge and its request must reach the same API process.
+    replicas: 1
+    memory: 384Mi
+  worker:
+    port: 4001
+    readiness: /healthz
+    replicas: 1
+    memory: 320Mi
+  egress-proxy:
+    port: 3128
+    readiness: /health
+    replicas: 1
+    memory: 128Mi
+  browser-renderer:
+    port: 3200
+    readiness: /health
+    replicas: 1
+    memory: 768Mi

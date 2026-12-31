@@ -1,0 +1,30 @@
+app = "prodspan-web"
+primary_region = "ams"
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "hosted-web"
+
+[env]
+  PORT = "8080"
+  PRODSPAN_API_UPSTREAM = "prodspan-api.internal:4000"
+  NODE_OPTIONS = "--max-old-space-size=192"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "30s"
+    method = "GET"
+    path = "/overview"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

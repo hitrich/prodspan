@@ -1,0 +1,713 @@
+@layer chrome.components {
+  .chrome-visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+
+  /* ---------- Alert: a rimmed satin panel with a chrome emblem in the tone's palette ---------- */
+  .chrome-alert {
+    --s0: #bcc9f2; --s1: #24398a; --s2: #8fa9ff;
+    --f0: #e2e8ff; --f1: #1a37a8; --f2: #7f9cff;
+    --i0: #4f7bff; --i1: #1c44d6; --g: 31, 70, 220;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px 12px 12px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--chrome-text);
+    background: var(--chrome-panel-fill) padding-box, var(--chrome-rim) border-box;
+    box-shadow: var(--chrome-panel-shadow);
+  }
+  .chrome-alert[data-tone="danger"] { --s0: #edc2bd; --s1: #8a2620; --s2: #ffa99f; --f0: #ffe6e2; --f1: #a3231a; --f2: #ff8a80; --i0: #ec5548; --i1: #b8241b; --g: 184, 36, 27; }
+  .chrome-alert[data-tone="warning"] { --s0: #f1dcb4; --s1: #7a4c00; --s2: #f1c97c; --f0: #fff1d6; --f1: #8a5600; --f2: #e9b65a; --i0: #e2a43a; --i1: #a86a00; --g: 168, 106, 0; }
+  .chrome-alert[data-tone="success"] { --s0: #bfe5d6; --s1: #0b5a3e; --s2: #8fdcbc; --f0: #e2f7ee; --f1: #0a6a48; --f2: #6fd0a8; --i0: #2fb07e; --i1: #0a7a52; --g: 10, 122, 82; }
+  .chrome-alert__signal {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #fff;
+    background: linear-gradient(180deg, var(--f0), var(--f1) 50%, var(--f2)) padding-box, linear-gradient(180deg, var(--s0), var(--s1) 50%, var(--s2)) border-box;
+    box-shadow: 0 4px 8px -4px rgba(var(--g), 0.6);
+  }
+  .chrome-alert__signal::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    z-index: -1;
+    border-radius: 5.5px;
+    background: linear-gradient(180deg, var(--i0), var(--i1));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .chrome-alert__signal svg { width: 14px; height: 14px; stroke-width: 2.4; }
+  .chrome-alert__content { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+  .chrome-alert__title { font-size: 13px; line-height: 18px; font-weight: 600; }
+  .chrome-alert__description { font-size: 12.5px; line-height: 18px; color: var(--chrome-text-2); }
+  .chrome-alert__action { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 8px; font-size: 12.5px; line-height: 16px; }
+
+  /* ---------- Breadcrumb ---------- */
+  .chrome-breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 18px; }
+  .chrome-breadcrumb li { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .chrome-breadcrumb a { color: var(--chrome-text-2); text-decoration: none; border-radius: 4px; transition: color 0.15s; }
+  .chrome-breadcrumb a:hover { color: var(--chrome-text); }
+  .chrome-breadcrumb [aria-current="page"] { color: var(--chrome-text); font-weight: 600; }
+  .chrome-breadcrumb__separator { display: inline-flex; color: var(--chrome-muted-glyph); filter: drop-shadow(0 1px 0 var(--chrome-engrave-light)); }
+  .chrome-breadcrumb__separator svg { width: 12px; height: 12px; }
+
+  /* ---------- Code block: a smoked chrome panel on both themes ---------- */
+  .chrome-code-block {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: #c8c8cc;
+    background: linear-gradient(180deg, #1c1e1e, #121414) padding-box, linear-gradient(180deg, #8a8a8a, #1a1a1a 50%, #4f6b66) border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 12px 22px -14px rgba(0, 0, 0, 0.6);
+  }
+  .chrome-code-block__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 6px 0 14px;
+    font: 400 12px/16px var(--chrome-font-mono);
+    color: #a1a1aa;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+    border-bottom: 1px solid rgba(0, 0, 0, 0.7);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .chrome-code-block__header > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chrome-code-block__header small { font: inherit; color: #8a8a94; }
+  .chrome-code-block__header button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: #d4d4d8;
+    background: linear-gradient(180deg, #3a3d3d, #151717) padding-box, linear-gradient(180deg, #8a8a8a, #1a1a1a 50%, #4f6b66) border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    cursor: pointer;
+  }
+  .chrome-code-block__header button:hover { color: #fff; }
+  .chrome-code-block__header button:focus-visible { outline-color: #4b78ff; }
+  .chrome-code-block__header svg { width: 13px; height: 13px; }
+  .chrome-code-block[data-copy-state="copied"] .chrome-code-block__header button { color: #3fbf8f; }
+  .chrome-code-block[data-copy-state="error"] .chrome-code-block__header button { color: #ff6b5e; }
+  .chrome-code-block pre { margin: 0; padding: 12px 16px 14px; overflow-x: auto; font: 400 13px/22px var(--chrome-font-mono); white-space: pre; }
+  .chrome-code-block code { font: inherit; }
+  .chrome-code-block :is(.k) { color: #7b9dff; }
+  .chrome-code-block :is(.s) { color: #e7e7ea; }
+  .chrome-code-block :is(.t) { color: #fff; }
+  .chrome-code-block :is(.c) { color: #808089; }
+  .chrome-code-block :is(.a) { color: #a1a1aa; }
+
+  /* ---------- Divider: engraved, a dark hairline over a light lip (1px in layout) ---------- */
+  .chrome-divider { flex: none; border: 0; margin: 0; }
+  .chrome-divider[data-orientation="horizontal"]:not(:has(> span)) { height: 1px; background: var(--chrome-engrave-dark); box-shadow: 0 1px 0 var(--chrome-engrave-light); }
+  .chrome-divider[data-orientation="vertical"] { align-self: stretch; width: 2px; min-height: 16px; background: linear-gradient(90deg, var(--chrome-engrave-dark) 50%, var(--chrome-engrave-light) 50%); }
+  .chrome-divider[data-orientation="horizontal"]:has(> span) { display: flex; align-items: center; gap: 8px; }
+  .chrome-divider[data-orientation="horizontal"]:has(> span)::before,
+  .chrome-divider[data-orientation="horizontal"]:has(> span)::after { content: ""; flex: 1; height: 1px; background: var(--chrome-engrave-dark); box-shadow: 0 1px 0 var(--chrome-engrave-light); }
+  .chrome-divider > span {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--chrome-text-2);
+    white-space: nowrap;
+    background: var(--chrome-plate) padding-box, var(--chrome-plate-rim) border-box;
+    box-shadow: var(--chrome-lift);
+  }
+
+  /* ---------- Empty state: an emblem object, a title and one line ---------- */
+  .chrome-empty-state { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; text-align: center; color: var(--chrome-text); }
+  .chrome-empty-state__icon { display: grid; place-items: center; margin-bottom: 6px; color: var(--chrome-text-2); }
+  .chrome-empty-state__icon > svg:not(.chrome-emblem) { width: 28px; height: 28px; }
+  .chrome-emblem { display: block; width: 80px; height: 44px; overflow: visible; }
+  .chrome-empty-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .chrome-empty-state p { max-width: 320px; margin: 0; font-size: 13px; line-height: 19px; color: var(--chrome-text-2); text-wrap: pretty; }
+  .chrome-empty-state__action { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+  .chrome-empty-state[data-compact] { padding: 12px; }
+  .chrome-empty-state[data-compact] h3 { font-size: 12.5px; line-height: 18px; }
+  .chrome-empty-state[data-compact] p { max-width: 220px; font-size: 12px; line-height: 16px; }
+  .chrome-empty-state[data-compact] .chrome-empty-state__action { margin-top: 8px; }
+
+  /* ---------- File dropzone: a deeper well with a dashed cut and a satin port for the glyph ---------- */
+  .chrome-dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 92px;
+    padding: 14px 16px;
+    border: 1.5px dashed var(--chrome-drop-border);
+    border-radius: 12px;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 18px;
+    color: var(--chrome-text);
+    background: var(--chrome-drop-fill);
+    box-shadow: var(--chrome-drop-shadow);
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .chrome-dropzone:hover { border-color: var(--chrome-text-3); }
+  .chrome-dropzone[data-dragging] { border-color: var(--chrome-cobalt); background: rgba(20, 71, 230, 0.06); }
+  .chrome-dropzone[data-disabled] { opacity: 0.55; cursor: not-allowed; }
+  .chrome-dropzone__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .chrome-dropzone__icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-bottom: 4px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: var(--chrome-text);
+    background: var(--chrome-plate) padding-box, var(--chrome-rim) border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 6px -3px rgba(40, 60, 56, 0.5);
+  }
+  .chrome-dropzone__icon svg { width: 14px; height: 14px; stroke-width: 1.8; }
+  .chrome-dropzone strong { font-weight: 600; }
+  .chrome-dropzone strong + span { font-size: 12px; line-height: 16px; color: var(--chrome-text-3); }
+  .chrome-dropzone__browse { margin-top: 4px; font-weight: 600; color: var(--chrome-cobalt-text); }
+
+  /* ---------- Key hint: chrome keycaps with a satin top and a 1px lip ---------- */
+  .chrome-key-hint { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  /* on a polished (light satin) button the cap is etched into the pill rather than raised */
+  .chrome-button[data-finish="polished"] .chrome-key-hint kbd {
+    color: #27272a;
+    background: rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+    border-color: transparent;
+  }
+  .chrome-key-hint kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font: 500 11.5px/1 var(--chrome-font-sans);
+    color: var(--chrome-kbd-text);
+    background: var(--chrome-kbd-fill) padding-box, var(--chrome-kbd-rim) border-box;
+    box-shadow: var(--chrome-kbd-shadow);
+  }
+
+  /* ---------- Meter: a labelled track, or recessed cells when segmented ---------- */
+  .chrome-meter { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .chrome-meter__meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; line-height: 18px; }
+  .chrome-meter__meta output { color: var(--chrome-text-2); font-variant-numeric: tabular-nums; }
+  .chrome-meter[data-tone="success"] .chrome-meter__track > span { background: linear-gradient(180deg, #a6ecd0, #2fb07e 45%, #0a7a52); }
+  .chrome-meter[data-tone="warning"] .chrome-meter__track > span { background: linear-gradient(180deg, #ffe4b0, #e2a43a 45%, #a86a00); }
+  .chrome-meter[data-tone="danger"] .chrome-meter__track > span { background: linear-gradient(180deg, #ffb2aa, #ec5548 45%, #b8241b); }
+  .chrome-meter[data-tone="neutral"] .chrome-meter__track > span { background: linear-gradient(180deg, #d5d8d8, #818c8a); }
+  .chrome-meter__cells { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+  .chrome-meter__cells > i {
+    height: 10px;
+    border-radius: 3px;
+    background: var(--chrome-track-fill);
+    box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.16), 0 1px 0 var(--chrome-engrave-light);
+  }
+  .chrome-meter__cells > i[data-on] {
+    background: linear-gradient(180deg, #c9d5ff 0%, #4f7bff 34%, #1a37a8 54%, #2f5fff 78%, #8fa9ff 100%);
+    box-shadow: inset 0 0 0 0.5px rgba(11, 38, 135, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 2px -1px rgba(11, 38, 135, 0.6);
+  }
+  .chrome-meter[data-tone="warning"] .chrome-meter__cells > i[data-on] {
+    background: linear-gradient(180deg, #ffe4b0 0%, #e2a43a 34%, #8a5600 54%, #b8790f 78%, #f1c97c 100%);
+    box-shadow: inset 0 0 0 0.5px rgba(90, 56, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 2px -1px rgba(90, 56, 0, 0.6);
+  }
+  .chrome-meter[data-tone="danger"] .chrome-meter__cells > i[data-on] {
+    background: linear-gradient(180deg, #ffd0ca 0%, #ec5548 34%, #8a2620 54%, #c8352a 78%, #ff9f95 100%);
+    box-shadow: inset 0 0 0 0.5px rgba(110, 20, 14, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 2px -1px rgba(110, 20, 14, 0.6);
+  }
+  .chrome-meter[data-tone="success"] .chrome-meter__cells > i[data-on] {
+    background: linear-gradient(180deg, #c6f2df 0%, #2fb07e 34%, #0b5a3e 54%, #1a8f63 78%, #8fdcbc 100%);
+    box-shadow: inset 0 0 0 0.5px rgba(5, 60, 40, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 2px -1px rgba(5, 60, 40, 0.6);
+  }
+
+  /* ---------- Pagination: the current page is a small satin chrome key ---------- */
+  .chrome-pagination { display: flex; align-items: center; gap: 3px; }
+  .chrome-pagination ol { display: flex; align-items: center; gap: 3px; margin: 0; padding: 0; list-style: none; }
+  .chrome-pagination button {
+    display: grid;
+    place-items: center;
+    min-width: 26px;
+    height: 28px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 13px;
+    color: var(--chrome-text-2);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: color 0.15s, background-color 0.15s;
+  }
+  .chrome-pagination button:hover:not(:disabled, [aria-current="page"]) { color: var(--chrome-text); background: var(--chrome-quiet-hover); }
+  .chrome-pagination > button {
+    width: 28px;
+    color: var(--chrome-text);
+    background: var(--chrome-plate) padding-box, var(--chrome-plate-rim) border-box;
+    box-shadow: var(--chrome-lift);
+  }
+  .chrome-pagination > button:hover:not(:disabled) { background: var(--chrome-plate) padding-box, var(--chrome-rim-hover) border-box; }
+  .chrome-pagination > button svg { width: 14px; height: 14px; }
+  .chrome-pagination > button:disabled { color: var(--chrome-text-3); box-shadow: none; opacity: 0.55; cursor: not-allowed; }
+  .chrome-pagination button[aria-current="page"] {
+    padding: 1.5px;
+    font-weight: 600;
+    color: var(--chrome-pill-text);
+    background: var(--chrome-pill-inner) content-box, var(--chrome-pill-ring) padding-box, var(--chrome-pill-stroke) border-box;
+    box-shadow: var(--chrome-pill-shadow);
+  }
+  .chrome-pagination__ellipsis { min-width: 18px; padding-bottom: 6px; text-align: center; color: var(--chrome-text-3); }
+
+  /* ---------- Search field: the input well with a search glyph and a clear key ---------- */
+  .chrome-search-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .chrome-search-field > label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--chrome-text); }
+  .chrome-search-field__control > svg { width: 14px; height: 14px; flex: none; color: var(--chrome-text-3); }
+  .chrome-search-field__control:has(.chrome-search-field__clear) { padding-right: 4px; }
+  .chrome-search-field__control input::-webkit-search-cancel-button { display: none; }
+  .chrome-search-field__clear {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    color: var(--chrome-text-2);
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.15s, background-color 0.15s;
+  }
+  .chrome-search-field__clear:hover { color: var(--chrome-text); background: var(--chrome-ghost-hover); }
+  .chrome-search-field__clear svg { width: 14px; height: 14px; }
+  .chrome-search-field__shortcut { display: inline-flex; flex: none; }
+  .chrome-search-field__shortcut:not(:has(.chrome-key-hint, kbd)) {
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font: 500 11.5px/1 var(--chrome-font-sans);
+    color: var(--chrome-kbd-text);
+    background: var(--chrome-kbd-fill) padding-box, var(--chrome-kbd-rim) border-box;
+    box-shadow: var(--chrome-kbd-shadow);
+  }
+
+  /* ---------- Segmented control: a recessed pill tray; the pressed item is a small satin chrome pill ---------- */
+  .chrome-segmented {
+    position: relative;
+    display: inline-flex;
+    gap: 2px;
+    max-width: 100%;
+    padding: 2px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--chrome-well) padding-box, var(--chrome-rim) border-box;
+    box-shadow: var(--chrome-well-shadow);
+  }
+  .chrome-segmented button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--chrome-text-2);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .chrome-segmented[data-size="sm"] button { height: 24px; padding: 0 10px; font-size: 12px; }
+  .chrome-segmented button > span[aria-hidden] { display: inline-flex; }
+  .chrome-segmented button svg { width: 14px; height: 14px; }
+  .chrome-segmented button:is(:hover, [data-hover]):not(:disabled) { color: var(--chrome-text); }
+  .chrome-segmented button:focus-visible { outline-offset: 0; }
+  .chrome-segmented button[aria-pressed="true"] {
+    isolation: isolate;
+    color: var(--chrome-pill-text);
+    background: var(--chrome-pill-stroke);
+    box-shadow: var(--chrome-pill-shadow);
+  }
+  .chrome-segmented button[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    border: 2px solid transparent;
+    border-radius: inherit;
+    background: var(--chrome-pill-inner) padding-box, var(--chrome-pill-ring) border-box;
+  }
+  .chrome-segmented button:disabled { color: var(--chrome-text-3); cursor: not-allowed; opacity: 0.6; }
+  /* the sliding pill (placed by SegmentedControl): same build as the pressed button, under the labels */
+  .chrome-segmented > button { z-index: 1; }
+  .chrome-segmented__thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--chrome-segment-w, 0px);
+    height: var(--chrome-segment-h, 0px);
+    border-radius: 999px;
+    pointer-events: none;
+    opacity: 0;
+    isolation: isolate;
+    background: var(--chrome-pill-stroke);
+    box-shadow: var(--chrome-pill-shadow);
+    transform: translate(var(--chrome-segment-x, 0px), var(--chrome-segment-y, 0px));
+  }
+  .chrome-segmented__thumb::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    border: 2px solid transparent;
+    border-radius: inherit;
+    background: var(--chrome-pill-inner) padding-box, var(--chrome-pill-ring) border-box;
+  }
+  .chrome-segmented[data-chrome-indicator] > .chrome-segmented__thumb { opacity: 1; }
+  .chrome-segmented[data-chrome-indicator]:has(> button[aria-pressed="true"]:disabled) > .chrome-segmented__thumb { opacity: 0.6; }
+  .chrome-segmented[data-chrome-indicator] > button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+  .chrome-segmented[data-chrome-indicator] > button[aria-pressed="true"]::before { content: none; }
+  /* the move is a transform; the width follows on the same curve so labels of different lengths hand over cleanly
+     (an absolutely positioned pill, so nothing around it reflows) */
+  .chrome-segmented[data-chrome-indicator="ready"] > .chrome-segmented__thumb {
+    transition:
+      transform var(--chrome-duration-travel) var(--chrome-ease-in-out),
+      width var(--chrome-duration-travel) var(--chrome-ease-in-out),
+      opacity var(--chrome-duration-fast) ease;
+  }
+
+  /* ---------- Skeleton: recessed grooves with one satin sheen sweeping across ---------- */
+  .chrome-skeleton {
+    position: relative;
+    display: block;
+    height: 36px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--chrome-skeleton-fill);
+    box-shadow: var(--chrome-skeleton-shadow);
+  }
+  /* the satin sheen is its own layer, swept with a transform so the loop stays on the compositor */
+  .chrome-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 30%, var(--chrome-skeleton-sheen) 50%, transparent 70%);
+    transform: translateX(-100%);
+    animation: chrome-skeleton-sweep 1.8s var(--chrome-ease-in-out) infinite;
+  }
+  @keyframes chrome-skeleton-sweep { to { transform: translateX(100%); } }
+  .chrome-skeleton[data-variant="text"] { height: 8px; border-radius: 4px; }
+  .chrome-skeleton[data-variant="circle"] { width: 32px; height: 32px; flex: none; border-radius: 50%; }
+
+  /* ---------- Spinner: a line ring in the current colour, or a chrome comet in a recessed groove ---------- */
+  .chrome-spinner { display: inline-flex; flex: none; vertical-align: middle; }
+  .chrome-spinner > span[aria-hidden] {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid color-mix(in srgb, currentColor 22%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: chrome-spin 0.8s linear infinite;
+  }
+  .chrome-spinner[data-size="sm"] > span[aria-hidden] { width: 12px; height: 12px; }
+  .chrome-spinner[data-size="lg"] > span[aria-hidden] { width: 18px; height: 18px; border-width: 2px; }
+  .chrome-spinner:is([data-finish="cobalt"], [data-finish="silver"]) > span[aria-hidden] {
+    --d: 24px;
+    --w: 3px;
+    --c0: 28, 68, 214; --c1: #1c44d6; --c2: #7f9cff; --c3: #e3eaff; --c4: #2346d8;
+    width: var(--d);
+    height: var(--d);
+    border: 0;
+    background:
+      conic-gradient(from 0deg, rgba(var(--c0), 0) 0deg 60deg, rgba(var(--c0), 0.55) 200deg, var(--c1) 290deg, var(--c2) 330deg, var(--c3) 346deg, var(--c4) 360deg),
+      radial-gradient(farthest-side, var(--chrome-spinner-groove-a) calc(100% - var(--w)), var(--chrome-spinner-groove-b) calc(100% - var(--w) * 0.45), var(--chrome-spinner-groove-c) 100%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--w) - 0.6px), #000 calc(100% - var(--w)));
+    mask: radial-gradient(farthest-side, transparent calc(100% - var(--w) - 0.6px), #000 calc(100% - var(--w)));
+    animation-duration: 0.9s;
+  }
+  .chrome-spinner[data-finish="silver"] > span[aria-hidden] { --c0: 107, 112, 114; --c1: #5d6264; --c2: #c9cdd0; --c3: #fff; --c4: #7d8384; }
+  .chrome-spinner:is([data-finish="cobalt"], [data-finish="silver"])[data-size="sm"] > span[aria-hidden] { --d: 16px; --w: 2.5px; }
+  .chrome-spinner:is([data-finish="cobalt"], [data-finish="silver"])[data-size="lg"] > span[aria-hidden] { --d: 32px; --w: 3.5px; }
+
+  /* ---------- Stat ---------- */
+  .chrome-stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .chrome-stat__label { font-size: 12.5px; line-height: 18px; color: var(--chrome-text-2); }
+  .chrome-stat__value { font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .chrome-stat__delta { font-size: 12.5px; line-height: 18px; font-weight: 600; color: var(--chrome-text-2); font-variant-numeric: tabular-nums; }
+  .chrome-stat[data-sentiment="positive"] .chrome-stat__delta { color: var(--chrome-mint); }
+  .chrome-stat[data-sentiment="negative"] .chrome-stat__delta { color: var(--chrome-enamel-text); }
+  .chrome-stat__description { font-size: 12px; line-height: 16px; color: var(--chrome-text-3); }
+
+  /* ---------- Status: a glossy LED in a tiny metal bezel (box-shadow, so the 6px box is unchanged) ---------- */
+  .chrome-status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--chrome-text); white-space: nowrap; }
+  .chrome-status > i {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    color: #52525b;
+    background:
+      radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 1.4px),
+      radial-gradient(circle at 50% 45%, currentColor 50%, color-mix(in srgb, currentColor 82%, #000));
+    box-shadow: var(--chrome-lamp-bezel);
+  }
+  .chrome-status:is([data-tone="success"], [data-tone="ok"]) > i { color: var(--chrome-lamp-ok); }
+  .chrome-status:is([data-tone="accent"], [data-tone="info"]) > i { color: var(--chrome-cobalt-2); }
+  .chrome-status:is([data-tone="warning"], [data-tone="warn"]) > i { color: var(--chrome-lamp-warn); }
+  .chrome-status:is([data-tone="danger"], [data-tone="bad"]) > i { color: var(--chrome-enamel); }
+  .chrome-status:is([data-tone="danger"], [data-tone="bad"]) { color: var(--chrome-enamel-text); }
+  .chrome-status:is([data-tone="neutral"], [data-tone="off"]) { color: var(--chrome-text-2); }
+  .chrome-toggle-button .chrome-status { margin: 0 2px; }
+  .chrome-status[data-pulse] > i { box-shadow: var(--chrome-lamp-bezel), 0 0 0 4.5px color-mix(in srgb, currentColor 20%, transparent); }
+
+  /* ---------- Stepper: chrome beads on a recessed groove with a cobalt chrome fill ---------- */
+  .chrome-stepper { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+  .chrome-stepper li { position: relative; min-width: 0; }
+  .chrome-stepper li > :is(button, div) {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+  }
+  .chrome-stepper li > button { cursor: pointer; }
+  .chrome-stepper li > button:disabled { cursor: not-allowed; opacity: 0.55; }
+  /* the groove into each step from the one before it; cobalt once that step is reached */
+  .chrome-stepper li + li::before {
+    content: "";
+    position: absolute;
+    top: 10.5px;
+    right: 50%;
+    left: -50%;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--chrome-track-fill);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.16), 0 1px 0 var(--chrome-engrave-light);
+  }
+  .chrome-stepper li:is([data-state="complete"], [data-state="current"]) + li:is([data-state="complete"], [data-state="current"])::before {
+    background: linear-gradient(180deg, #8fa9ff, #1c44d6 55%, #0d2a8a);
+    box-shadow: 0 1px 2px -0.5px rgba(31, 70, 220, 0.5);
+  }
+  .chrome-stepper__index {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-bottom: 6px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    font: 600 11.5px/1 var(--chrome-font-sans);
+    color: var(--chrome-text-2);
+    background: var(--chrome-well) padding-box, var(--chrome-rim) border-box;
+    box-shadow: var(--chrome-well-shadow-sm);
+  }
+  .chrome-stepper__index svg { width: 12px; height: 12px; stroke-width: 2.2; }
+  [data-state="complete"] > * > .chrome-stepper__index {
+    color: #fff;
+    background: linear-gradient(180deg, #eef2ff, #1a37a8 50%, #7f9cff) padding-box, linear-gradient(180deg, #c9d3f0, #24398a 50%, #8fa9ff) border-box;
+    box-shadow: 0 3px 6px -3px rgba(31, 70, 220, 0.65);
+  }
+  [data-state="complete"] > * > .chrome-stepper__index::before,
+  [data-state="current"] > * > .chrome-stepper__index::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(60% 55% at 34% 22%, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, #4f7bff, #1c44d6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  [data-state="current"] > * > .chrome-stepper__index {
+    color: var(--chrome-cobalt-text);
+    background: linear-gradient(180deg, #eef2ff, #1a37a8 50%, #7f9cff) padding-box, linear-gradient(180deg, #c9d3f0, #24398a 50%, #8fa9ff) border-box;
+    box-shadow: var(--chrome-halo);
+  }
+  [data-state="current"] > * > .chrome-stepper__index::before { inset: 2.5px; background: var(--chrome-step-face); }
+  .chrome-stepper__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .chrome-stepper__copy strong { font-size: 12.5px; line-height: 18px; font-weight: 400; color: var(--chrome-text-2); }
+  .chrome-stepper__copy small { font-size: 12px; line-height: 16px; color: var(--chrome-text-3); }
+  [data-state="complete"] .chrome-stepper__copy strong { color: var(--chrome-text); }
+  [data-state="current"] .chrome-stepper__copy strong { color: var(--chrome-text); font-weight: 600; }
+  [data-state="current"] .chrome-stepper__copy small { color: var(--chrome-cobalt-text); }
+  .chrome-stepper[data-orientation="vertical"] { grid-auto-flow: row; gap: 14px; }
+  .chrome-stepper[data-orientation="vertical"] li > :is(button, div) { flex-direction: row; align-items: flex-start; gap: 12px; text-align: left; }
+  .chrome-stepper[data-orientation="vertical"] .chrome-stepper__index { margin: 0; }
+  .chrome-stepper[data-orientation="vertical"] .chrome-stepper__copy { padding-top: 3px; }
+  .chrome-stepper[data-orientation="vertical"] li + li::before { top: -14px; bottom: auto; left: 15px; right: auto; width: 3px; height: 14px; }
+
+  /* ---------- Table: a faint satin header band; rows carry the hover wash ---------- */
+  .chrome-table-frame { position: relative; min-width: 0; }
+  /* relative: keeps visually hidden header text inside the scroll box */
+  .chrome-table-shell { position: relative; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .chrome-table-shell[data-sticky-header] { max-height: var(--chrome-table-max-height, 480px); overflow-y: auto; }
+  .chrome-table-shell[data-sticky-header] th { position: sticky; top: 0; z-index: 1; backdrop-filter: blur(8px); }
+  .chrome-table-shell:focus-visible { outline-offset: -2px; }
+  .chrome-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--chrome-text); }
+  .chrome-table th {
+    height: 36px;
+    padding: 0 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--chrome-text-3);
+    border-bottom: 1px solid var(--chrome-table-line);
+    background: var(--chrome-th-fill);
+    box-shadow: var(--chrome-th-shadow);
+  }
+  .chrome-table td {
+    height: 44px;
+    padding: 0 16px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--chrome-table-line);
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.12s;
+  }
+  .chrome-table tbody tr:is(:hover, [data-hover]) td { background: var(--chrome-row-hover); }
+  .chrome-table tr:last-child td { border-bottom: 0; }
+  .chrome-table td > .chrome-status { display: flex; }
+  .chrome-table td:is(.r, [data-align="right"]) > .chrome-status { justify-content: flex-end; }
+  .chrome-table :is(th, td)[data-align="right"],
+  .chrome-table :is(th, td).r { text-align: right; }
+  .chrome-table[data-density="compact"] th { height: 28px; padding: 0 10px; font-size: 11.5px; }
+  .chrome-table[data-density="compact"] td { height: 32px; padding: 0 10px; font-size: 12px; }
+  .chrome-table__scroll-hint {
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 6px 12px 0;
+    font-size: 11.5px;
+    color: var(--chrome-text-3);
+  }
+  .chrome-table__scroll-hint svg { width: 12px; height: 12px; }
+  .chrome-table-frame[data-scrollable]:not([data-at-end]) .chrome-table__scroll-hint { display: flex; }
+
+  /* ---------- Timeline: metal beads on an engraved groove; the accent bead is cobalt ---------- */
+  .chrome-timeline { position: relative; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0 0 0 20px; list-style: none; }
+  .chrome-timeline li { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .chrome-timeline li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 18px;
+    bottom: -14px;
+    left: -16px;
+    width: 2px;
+    background: linear-gradient(90deg, var(--chrome-engrave-dark) 50%, var(--chrome-engrave-light) 50%);
+  }
+  .chrome-timeline__marker {
+    position: absolute;
+    top: 4px;
+    left: -20px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 30%, #fff 0, #eef0f0 22%, #9aa0a2 55%, #3e4244 85%, #25282a 100%);
+    box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.3);
+  }
+  [data-tone="accent"] > .chrome-timeline__marker {
+    background: radial-gradient(circle at 36% 30%, #fff 0, #c9d5ff 20%, #3f6dff 55%, #1238c4 85%, #0b2687 100%);
+    box-shadow: 0 0 0 3px rgba(20, 71, 230, 0.14), 0 1px 2px rgba(11, 38, 135, 0.5);
+  }
+  [data-tone="success"] > .chrome-timeline__marker { background: radial-gradient(circle at 36% 30%, #fff 0, #c6f2df 20%, #2fb07e 55%, #0b6a48 85%, #06432d 100%); }
+  [data-tone="warning"] > .chrome-timeline__marker { background: radial-gradient(circle at 36% 30%, #fff 0, #ffe4b0 20%, #e2a43a 55%, #8a5600 85%, #5a3800 100%); }
+  [data-tone="danger"] > .chrome-timeline__marker { background: radial-gradient(circle at 36% 30%, #fff 0, #ffd0ca 20%, #ec5548 55%, #a3231a 85%, #6e140e 100%); }
+  .chrome-timeline li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .chrome-timeline strong { font-size: 12.5px; line-height: 18px; font-weight: 400; }
+  .chrome-timeline p { margin: 0; font-size: 12px; line-height: 16px; color: var(--chrome-text-2); }
+  .chrome-timeline time { font-size: 12px; line-height: 16px; color: var(--chrome-text-3); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Toggle button: a graphite button that, pressed, sits pushed into a chrome-rimmed well ---------- */
+  .chrome-toggle-button[aria-pressed="true"] {
+    --sh: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+    --sh-down: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+    --chrome-button-fg: var(--chrome-text);
+    border-color: transparent;
+    background: var(--chrome-well) padding-box, var(--chrome-rim) border-box;
+  }
+  .chrome-toggle-button[aria-pressed="true"]:not(:disabled):is(:hover, [data-hover]) { border-color: transparent; background: var(--chrome-well) padding-box, var(--chrome-rim-hover) border-box; }
+  .chrome-toggle-button[aria-pressed="true"]:not(:disabled):is(:active, [data-active]) { background: var(--chrome-well) padding-box, var(--chrome-rim) border-box; }
+  .chrome-toggle-button[aria-pressed="true"] svg { color: var(--chrome-cobalt-text); }
+
+  /* ---------- Toolbar: a raised satin strip; its keys are quiet until pressed into a rimmed well ---------- */
+  .chrome-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--chrome-plate);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px var(--chrome-line-2), var(--chrome-lift);
+  }
+  .chrome-toolbar[data-orientation="vertical"] { flex-direction: column; align-items: stretch; }
+  .chrome-toolbar > .chrome-divider[data-orientation="vertical"] { align-self: center; height: 16px; min-height: 0; margin: 0 4px; }
+  .chrome-toolbar > :is(.chrome-button, .chrome-toggle-button) {
+    --sh: none;
+    --sh-down: none;
+    height: 28px;
+    min-width: 28px;
+    padding: 0 8px;
+    border-color: transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 13px;
+  }
+  .chrome-toolbar > .chrome-icon-button { padding: 0; }
+  .chrome-toolbar > :is(.chrome-button, .chrome-toggle-button):not(:disabled, [aria-pressed="true"]):is(:hover, [data-hover]) { border-color: transparent; background: var(--chrome-quiet-hover); }
+  .chrome-toolbar > .chrome-toggle-button[aria-pressed="true"] {
+    --sh: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+    border-color: transparent;
+    background: var(--chrome-well) padding-box, var(--chrome-rim) border-box;
+  }
+}

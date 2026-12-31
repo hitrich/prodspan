@@ -1,0 +1,132 @@
+.ps-decision-readings,
+.ps-decision-impact {
+  --reading-ink: var(--ps-helper-ink, var(--text-primary));
+  --reading-mark: var(--ps-helper-mark, var(--accent-graphic));
+  font-variant-numeric: tabular-nums;
+}
+.ps-decision-readings > div {
+  border-block-start: 1px solid var(--ps-line);
+}
+.ps-decision-readings > div:last-child {
+  border-block-end: 1px solid var(--ps-line);
+}
+.ps-decision-readings > div[data-open="true"] {
+  background: color-mix(in srgb, var(--reading-mark) 8%, transparent);
+}
+.ps-decision-readings button {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto 15px;
+  align-items: center;
+  width: 100%;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 9px 8px 12px;
+  color: var(--text-primary);
+  text-align: start;
+  font: inherit;
+  font-weight: 570;
+  line-height: 1.35;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.ps-decision-readings button:focus-visible {
+  outline: 2px solid var(--reading-mark);
+  outline-offset: -2px;
+}
+.ps-decision-readings button > svg {
+  color: var(--text-secondary);
+}
+.ps-decision-readings button[aria-expanded="true"],
+.ps-decision-readings button[aria-expanded="true"] > svg {
+  color: var(--reading-ink);
+}
+.ps-decision-readings button[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+.ps-decision-value,
+.ps-decision-value > span[data-level],
+.ps-decision-impact > span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.ps-decision-value > span[data-level="high"] {
+  color: var(--status-critical-text);
+  font-weight: 600;
+}
+.ps-decision-detail:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  padding: 0 15px 14px 38px;
+  text-wrap: pretty;
+  color: var(--text-secondary);
+}
+.ps-decision-detail strong,
+.ps-decision-impact strong {
+  color: var(--text-primary);
+}
+.ps-decision-detail b {
+  color: var(--reading-ink);
+  white-space: nowrap;
+  font-weight: 600;
+  margin-inline-end: 2px;
+}
+.ps-decision-detail b svg {
+  display: inline;
+  vertical-align: -2px;
+}
+.ps-decision-rating {
+  display: grid;
+  grid-template-columns: repeat(5, clamp(7px, 3.2cqi, 14px));
+  gap: 3px;
+  margin-inline-end: 3px;
+}
+.ps-decision-rating i {
+  height: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text-secondary) 18%, transparent);
+}
+.ps-decision-rating i[data-filled="true"] {
+  background: var(--reading-mark);
+}
+.ps-decision-readings button[aria-expanded="true"] .ps-decision-rating i {
+  transform: scaleY(1.22);
+}
+.ps-decision-impact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+}
+.ps-decision-impact svg {
+  color: var(--reading-ink);
+}
+@container answer (max-width: 310px) {
+  .ps-decision-readings button {
+    gap: 6px;
+    padding-inline: 8px 5px;
+  }
+  .ps-decision-detail:not([hidden]) {
+    padding-inline: 31px 9px;
+  }
+  .ps-decision-rating {
+    gap: 2px;
+  }
+}
+@media (hover: hover) {
+  .ps-decision-readings button:hover {
+    background: color-mix(in srgb, var(--reading-mark) 7%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-decision-readings > div {
+    transition: background-color 140ms var(--ease);
+  }
+  .ps-decision-readings button > svg:last-child,
+  .ps-decision-rating i {
+    transition: transform 150ms ease;
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "@prodspan/ai-expert",
+  "type": "module",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./api": "./src/api.ts",
+    "./briefing": "./src/briefing.ts"
+  },
+  "scripts": {
+    "test": "vitest run --root ../.. packages/ai-expert",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "skills:validate": "tsx src/runtime/skills.ts"
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.2.0",
+    "@prodspan/agent-bridge": "workspace:*",
+    "@prodspan/comp-intel": "workspace:*",
+    "@prodspan/db": "workspace:*",
+    "@prodspan/domain": "workspace:*",
+    "@prodspan/idea-gtm": "workspace:*",
+    "@prodspan/security": "workspace:*",
+    "@prodspan/query-lang": "workspace:*",
+    "fastify": "^5.6.0",
+    "ioredis": "^5.7.0",
+    "ws": "^8.18.3",
+    "yaml": "^2.8.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1"
+  }
+}

@@ -1,0 +1,31 @@
+app = "prodspan-api"
+primary_region = "ams"
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "api"
+
+[env]
+  HOST = "::"
+  PORT = "4000"
+  NODE_OPTIONS = "--max-old-space-size=240"
+  PRODSPAN_ORIGIN = "https://prodspan-web.fly.dev"
+  PRODSPAN_DEMO = "false"
+  PRODSPAN_ALLOW_SIGNUP = "false"
+  PRODSPAN_TELEMETRY = "false"
+  PRODSPAN_ARTIFACT_STORAGE = "s3"
+
+[checks.ready]
+  type = "http"
+  port = 4000
+  interval = "15s"
+  timeout = "5s"
+  grace_period = "30s"
+  method = "get"
+  path = "/readyz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -1,0 +1,1372 @@
+@layer chrome.reset, chrome.tokens, chrome.components, chrome.motion;
+
+@layer chrome.tokens {
+  /* Ink is the default. Satin is the light theme ("arctic" is its deprecated alias).
+     Every theme difference lives in these tokens, so a nested <ChromeProvider theme="ink"> island just works. */
+  .chrome-root {
+    --chrome-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --chrome-font-display: "Oxanium Variable", "Oxanium", "Plus Jakarta Sans Variable", sans-serif;
+    --chrome-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+    /* palette */
+    --chrome-bg: #050506;
+    --chrome-surface: #0c0c0e;
+    --chrome-surface-2: #111113;
+    --chrome-raised: #161618;
+    --chrome-well-fill: #09090b;
+    --chrome-line: rgba(255, 255, 255, 0.07);
+    --chrome-line-2: rgba(255, 255, 255, 0.12);
+    --chrome-text: #f4f4f5;
+    --chrome-text-2: #a1a1aa;
+    --chrome-text-3: #8a8a94;
+    --chrome-cobalt: #1f55ff;
+    --chrome-cobalt-2: #3a6bff;
+    --chrome-cobalt-text: #7b9dff;
+    --chrome-enamel: #e5372a;
+    --chrome-enamel-text: #ff6b5e;
+    --chrome-mint: #3fbf8f;
+    --chrome-amber: #e8a33a;
+    --chrome-focus: #4b78ff;
+
+    /* the chrome build: one rim, one recessed well, one cobalt rim + halo, one small satin pill */
+    --chrome-avatar-edge: rgba(0, 0, 0, 0.7);
+    --chrome-rim: linear-gradient(180deg, #7c7e7e, #2b2c2d 50%, #4a625e);
+    --chrome-rim-hover: linear-gradient(180deg, #a3a5a5, #3c3e3f 50%, #5f7d78);
+    --chrome-rim-sm: linear-gradient(180deg, #8f9191, #636565 50%, #5f7d78);
+    --chrome-rim-sm-hover: linear-gradient(180deg, #a9abab, #757777 50%, #6f8f8a);
+    --chrome-rim-cobalt: linear-gradient(180deg, #c9d3f0, #24398a 50%, #8fa9ff);
+    --chrome-halo: 0 0 0 3px rgba(31, 85, 255, 0.3);
+    --chrome-well: linear-gradient(180deg, #060607, #0c0c0e);
+    --chrome-well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    --chrome-well-shadow-sm: inset 0 1px 2px rgba(0, 0, 0, 0.8), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    --chrome-pill-stroke: linear-gradient(180deg, #7d7f80, #1a1a1a 50%, #4f6b66);
+    --chrome-pill-ring: linear-gradient(180deg, #9c9e9e, #161616 50%, #3d524e);
+    --chrome-pill-inner: linear-gradient(180deg, #363939, #111313);
+    --chrome-pill-text: #f4f4f5;
+    --chrome-pill-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    --chrome-knob-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.7), 0 2px 4px -1px rgba(0, 0, 0, 0.8);
+
+    /* button finishes that change with the theme (the chrome finishes do not) */
+    --chrome-graphite-fill: linear-gradient(180deg, #1c1c1f, #161618);
+    --chrome-graphite-fill-hover: linear-gradient(180deg, #222226, #1a1a1d);
+    --chrome-graphite-fill-active: linear-gradient(180deg, #141416, #19191c);
+    --chrome-graphite-border: rgba(255, 255, 255, 0.09);
+    --chrome-graphite-border-hover: rgba(255, 255, 255, 0.16);
+    --chrome-graphite-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5);
+    --chrome-graphite-shadow-down: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    --chrome-ghost-hover: rgba(255, 255, 255, 0.05);
+    --chrome-ghost-active: rgba(255, 255, 255, 0.08);
+    --chrome-disabled-fill: rgba(255, 255, 255, 0.035);
+    --chrome-disabled-border: rgba(255, 255, 255, 0.07);
+    --chrome-disabled-text: #6e6e78;
+    --chrome-ghost-disabled-text: #5c5c66;
+    --chrome-tint-glow-a: 0.34;
+    --chrome-tint-glow-b: 0.26;
+
+    /* component materials that change with the theme */
+    --chrome-card-fill: #0c0c0e;
+    --chrome-card-border: 1px solid rgba(255, 255, 255, 0.07);
+    --chrome-card-radius: 14px;
+    --chrome-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    --chrome-lit-border: 1px solid transparent;
+    --chrome-lit-fill: linear-gradient(180deg, #0f0f11, #0b0b0d) padding-box, linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08) 26%, rgba(255, 255, 255, 0.04) 72%, rgba(255, 255, 255, 0.14)) border-box;
+    --chrome-lit-shadow: none;
+    --chrome-float-fill: linear-gradient(180deg, #161618, #0e0e10);
+    --chrome-float-rim: linear-gradient(180deg, #8a8a8a, #2a2b2b 34%, #1a1a1a 62%, #4f6b66);
+    --chrome-float-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.6), 0 14px 32px -14px rgba(0, 0, 0, 0.9);
+    --chrome-bezel: linear-gradient(180deg, #5a5c5d, #151616 50%, #3d524e);
+    --chrome-bezel-inner: inset 0 0 0 0.5px rgba(0, 0, 0, 0.8), inset 0 1.5px 0 rgba(255, 255, 255, 0.08);
+    --chrome-scrim: rgba(0, 0, 0, 0.62);
+    --chrome-panel-fill: linear-gradient(180deg, #141416, #0e0e10);
+    --chrome-panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 20px -14px rgba(0, 0, 0, 0.8);
+    --chrome-plate: linear-gradient(180deg, #202123, #141416);
+    --chrome-plate-rim: linear-gradient(180deg, #535556, #1c1d1e 50%, #33453f);
+    --chrome-lift: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5);
+    --chrome-item-fill: linear-gradient(180deg, #27282b, #1a1b1d);
+    --chrome-item-rim: linear-gradient(180deg, #5f6162, #1e1f20 50%, #3f5753);
+    --chrome-engrave-dark: rgba(0, 0, 0, 0.6);
+    --chrome-engrave-light: rgba(255, 255, 255, 0.075);
+    --chrome-input-disabled-fill: transparent;
+    --chrome-input-disabled-border: rgba(255, 255, 255, 0.07);
+    --chrome-kbd-fill: linear-gradient(180deg, #2b2c2f, #18191b);
+    --chrome-kbd-rim: linear-gradient(180deg, #6d6f70, #232425 55%, #3d524e);
+    --chrome-kbd-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.5);
+    --chrome-kbd-text: #a1a1aa;
+    --chrome-lamp-bezel: 0 0 0 0.75px rgba(0, 0, 0, 0.6), 0 -0.5px 0 1.75px #686b6c, 0 0.5px 0 1.75px #1e2021;
+    --chrome-lamp-ok: #3fbf8f;
+    --chrome-lamp-warn: #e8a33a;
+    --chrome-tag-text: #a1a1aa;
+    --chrome-tag-fill: linear-gradient(180deg, #202123, #141416);
+    --chrome-tag-rim: linear-gradient(180deg, #535556, #1c1d1e 50%, #33453f);
+    --chrome-tag-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --chrome-tag-new-text: #9db4ff;
+    --chrome-tag-new-fill: linear-gradient(180deg, #1b2652, #111837);
+    --chrome-tag-new-rim: linear-gradient(180deg, #6f87d8, #18296f 50%, #3e5bb8);
+    --chrome-tag-bad-text: #ff6b5e;
+    --chrome-tag-bad-fill: linear-gradient(180deg, #3a1715, #251010);
+    --chrome-tag-bad-rim: linear-gradient(180deg, #c9695f, #561713 50%, #9b3d35);
+    --chrome-track-fill: linear-gradient(180deg, #08080a, #161618);
+    --chrome-track-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.85), 0 0 0 0.5px rgba(0, 0, 0, 0.9), 0 -0.25px 0 1px #4d4f50, 0 0.25px 0 1px #2c3b38;
+    --chrome-avatar-ring: linear-gradient(180deg, #d9dcdc, #4a4c4c 52%, #7f9c97);
+    --chrome-avatar-face: linear-gradient(180deg, #141416, #1e1e21);
+    --chrome-avatar-text: #e4e4e7;
+    --chrome-avatar-inset: inset 0 1px 1.5px rgba(0, 0, 0, 0.6);
+    --chrome-th-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+    --chrome-th-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --chrome-table-line: rgba(255, 255, 255, 0.07);
+    --chrome-row-hover: rgba(255, 255, 255, 0.04);
+    --chrome-skeleton-fill: linear-gradient(180deg, #141416, #1c1c1f);
+    --chrome-skeleton-sheen: rgba(255, 255, 255, 0.06);
+    --chrome-skeleton-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.04);
+    --chrome-spinner-groove-a: #1a1b1d;
+    --chrome-spinner-groove-b: #2a2c2e;
+    --chrome-spinner-groove-c: #1f2022;
+    --chrome-step-face: linear-gradient(180deg, #1d2a5c, #111837);
+    --chrome-drop-border: rgba(255, 255, 255, 0.2);
+    --chrome-drop-fill: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.02));
+    --chrome-drop-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+    --chrome-quiet-hover: rgba(255, 255, 255, 0.05);
+    --chrome-muted-glyph: #6e6e78;
+    --chrome-segment-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+    --chrome-tooltip-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.6), 0 14px 32px -14px rgba(0, 0, 0, 0.9);
+
+    /* motion and radii */
+    --chrome-radius-sm: 6px;
+    --chrome-radius-md: 10px;
+    --chrome-radius-lg: 14px;
+    --chrome-radius-card: 24px;
+    --chrome-duration-instant: 90ms;
+    --chrome-duration-fast: 140ms;
+    --chrome-duration-base: 240ms;
+    --chrome-duration-slow: 400ms;
+    --chrome-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --chrome-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+    /* motion vocabulary: ease-out for things that enter or leave, ease-in-out for things that travel while visible,
+       a small spring only for knobs, thumbs and the release of a press */
+    --chrome-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --chrome-ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+    --chrome-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+    --chrome-duration-press: 140ms;
+    --chrome-duration-hover: 180ms;
+    --chrome-duration-travel: 280ms;
+    --chrome-duration-menu: 200ms;
+    --chrome-duration-menu-exit: 140ms;
+    --chrome-duration-dialog: 340ms;
+    --chrome-duration-dialog-exit: 230ms;
+    --chrome-duration-sheen: 720ms;
+
+    /* 0.1 names, kept as aliases */
+    --chrome-surface-raised: var(--chrome-raised);
+    --chrome-text-muted: var(--chrome-text-2);
+    --chrome-border: var(--chrome-line-2);
+    --chrome-border-strong: var(--chrome-text-3);
+    --chrome-accent-text: var(--chrome-cobalt-text);
+    --chrome-danger-text: var(--chrome-enamel-text);
+    --chrome-success-text: var(--chrome-mint);
+    --chrome-warning-text: var(--chrome-amber);
+    --chrome-shadow: rgba(0, 0, 0, 0.68);
+    --chrome-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.42), 0 12px 32px rgba(0, 0, 0, 0.36);
+    --chrome-shadow-floating: 0 2px 5px rgba(0, 0, 0, 0.42), 0 28px 76px rgba(0, 0, 0, 0.58);
+
+    color: var(--chrome-text);
+    background-color: var(--chrome-bg);
+    color-scheme: dark;
+    font-family: var(--chrome-font-sans);
+    font-size: 14px;
+    line-height: 20px;
+    /* Jakarta's contextual alternates turn "5xx" into "5×x"; tabular numerals are unaffected */
+    font-feature-settings: "calt" 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .chrome-root:is([data-chrome-theme="satin"], [data-chrome-theme="arctic"]) {
+    --chrome-bg: #e8e9e9;
+    --chrome-surface: #e1e2e2;
+    --chrome-surface-2: #dcdddd;
+    --chrome-raised: #f2f3f3;
+    --chrome-well-fill: #f4f5f5;
+    --chrome-line: rgba(0, 0, 0, 0.08);
+    --chrome-line-2: rgba(0, 0, 0, 0.14);
+    --chrome-text: #202222;
+    --chrome-text-2: #4a4d4d;
+    --chrome-text-3: #5f6363;
+    --chrome-cobalt: #1447e6;
+    --chrome-cobalt-2: #1447e6;
+    --chrome-cobalt-text: #1240d0;
+    --chrome-enamel: #d42e1f;
+    --chrome-enamel-text: #b8261a;
+    --chrome-mint: #0a6a48;
+    --chrome-amber: #8a5600;
+    --chrome-focus: #1f4fe0;
+
+    --chrome-rim: linear-gradient(180deg, #c9c9c9, #686a69 50%, #abc9c4);
+    --chrome-rim-hover: linear-gradient(180deg, #b3b3b3, #4d4f4e 50%, #8fb0aa);
+    --chrome-rim-sm: linear-gradient(180deg, #7c7e7e, #4d4f4e 50%, #658280);
+    --chrome-rim-sm-hover: linear-gradient(180deg, #6b6d6d, #3f4140 50%, #5a7671);
+    --chrome-rim-cobalt: linear-gradient(180deg, #a9b9ee, #24398a 50%, #7f9cff);
+    --chrome-halo: 0 0 0 3px rgba(20, 71, 230, 0.16);
+    --chrome-well: linear-gradient(180deg, #d9dbdb, #e4e5e5 38%, #e9eaea);
+    --chrome-well-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.85);
+    --chrome-well-shadow-sm: inset 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+    --chrome-pill-stroke: linear-gradient(180deg, #c9c9c9, #7b7e7d 50%, #abc9c4);
+    --chrome-pill-ring: linear-gradient(180deg, #f4f4f4, #8e9292 50%, #b3cac6);
+    --chrome-pill-inner: linear-gradient(180deg, #f1f3f3, #c8cecd);
+    --chrome-pill-text: #202222;
+    --chrome-pill-shadow: -3px 3px 6px -3px rgba(95, 131, 125, 0.4), 3px 3px 6px -3px rgba(171, 201, 196, 0.45);
+    --chrome-knob-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.55), 0 2px 5px -1px rgba(40, 60, 56, 0.6);
+
+    --chrome-graphite-fill: linear-gradient(180deg, #fbfbfb, #ececec);
+    --chrome-graphite-fill-hover: linear-gradient(180deg, #fff, #f1f1f1);
+    --chrome-graphite-fill-active: linear-gradient(180deg, #e9eaea, #f2f2f2);
+    --chrome-graphite-border: rgba(0, 0, 0, 0.13);
+    --chrome-graphite-border-hover: rgba(0, 0, 0, 0.2);
+    --chrome-graphite-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0, 0, 0, 0.06), 0 2px 6px -2px rgba(0, 0, 0, 0.14);
+    --chrome-graphite-shadow-down: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+    --chrome-ghost-hover: rgba(255, 255, 255, 0.5);
+    --chrome-ghost-active: rgba(0, 0, 0, 0.05);
+    --chrome-disabled-fill: rgba(0, 0, 0, 0.045);
+    --chrome-disabled-border: rgba(0, 0, 0, 0.06);
+    --chrome-disabled-text: #6c7070;
+    --chrome-ghost-disabled-text: #9a9e9e;
+    --chrome-tint-glow-a: 0.42;
+    --chrome-tint-glow-b: 0.34;
+
+    --chrome-avatar-edge: rgba(40, 50, 48, 0.28);
+    --chrome-card-fill: linear-gradient(180deg, #e4e5e5, #dcdddd);
+    --chrome-card-border: 0;
+    --chrome-card-radius: 24px;
+    --chrome-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.05);
+    --chrome-lit-border: 0;
+    --chrome-lit-fill: linear-gradient(180deg, #eeefef, #e3e4e4);
+    --chrome-lit-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 18px 40px -24px rgba(40, 60, 56, 0.35);
+    --chrome-float-fill: linear-gradient(180deg, #f8f9f9, #ecedec);
+    --chrome-float-rim: linear-gradient(180deg, #c9c9c9, #686a69 50%, #abc9c4);
+    --chrome-float-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(30, 40, 38, 0.12), 0 12px 28px -14px rgba(40, 60, 56, 0.38);
+    --chrome-bezel: linear-gradient(180deg, #f4f4f4, #8d9393 50%, #abc9c4);
+    --chrome-bezel-inner: inset 0 0 0 0.5px rgba(0, 0, 0, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
+    --chrome-scrim: linear-gradient(180deg, rgba(32, 34, 34, 0.1), rgba(32, 34, 34, 0.2));
+    --chrome-panel-fill: linear-gradient(180deg, #fafbfb, #eeefef);
+    --chrome-panel-shadow: inset 0 1px 0 #fff, 0 10px 20px -14px rgba(40, 60, 56, 0.45);
+    --chrome-plate: linear-gradient(180deg, #fefefe, #e8eaea);
+    --chrome-plate-rim: linear-gradient(180deg, #d2d4d4, #8a8e8e 50%, #b5cfca);
+    --chrome-lift: 0 1px 2px -0.5px rgba(0, 0, 0, 0.2);
+    --chrome-item-fill: linear-gradient(180deg, #ffffff, #e5e7e7);
+    --chrome-item-rim: linear-gradient(180deg, #c9c9c9, #7b7e7d 50%, #abc9c4);
+    --chrome-engrave-dark: rgba(0, 0, 0, 0.11);
+    --chrome-engrave-light: rgba(255, 255, 255, 0.8);
+    --chrome-input-disabled-fill: rgba(0, 0, 0, 0.035);
+    --chrome-input-disabled-border: rgba(0, 0, 0, 0.06);
+    --chrome-kbd-fill: linear-gradient(180deg, #fdfdfd, #e9ebeb);
+    --chrome-kbd-rim: linear-gradient(180deg, #d2d3d3, #828585 60%, #a9c2be);
+    --chrome-kbd-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #c9cecd, 0 1px 0 rgba(255, 255, 255, 0.7);
+    --chrome-kbd-text: #3a3d3d;
+    --chrome-lamp-bezel: 0 0 0 0.75px rgba(0, 0, 0, 0.3), 0 -0.5px 0 1.75px #fbfbfb, 0 0.5px 0 1.75px #949b9a;
+    --chrome-lamp-ok: #0d7c55;
+    --chrome-lamp-warn: #a36700;
+    --chrome-tag-text: #4a4d4d;
+    --chrome-tag-fill: linear-gradient(180deg, #fbfbfb, #e4e7e7);
+    --chrome-tag-rim: linear-gradient(180deg, #d0d1d1, #8a8d8c 50%, #b4cbc7);
+    --chrome-tag-shadow: 0 1px 1px -0.5px rgba(0, 0, 0, 0.14);
+    --chrome-tag-new-text: #1240d0;
+    --chrome-tag-new-fill: linear-gradient(180deg, #f6f8ff, #dfe7ff);
+    --chrome-tag-new-rim: linear-gradient(180deg, #d3dcf7, #4a63c4 50%, #a9bbef);
+    --chrome-tag-bad-text: #b8261a;
+    --chrome-tag-bad-fill: linear-gradient(180deg, #fff7f6, #fbdfdb);
+    --chrome-tag-bad-rim: linear-gradient(180deg, #f1d0cc, #b0453c 50%, #f3b5ad);
+    --chrome-track-fill: linear-gradient(180deg, #cdd0d0, #dcdede);
+    --chrome-track-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.2), 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 -0.25px 0 1px #d2d3d3, 0 0.25px 0 1px #a9c4bf;
+    --chrome-avatar-ring: linear-gradient(180deg, #f4f4f4, #8a8d8d 52%, #93b3ae);
+    --chrome-avatar-face: linear-gradient(180deg, #e6e8e8, #f5f6f6);
+    --chrome-avatar-text: #27272a;
+    --chrome-avatar-inset: inset 0 1px 1.5px rgba(0, 0, 0, 0.14);
+    --chrome-th-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22));
+    --chrome-th-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    --chrome-table-line: rgba(0, 0, 0, 0.07);
+    --chrome-row-hover: rgba(255, 255, 255, 0.35);
+    --chrome-skeleton-fill: linear-gradient(180deg, #cbcfcf, #dadcdc);
+    --chrome-skeleton-sheen: rgba(255, 255, 255, 0.78);
+    --chrome-skeleton-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.13), 0 1px 0 rgba(255, 255, 255, 0.9);
+    --chrome-spinner-groove-a: #b9bebe;
+    --chrome-spinner-groove-b: #d9dcdc;
+    --chrome-spinner-groove-c: #c3c7c7;
+    --chrome-step-face: linear-gradient(180deg, #ffffff, #e4e8f5);
+    --chrome-drop-border: #959a9a;
+    --chrome-drop-fill: linear-gradient(180deg, rgba(0, 0, 0, 0.045), rgba(255, 255, 255, 0.3));
+    --chrome-drop-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+    --chrome-quiet-hover: rgba(255, 255, 255, 0.45);
+    --chrome-muted-glyph: #8f9494;
+    --chrome-segment-fill: linear-gradient(180deg, rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.025));
+    --chrome-tooltip-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(20, 28, 27, 0.25), 0 10px 24px -12px rgba(30, 40, 38, 0.5);
+
+    --chrome-shadow: rgba(35, 43, 56, 0.18);
+    --chrome-shadow-raised: 0 1px 2px rgba(25, 32, 44, 0.08), 0 12px 32px rgba(25, 32, 44, 0.12);
+    --chrome-shadow-floating: 0 2px 6px rgba(25, 32, 44, 0.12), 0 28px 76px rgba(25, 32, 44, 0.2);
+    color-scheme: light;
+  }
+
+  /* an Ink island on a Satin page: floats drop the hard black ring for a soft edge and a lighter drop */
+  .chrome-root:is([data-chrome-theme="satin"], [data-chrome-theme="arctic"]) .chrome-root[data-chrome-theme="ink"] {
+    --chrome-float-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(20, 28, 27, 0.25), 0 10px 24px -12px rgba(30, 40, 38, 0.5);
+    --chrome-tooltip-shadow: var(--chrome-float-shadow);
+  }
+}
+
+@layer chrome.reset {
+  .chrome-root,
+  .chrome-root *,
+  .chrome-root *::before,
+  .chrome-root *::after {
+    box-sizing: border-box;
+  }
+
+  .chrome-root { text-rendering: optimizeLegibility; }
+
+  .chrome-root :where(button, input, textarea, select) {
+    font: inherit;
+    color: inherit;
+  }
+
+  .chrome-root ::selection {
+    background: #1f55ff;
+    color: #fff;
+  }
+
+  /* One focus ring for every control: 2px focus colour at 2px offset. [data-focus-visible] draws it statically for docs. */
+  .chrome-root :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .chrome-root [data-focus-visible] {
+    outline: 2px solid var(--chrome-focus);
+    outline-offset: 2px;
+  }
+
+  .chrome-portal-layer {
+    display: contents;
+  }
+}
+
+@layer chrome.components {
+  /* ---------- Surface: card, top-lit card, floating panel ---------- */
+  .chrome-surface {
+    position: relative;
+    min-width: 0;
+    color: var(--chrome-text);
+    border: var(--chrome-card-border);
+    border-radius: var(--chrome-card-radius);
+    background: var(--chrome-card-fill);
+    box-shadow: var(--chrome-card-shadow);
+  }
+  /* top-lit edge: once per screen, for the hero tile */
+  .chrome-surface[data-finish="edge"] {
+    border: var(--chrome-lit-border);
+    background: var(--chrome-lit-fill);
+    box-shadow: var(--chrome-lit-shadow);
+  }
+  /* the floating material of menus, popovers, dialogs and toasts */
+  .chrome-surface[data-finish="chrome"] {
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--chrome-text);
+    background: var(--chrome-float-fill) padding-box, var(--chrome-float-rim) border-box;
+    box-shadow: var(--chrome-float-shadow);
+  }
+
+  /* ---------- Button ----------
+     Chrome finishes are built like the part they imitate, one layer at a time:
+     1 pill frame with a 1px stroke   2 inner pill inset 3–4px   3 stroke #C9C9C9 → #686A69 → #ABC9C4
+     4 frame fill #F4F4F4 → #565656 → #93B3AE (reads as the bezel ring)   5 inner fill #D5D8D8 → #818C8A
+     6 label   7 a tinted copy below, blurred into a glow.
+     The short custom properties (--s0…--s2 stroke, --f0…--f2 frame, --i0/--i1 inner pill, --g0/--g1 glow rgb,
+     --ga/--gb glow alpha, --pad inner inset, --sh/--sh-down shadow) are the design's names, so tint utilities can swap stops. */
+  .chrome-button {
+    --chrome-button-fg: var(--chrome-text);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font: 500 13.5px/1 var(--chrome-font-sans);
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    color: var(--chrome-button-fg);
+    background: transparent;
+    box-shadow: var(--sh, none);
+    -webkit-tap-highlight-color: transparent;
+    /* the release springs back a touch past rest; the press itself (below) is a quick ease-out */
+    transition:
+      box-shadow 0.18s,
+      transform 280ms var(--chrome-ease-spring),
+      border-color 0.18s,
+      color 0.18s,
+      background-color 0.18s;
+  }
+  .chrome-button[data-size="sm"] { height: 30px; padding: 0 12px; font-size: 13px; gap: 6px; }
+  .chrome-button[data-size="lg"] { height: 44px; padding: 0 22px; font-size: 14.5px; }
+  .chrome-button[data-size="xl"] { height: 52px; padding: 0 30px; font-size: 15.5px; gap: 10px; }
+  .chrome-icon-button { padding: 0; aspect-ratio: 1; }
+  .chrome-icon-button[data-size] { padding: 0; }
+  .chrome-button__icon { display: inline-flex; flex: none; }
+  .chrome-button__icon > svg,
+  .chrome-icon-button > svg { width: 16px; height: 16px; flex: none; }
+  .chrome-button[data-size="sm"] .chrome-button__icon > svg,
+  .chrome-icon-button[data-size="sm"] > svg { width: 14px; height: 14px; }
+
+  .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"], [data-finish="enamel"]) {
+    --pad: 3px;
+    --ga: 0.5;
+    --gb: 0.55;
+    --s0: #c9c9c9; --s1: #686a69; --s2: #abc9c4;
+    --f0: #f4f4f4; --f1: #565656; --f2: #93b3ae;
+    --i0: #d5d8d8; --i1: #818c8a;
+    --g0: 95, 131, 125; --g1: 171, 201, 196;
+    --chrome-button-fg: #2b2a2a;
+    --sh: -12px 11px 22px -8px rgba(var(--g0), var(--ga)), 12px 11px 22px -8px rgba(var(--g1), var(--gb));
+    --sh-down: -8px 5px 14px -8px rgba(var(--g0), var(--ga)), 8px 5px 14px -8px rgba(var(--g1), var(--gb));
+    isolation: isolate;
+    font-weight: 700;
+    background:
+      linear-gradient(180deg, var(--f0) 0%, var(--f1) 50%, var(--f2) 100%) padding-box,
+      linear-gradient(180deg, var(--s0) 0%, var(--s1) 50%, var(--s2) 100%) border-box;
+  }
+  .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"], [data-finish="enamel"])::before {
+    content: "";
+    position: absolute;
+    inset: var(--pad);
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--i0), var(--i1));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition: filter 0.18s;
+  }
+  .chrome-button[data-size="xl"]:is([data-finish="polished"], [data-finish="smoked"]) {
+    --pad: 4px;
+    --sh: -14px 14px 28px -10px rgba(var(--g0), var(--ga)), 14px 14px 28px -10px rgba(var(--g1), var(--gb));
+  }
+  .chrome-button[data-finish="smoked"] {
+    --chrome-button-fg: #f4f4f5;
+    --s0: #8a8a8a; --s1: #1a1a1a; --s2: #4f6b66;
+    --f0: #b9b9b9; --f1: #161616; --f2: #3d524e;
+    --i0: #3a3d3d; --i1: #0e1010;
+    --g0: 20, 30, 28; --g1: 60, 90, 84;
+  }
+  .chrome-button[data-finish="smoked"]::before {
+    background:
+      radial-gradient(60% 55% at 32% 18%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%),
+      linear-gradient(180deg, var(--i0), var(--i1));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  /* Cobalt confirms, enamel destroys: the same build in coloured palettes with a tight glow (within ~8px) so it never bleeds out of dialogs. */
+  .chrome-button:is([data-finish="cobalt"], [data-finish="enamel"]) {
+    --chrome-button-fg: #fff;
+    --ga: var(--chrome-tint-glow-a);
+    --gb: var(--chrome-tint-glow-b);
+    --sh: -3px 3px 8px -3px rgba(var(--g0), var(--ga)), 3px 3px 8px -3px rgba(var(--g1), var(--gb));
+    --sh-down: -2px 2px 5px -2px rgba(var(--g0), var(--ga)), 2px 2px 5px -2px rgba(var(--g1), var(--gb));
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  }
+  .chrome-button[data-size="xl"]:is([data-finish="cobalt"], [data-finish="enamel"]) {
+    --pad: 4px;
+    --sh: -4px 4px 9px -4px rgba(var(--g0), var(--ga)), 4px 4px 9px -4px rgba(var(--g1), var(--gb));
+  }
+  .chrome-button[data-finish="cobalt"] {
+    --s0: #bcc9f2; --s1: #24398a; --s2: #8fa9ff;
+    --f0: #e2e8ff; --f1: #1a37a8; --f2: #7f9cff;
+    --i0: #4f7bff; --i1: #1c44d6;
+    --g0: 31, 70, 220; --g1: 120, 150, 255;
+  }
+  .chrome-button[data-finish="enamel"] {
+    --s0: #edc2bd; --s1: #8a2620; --s2: #ffa99f;
+    --f0: #ffe6e2; --f1: #a3231a; --f2: #ff8a80;
+    --i0: #ec5548; --i1: #b8241b;
+    --g0: 184, 36, 27; --g1: 255, 138, 128;
+  }
+  /* Graphite: the everyday button. Flat, quiet, hairline. */
+  .chrome-button[data-finish="graphite"] {
+    --sh: var(--chrome-graphite-shadow);
+    --sh-down: var(--chrome-graphite-shadow-down);
+    border-color: var(--chrome-graphite-border);
+    background: var(--chrome-graphite-fill);
+  }
+  .chrome-button[data-finish="ghost"] { --chrome-button-fg: var(--chrome-text-2); }
+
+  /* hover and press; [data-hover] and [data-active] render the same states statically for docs */
+  .chrome-button:not(:disabled, [aria-disabled="true"], [data-loading]):is(:hover, [data-hover])::before { filter: brightness(1.07); }
+  .chrome-button[data-finish="graphite"]:not(:disabled, [aria-disabled="true"], [data-loading]):is(:hover, [data-hover]) {
+    border-color: var(--chrome-graphite-border-hover);
+    background: var(--chrome-graphite-fill-hover);
+  }
+  .chrome-button[data-finish="ghost"]:not(:disabled, [aria-disabled="true"], [data-loading]):is(:hover, [data-hover]) {
+    --chrome-button-fg: var(--chrome-text);
+    background: var(--chrome-ghost-hover);
+  }
+  .chrome-button:not(:disabled, [aria-disabled="true"], [data-loading]):is(:active, [data-active]) {
+    box-shadow: var(--sh-down, none);
+    transform: translateY(1px) scale(0.97);
+    transition:
+      box-shadow 0.1s,
+      transform var(--chrome-duration-press) var(--chrome-ease-out),
+      border-color 0.18s,
+      color 0.18s,
+      background-color 0.18s;
+  }
+  .chrome-button:not(:disabled, [aria-disabled="true"], [data-loading]):is(:active, [data-active])::before { filter: brightness(0.94); }
+  .chrome-button[data-finish="graphite"]:not(:disabled, [aria-disabled="true"], [data-loading]):is(:active, [data-active]) { background: var(--chrome-graphite-fill-active); }
+  .chrome-button[data-finish="ghost"]:not(:disabled, [aria-disabled="true"], [data-loading]):is(:active, [data-active]) { background: var(--chrome-ghost-active); }
+  .chrome-button[data-static]:is(:active, [data-active]) { transform: none; }
+
+  /* Specular sweep: one pass of light across the inner pill of the chrome finishes as the pointer arrives.
+     It runs on hover-in only (a transition, not a loop); on hover-out it fades, then resets out of sight. */
+  @media (hover: hover) and (pointer: fine) {
+    .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"]):not([data-static]) {
+      --chrome-sheen: rgba(255, 255, 255, 0.55);
+      overflow: clip;
+    }
+    .chrome-button:is([data-finish="smoked"], [data-finish="cobalt"]):not([data-static]) { --chrome-sheen: rgba(255, 255, 255, 0.24); }
+    .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"]):not([data-static])::after {
+      content: "";
+      position: absolute;
+      inset: var(--pad);
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(105deg, transparent 28%, var(--chrome-sheen) 50%, transparent 72%);
+      opacity: 0;
+      transform: translateX(-100%);
+      transition: opacity var(--chrome-duration-hover) ease, transform 0s linear var(--chrome-duration-hover);
+    }
+    .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"]):not([data-static], :disabled, [aria-disabled="true"], [data-loading]):hover::after {
+      opacity: 1;
+      transform: translateX(100%);
+      transition: opacity 120ms ease, transform var(--chrome-duration-sheen) var(--chrome-ease-out);
+    }
+  }
+
+  /* Disabled removes the metal: a recessed, label-only pill that reads on page and tile alike. */
+  .chrome-button:is(:disabled, [aria-disabled="true"]) {
+    --chrome-button-fg: var(--chrome-disabled-text);
+    border-color: var(--chrome-disabled-border);
+    background: var(--chrome-disabled-fill);
+    box-shadow: none;
+    text-shadow: none;
+    transform: none;
+    cursor: not-allowed;
+  }
+  .chrome-button:is(:disabled, [aria-disabled="true"])::before { display: none; }
+  /* a ghost has no pill to lose, so only its label shows the disabled state */
+  .chrome-button[data-finish="ghost"]:is(:disabled, [aria-disabled="true"]) {
+    --chrome-button-fg: var(--chrome-ghost-disabled-text);
+    border-color: transparent;
+    background: transparent;
+  }
+
+  /* Loading keeps the width: the label stays in place, invisible, under a centred spinner. */
+  .chrome-button[data-loading] { color: transparent; text-shadow: none; cursor: progress; }
+  .chrome-button[data-loading] > :not(.chrome-button__spinner) { visibility: hidden; }
+  .chrome-button__spinner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    border: 1.5px solid color-mix(in srgb, var(--chrome-button-fg) 22%, transparent);
+    border-top-color: var(--chrome-button-fg);
+    animation: chrome-spin 0.8s linear infinite;
+  }
+
+  /* ---------- Text field: a recessed well inside a 1px chrome rim; focus swaps in the cobalt rim and a soft halo ---------- */
+  .chrome-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .chrome-field__label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--chrome-text); }
+  .chrome-field__message { font-size: 12.5px; line-height: 18px; color: var(--chrome-text-3); }
+  .chrome-field__message[data-error] { color: var(--chrome-enamel-text); }
+  .chrome-field__control,
+  .chrome-search-field__control,
+  .chrome-select__trigger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    min-width: 0;
+    padding: 0 8px 0 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--chrome-text);
+    font-size: 13.5px;
+    background: var(--chrome-well) padding-box, var(--chrome-rim) border-box;
+    box-shadow: var(--chrome-well-shadow);
+    transition: box-shadow 0.15s;
+  }
+  .chrome-field__control:is(:hover, :has([data-hover])),
+  .chrome-search-field__control:is(:hover, :has([data-hover])),
+  .chrome-select__trigger:is(:hover, [data-hover]) { background: var(--chrome-well) padding-box, var(--chrome-rim-hover) border-box; }
+  .chrome-field__control:is(:focus-within, :has([data-focus-visible])),
+  .chrome-search-field__control:is(:focus-within, :has([data-focus-visible])),
+  .chrome-select__trigger:is(:focus-visible, [data-state="open"], [data-focus-visible]) {
+    outline: 0;
+    background: var(--chrome-well) padding-box, var(--chrome-rim-cobalt) border-box;
+    box-shadow: var(--chrome-well-shadow), var(--chrome-halo);
+  }
+  .chrome-field__control[data-invalid="true"] { background: var(--chrome-well) padding-box, linear-gradient(180deg, #edc2bd, #8a2620 50%, #ffa99f) border-box; }
+  .chrome-field__control input,
+  .chrome-search-field__control input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+  }
+  .chrome-field__control input::placeholder,
+  .chrome-search-field__control input::placeholder { color: var(--chrome-text-3); opacity: 1; }
+  .chrome-field__affix { display: inline-flex; align-items: center; flex: none; color: var(--chrome-text-3); white-space: nowrap; }
+  .chrome-field__affix > svg { width: 14px; height: 14px; }
+  /* a text prefix or suffix is a recessed segment against the rim */
+  .chrome-field__affix[data-kind="text"] {
+    align-self: stretch;
+    padding: 0 10px 0 12px;
+    margin: 0 2px 0 -12px;
+    border-radius: 7px 0 0 7px;
+    color: var(--chrome-text-3);
+    background: var(--chrome-segment-fill);
+    box-shadow: inset -1px 0 0 var(--chrome-engrave-dark), 1px 0 0 var(--chrome-engrave-light);
+  }
+  .chrome-field__affix[data-kind="text"]:last-child {
+    margin: 0 -8px 0 2px;
+    padding: 0 12px 0 10px;
+    border-radius: 0 7px 7px 0;
+    box-shadow: inset 1px 0 0 var(--chrome-engrave-dark), -1px 0 0 var(--chrome-engrave-light);
+  }
+  /* disabled: flat, no rim */
+  .chrome-field__control:has(:disabled),
+  .chrome-search-field[data-disabled] .chrome-search-field__control,
+  .chrome-select__trigger:is(:disabled, [data-disabled]) {
+    color: var(--chrome-text-3);
+    border-color: var(--chrome-input-disabled-border);
+    background: var(--chrome-input-disabled-fill);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .chrome-root :is(.chrome-field__control, .chrome-search-field__control) :disabled { cursor: not-allowed; }
+
+  /* ---------- Badge: a micro chrome chip, rim + satin face ---------- */
+  .chrome-badge {
+    --chrome-badge-text: var(--chrome-tag-text);
+    --chrome-badge-fill: var(--chrome-tag-fill);
+    --chrome-badge-rim: var(--chrome-tag-rim);
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font: 500 11px/1 var(--chrome-font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--chrome-badge-text);
+    background: var(--chrome-badge-fill) padding-box, var(--chrome-badge-rim) border-box;
+    box-shadow: var(--chrome-tag-shadow);
+  }
+  .chrome-badge:is([data-tone="new"], [data-tone="accent"]) {
+    --chrome-badge-text: var(--chrome-tag-new-text);
+    --chrome-badge-fill: var(--chrome-tag-new-fill);
+    --chrome-badge-rim: var(--chrome-tag-new-rim);
+  }
+  .chrome-badge:is([data-tone="bad"], [data-tone="danger"]) {
+    --chrome-badge-text: var(--chrome-tag-bad-text);
+    --chrome-badge-fill: var(--chrome-tag-bad-fill);
+    --chrome-badge-rim: var(--chrome-tag-bad-rim);
+  }
+  .chrome-badge[data-tone="success"] { --chrome-badge-text: var(--chrome-mint); }
+  .chrome-badge[data-tone="warning"] { --chrome-badge-text: var(--chrome-amber); }
+
+  /* ---------- Avatar: bezel ring stops around a slightly recessed face ---------- */
+  .chrome-avatar {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 1.5px;
+    border-radius: 50%;
+    font-size: 11.5px;
+    background: var(--chrome-avatar-ring);
+    box-shadow: 0 0 0 0.5px var(--chrome-avatar-edge);
+  }
+  .chrome-avatar[data-size="sm"] { width: 24px; height: 24px; font-size: 10px; }
+  .chrome-avatar[data-size="lg"] { width: 40px; height: 40px; font-size: 13px; }
+  .chrome-avatar > span[aria-hidden],
+  .chrome-avatar > img {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    color: var(--chrome-avatar-text);
+    font-weight: 500;
+    line-height: 1;
+    background: var(--chrome-avatar-face);
+    box-shadow: var(--chrome-avatar-inset);
+  }
+  .chrome-avatar__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+  /* ---------- Progress: recessed groove with a cobalt chrome fill; the fill's specular is a box-shadow ---------- */
+  .chrome-progress,
+  .chrome-meter__track {
+    display: block;
+    height: 4px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--chrome-track-fill);
+    box-shadow: var(--chrome-track-shadow);
+  }
+  .chrome-progress > span,
+  .chrome-meter__track > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #8fa9ff, #2f5fff 45%, #1c44d6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 10, 60, 0.3);
+    transition: width var(--chrome-duration-base) var(--chrome-ease-out);
+  }
+  .chrome-progress[data-indeterminate] > span { width: 28%; animation: chrome-indeterminate 1.4s var(--chrome-ease-in-out) -0.7s infinite alternate; }
+
+  /* ---------- Checkbox and radio: chrome-rimmed recessed wells (the darker small rim holds 3:1 on the tile) ---------- */
+  .chrome-choice-label { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; line-height: 18px; color: var(--chrome-text); cursor: pointer; }
+  .chrome-checkbox,
+  .chrome-radio {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    cursor: pointer;
+    background: var(--chrome-well) padding-box, var(--chrome-rim-sm) border-box;
+    box-shadow: var(--chrome-well-shadow-sm);
+    transition: transform 260ms var(--chrome-ease-spring);
+  }
+  .chrome-radio { border-radius: 50%; }
+  .chrome-checkbox:not(:disabled, [data-disabled]):active,
+  .chrome-radio:not(:disabled, [data-disabled]):active {
+    transform: scale(0.9);
+    transition: transform var(--chrome-duration-press) var(--chrome-ease-out);
+  }
+  .chrome-checkbox:not([data-state="checked"], [data-state="indeterminate"], :disabled, [data-disabled]):is(:hover, [data-hover]),
+  .chrome-radio:not([data-state="checked"], :disabled, [data-disabled]):is(:hover, [data-hover]) {
+    background: var(--chrome-well) padding-box, var(--chrome-rim-sm-hover) border-box;
+  }
+  .chrome-checkbox:is([data-state="checked"], [data-state="indeterminate"]) {
+    padding: 1.5px;
+    background:
+      linear-gradient(180deg, #4f7bff, #1c44d6) content-box,
+      linear-gradient(180deg, #eef2ff, #1a37a8 50%, #7f9cff) padding-box,
+      var(--chrome-rim-cobalt) border-box;
+    box-shadow: 0 1px 2px -0.5px rgba(16, 40, 150, 0.45);
+  }
+  .chrome-checkbox[data-state="checked"]::after {
+    content: "";
+    width: 4px;
+    height: 7.5px;
+    border: solid #fff;
+    border-width: 0 1.75px 1.75px 0;
+    transform: translate(0, -0.5px) rotate(45deg);
+    filter: drop-shadow(0 0.5px 0 rgba(4, 20, 90, 0.55));
+    /* drawn like a pen stroke: the short leg, then the long one */
+    animation: chrome-check-draw 260ms var(--chrome-ease-out) both;
+  }
+  .chrome-checkbox[data-state="indeterminate"]::after {
+    content: "";
+    width: 7px;
+    height: 1.75px;
+    border-radius: 1px;
+    background: #fff;
+    box-shadow: 0 0.5px 0 rgba(4, 20, 90, 0.5);
+    animation: chrome-dash-draw 200ms var(--chrome-ease-out) both;
+  }
+  .chrome-radio[data-state="checked"] { background: var(--chrome-well) padding-box, var(--chrome-rim-cobalt) border-box; }
+  .chrome-radio__indicator {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 30%, #fff, #c9d5ff 20%, #3f6dff 55%, #1238c4 85%, #0b2687);
+    box-shadow: 0 0 0 0.5px #0b2687, 0 1px 1.5px rgba(11, 38, 135, 0.4);
+    animation: chrome-radio-dot 240ms var(--chrome-ease-spring) both;
+  }
+  .chrome-radio-group { display: grid; gap: 10px; }
+
+  /* ---------- Switch: recessed groove in a chrome rim; on = cobalt chrome track; the knob is the satin chrome bead ---------- */
+  .chrome-switch {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    cursor: pointer;
+    background: var(--chrome-well) padding-box, var(--chrome-rim) border-box;
+    box-shadow: var(--chrome-well-shadow);
+  }
+  .chrome-switch:not([data-state="checked"], :disabled, [data-disabled]):is(:hover, [data-hover]) { background: var(--chrome-well) padding-box, var(--chrome-rim-hover) border-box; }
+  /* the cobalt "on" track is a layer over the groove, so switching crossfades instead of snapping */
+  .chrome-switch::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(180deg, #1a3cc4, #2f5fff 55%, #5f86ff) padding-box, var(--chrome-rim-cobalt) border-box;
+    box-shadow: inset 0 1px 2px rgba(2, 11, 46, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.2);
+    transition: opacity var(--chrome-duration-base) var(--chrome-ease-out);
+  }
+  .chrome-switch[data-state="checked"]::before { opacity: 1; }
+  .chrome-switch__thumb {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background:
+      radial-gradient(70% 60% at 36% 24%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%) padding-box,
+      linear-gradient(180deg, #d5d8d8, #818c8a) padding-box,
+      linear-gradient(180deg, #f4f4f4, #565656 50%, #93b3ae) border-box;
+    box-shadow: var(--chrome-knob-shadow);
+    /* the knob travels with a small spring at the end of its run */
+    transition: transform 320ms var(--chrome-ease-spring);
+  }
+  .chrome-switch[data-state="checked"] .chrome-switch__thumb { transform: translateX(16px); }
+
+  /* ---------- Slider: 6px recessed groove in a chrome rim, cobalt chrome fill, chrome bead thumb ---------- */
+  .chrome-slider {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 22px;
+    touch-action: none;
+    user-select: none;
+  }
+  .chrome-slider[data-orientation="vertical"] { flex-direction: column; width: 22px; height: 160px; }
+  .chrome-slider__track {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--chrome-well) padding-box, var(--chrome-rim) border-box;
+    box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.22);
+  }
+  .chrome-slider[data-orientation="vertical"] .chrome-slider__track { width: 6px; height: auto; }
+  .chrome-slider__range {
+    position: absolute;
+    height: calc(100% + 2px);
+    margin: -1px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #8fa9ff, #2f5fff 45%, #1c44d6) padding-box, var(--chrome-rim-cobalt) border-box;
+  }
+  .chrome-slider[data-orientation="vertical"] .chrome-slider__range { width: calc(100% + 2px); height: auto; }
+  .chrome-slider__thumb {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border: 3px solid transparent;
+    border-radius: 50%;
+    cursor: grab;
+    background:
+      radial-gradient(70% 60% at 36% 24%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%) padding-box,
+      linear-gradient(180deg, #d5d8d8, #818c8a) padding-box,
+      linear-gradient(180deg, #f4f4f4, #565656 50%, #93b3ae) border-box;
+    box-shadow: 0 0 0 1px #686a69, -4px 5px 10px -4px rgba(95, 131, 125, 0.6), 4px 5px 10px -4px rgba(171, 201, 196, 0.6);
+    transition: transform 260ms var(--chrome-ease-spring);
+  }
+  .chrome-slider__thumb:active { cursor: grabbing; }
+  /* the bead swells under the finger while it is held (Radix focuses the thumb being dragged, even from a track press) */
+  .chrome-slider:not([data-disabled]):active .chrome-slider__thumb:focus,
+  .chrome-slider:not([data-disabled]) .chrome-slider__thumb:is(:active, [data-dragging]) {
+    transform: scale(1.14);
+    transition: transform var(--chrome-duration-press) var(--chrome-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .chrome-slider:not([data-disabled]) .chrome-slider__thumb:hover:not(:active) { transform: scale(1.06); }
+  }
+  .chrome-slider__thumb:is(:focus-visible, [data-focus-visible]) {
+    outline: 0;
+    box-shadow: 0 0 0 1px #686a69, 0 0 0 2px var(--chrome-bg), 0 0 0 4px var(--chrome-focus);
+  }
+
+  .chrome-switch:is(:disabled, [data-disabled]),
+  .chrome-checkbox:is(:disabled, [data-disabled]),
+  .chrome-radio:is(:disabled, [data-disabled]),
+  .chrome-slider[data-disabled] { opacity: 0.45; cursor: not-allowed; }
+  .chrome-slider[data-disabled] .chrome-slider__thumb { cursor: not-allowed; }
+  .chrome-choice-label:has(:disabled, [data-disabled]) { cursor: not-allowed; color: var(--chrome-text-3); }
+
+  /* ---------- Tabs: engraved baseline, cobalt chrome indicator ---------- */
+  .chrome-tabs__list {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    /* room for the triggers' inset focus rings inside the scroll box, given back so the text stays flush */
+    padding: 0 4px;
+    margin: 0 -4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    box-shadow: inset 0 -1px 0 var(--chrome-engrave-dark), 0 1px 0 var(--chrome-engrave-light);
+  }
+  .chrome-tabs__trigger {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    /* 4px of side padding, given back by the margin, leaves room for an inset focus ring */
+    padding: 8px 4px;
+    margin: 0 -4px;
+    border: 0;
+    background: none;
+    color: var(--chrome-text-2);
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .chrome-tabs__trigger:hover { color: var(--chrome-text); }
+  .chrome-tabs__trigger:focus-visible { outline-offset: -2px; border-radius: 6px; }
+  .chrome-tabs__trigger[data-state="active"] { color: var(--chrome-text); font-weight: 500; }
+  .chrome-tabs__trigger[data-state="active"]::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #a9bdff, #2f5fff 45%, #0d2a8a);
+    box-shadow: 0 1px 3px -1px rgba(31, 70, 220, 0.6);
+  }
+  .chrome-tabs__trigger:is(:disabled, [data-disabled]) { color: var(--chrome-text-3); cursor: not-allowed; }
+  /* one indicator that slides between triggers (placed by TabsList); it is drawn 100px wide and scaled to the tab,
+     so the move is a single transform. The per-trigger marker above stays until it is measured. */
+  .chrome-tabs__indicator {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100px;
+    height: 3px;
+    border-radius: 2px;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(180deg, #a9bdff, #2f5fff 45%, #0d2a8a);
+    box-shadow: 0 1px 3px -1px rgba(31, 70, 220, 0.6);
+    transform-origin: 0 0;
+    transform: translateX(var(--chrome-tabs-x, 0px)) scaleX(calc(var(--chrome-tabs-w, 0) / 100));
+  }
+  .chrome-tabs__list[data-chrome-indicator] .chrome-tabs__indicator { opacity: 1; }
+  .chrome-tabs__list[data-chrome-indicator] .chrome-tabs__trigger[data-state="active"]::after { content: none; }
+  .chrome-tabs__list[data-chrome-indicator="ready"] .chrome-tabs__indicator { transition: transform var(--chrome-duration-travel) var(--chrome-ease-in-out); }
+  .chrome-tabs__content:focus-visible { outline-offset: 3px; border-radius: 4px; }
+
+  /* ---------- Select trigger: the input well as a button ---------- */
+  .chrome-select__trigger { justify-content: space-between; padding-right: 10px; text-align: left; cursor: pointer; }
+  .chrome-select__value { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .chrome-select__trigger > span:last-child { display: inline-flex; color: var(--chrome-text-3); transition: transform var(--chrome-duration-menu) var(--chrome-ease-out); }
+  .chrome-select__trigger[data-state="open"] > span:last-child { transform: rotate(180deg); }
+  .chrome-select__trigger svg { width: 14px; height: 14px; }
+  .chrome-select__trigger[data-placeholder] .chrome-select__value { color: var(--chrome-text-3); }
+
+  /* ---------- Menus: floating chrome panel; the highlighted row is a raised satin pill ---------- */
+  .chrome-select__content,
+  .chrome-dropdown {
+    z-index: 85; /* above dialogs (80/81), so menus opened inside one stay visible */
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: max(var(--radix-select-trigger-width, 0px), 168px);
+    max-height: var(--radix-select-content-available-height, var(--radix-dropdown-menu-content-available-height, 360px));
+    padding: 4px;
+    overflow: auto;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--chrome-text);
+    background: var(--chrome-float-fill) padding-box, var(--chrome-float-rim) border-box;
+    box-shadow: var(--chrome-float-shadow);
+  }
+  .chrome-select__content [data-radix-select-viewport] { display: flex; flex-direction: column; gap: 1px; }
+  .chrome-select__item,
+  .chrome-dropdown__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--chrome-text);
+    white-space: nowrap;
+    outline: 0;
+    cursor: default;
+    user-select: none;
+  }
+  .chrome-select__item > span:first-child,
+  .chrome-dropdown__radio-item > span:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+  .chrome-dropdown__item > svg,
+  .chrome-select__item svg,
+  .chrome-dropdown__indicator svg { width: 14px; height: 14px; flex: none; color: var(--chrome-text-2); }
+  .chrome-select__item svg,
+  .chrome-dropdown__indicator svg { color: var(--chrome-cobalt-text); }
+  .chrome-dropdown__item .chrome-key-hint { margin-left: auto; }
+  .chrome-select__item:is([data-highlighted], [data-hover]),
+  .chrome-dropdown__item:is([data-highlighted], [data-hover]) {
+    background: var(--chrome-item-fill) padding-box, var(--chrome-item-rim) border-box;
+    box-shadow: var(--chrome-lift);
+  }
+  .chrome-dropdown__item[data-tone="danger"],
+  .chrome-dropdown__item[data-tone="danger"] > svg { color: var(--chrome-enamel-text); }
+  .chrome-select__item[data-disabled],
+  .chrome-dropdown__item[data-disabled] { color: var(--chrome-text-3); }
+  .chrome-select__label,
+  .chrome-dropdown__label {
+    padding: 6px 8px 2px;
+    font: 500 10.5px/14px var(--chrome-font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chrome-text-3);
+  }
+  .chrome-select__separator,
+  .chrome-dropdown__separator {
+    height: 1px;
+    margin: 4px 0;
+    background: var(--chrome-engrave-dark);
+    box-shadow: 0 1px 0 var(--chrome-engrave-light);
+  }
+  .chrome-dropdown__indicator { display: inline-flex; margin-left: auto; }
+
+  /* ---------- Tooltip: a smoked chrome capsule on both themes ---------- */
+  .chrome-tooltip {
+    --chrome-text: #f4f4f5;
+    --chrome-text-2: #c8c8cc;
+    --chrome-kbd-fill: linear-gradient(180deg, #2b2c2f, #18191b);
+    --chrome-kbd-rim: linear-gradient(180deg, #6d6f70, #232425 55%, #3d524e);
+    --chrome-kbd-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.5);
+    --chrome-kbd-text: #a1a1aa;
+    z-index: 86;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 280px;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--chrome-text);
+    background: linear-gradient(180deg, #161618, #0e0e10) padding-box, linear-gradient(180deg, #8a8a8a, #2a2b2b 34%, #1a1a1a 62%, #4f6b66) border-box;
+    box-shadow: var(--chrome-tooltip-shadow, 0 0 0 0.5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(20, 28, 27, 0.25), 0 10px 24px -12px rgba(30, 40, 38, 0.5));
+  }
+  .chrome-tooltip:has(> .chrome-key-hint:last-child) { padding-right: 4px; }
+
+  /* ---------- Dialog: floating panel with a 2.5px satin bezel inside the chrome rim ---------- */
+  .chrome-dialog__overlay { position: fixed; inset: 0; z-index: 80; background: var(--chrome-scrim); }
+  .chrome-dialog__content {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 81;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 48px);
+    padding: 22px 24px 20px;
+    overflow: auto;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    color: var(--chrome-text);
+    background: var(--chrome-float-fill) padding-box, var(--chrome-float-rim) border-box;
+    box-shadow: var(--chrome-float-shadow), 0 32px 64px -32px rgba(0, 0, 0, 0.45);
+    transform: translate(-50%, -50%);
+  }
+  .chrome-dialog__content::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2.5px;
+    border-radius: 15px;
+    pointer-events: none;
+    background: var(--chrome-bezel);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .chrome-dialog__content::after {
+    content: "";
+    position: absolute;
+    inset: 2.5px;
+    border-radius: 12.5px;
+    pointer-events: none;
+    box-shadow: var(--chrome-bezel-inner);
+  }
+  .chrome-dialog__content:focus-visible { outline-offset: 3px; }
+  /* a static sample in docs: the panel in the flow instead of over the page */
+  .chrome-dialog__content[data-inline] { position: relative; top: auto; left: auto; z-index: auto; width: auto; max-width: 100%; transform: none; }
+  .chrome-dialog__title { margin: 0 36px 0 0; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .chrome-dialog__description { margin: 0; font-size: 13.5px; line-height: 20px; color: var(--chrome-text-2); text-wrap: pretty; }
+  .chrome-dialog__close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    color: var(--chrome-text-2);
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.15s, background-color 0.15s;
+  }
+  .chrome-dialog__close:hover { color: var(--chrome-text); background: var(--chrome-ghost-hover); }
+  .chrome-dialog__close svg { width: 16px; height: 16px; }
+
+  /* ---------- Toast: floating panel, lamp or icon, title over a quiet line, a cobalt text action ---------- */
+  .chrome-toast__viewport {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(380px, 100vw);
+    max-width: 100vw;
+    margin: 0;
+    padding: 20px;
+    list-style: none;
+    outline: none;
+  }
+  .chrome-toast {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 10px 10px 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--chrome-text);
+    background: var(--chrome-float-fill) padding-box, var(--chrome-float-rim) border-box;
+    box-shadow: var(--chrome-float-shadow);
+  }
+  .chrome-toast > :not(.chrome-toast__title, .chrome-toast__description) { grid-row: 1 / span 2; grid-column: 2; }
+  .chrome-toast__title { grid-column: 1; font-size: 13px; line-height: 18px; font-weight: 600; }
+  .chrome-toast__description { grid-column: 1; font-size: 12px; line-height: 16px; color: var(--chrome-text-3); }
+  .chrome-toast__action,
+  .chrome-toast__close {
+    display: inline-grid;
+    place-items: center;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--chrome-cobalt-text);
+    cursor: pointer;
+  }
+  .chrome-toast__action:hover { color: var(--chrome-text); }
+  .chrome-toast__close { width: 28px; padding: 0; color: var(--chrome-text-2); }
+  .chrome-toast__close:hover { color: var(--chrome-text); background: var(--chrome-ghost-hover); }
+  .chrome-toast__action + .chrome-toast__close { grid-column: 3; }
+  .chrome-toast:has(.chrome-toast__action + .chrome-toast__close) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .chrome-toast__close svg { width: 14px; height: 14px; }
+}
+
+@layer chrome.motion {
+  .chrome-select__content { transform-origin: var(--radix-select-content-transform-origin); }
+  .chrome-dropdown { transform-origin: var(--radix-dropdown-menu-content-transform-origin); }
+  .chrome-tooltip { transform-origin: var(--radix-tooltip-content-transform-origin); }
+  :is(.chrome-select__content, .chrome-dropdown, .chrome-tooltip)[data-side="top"] { --chrome-popover-x: 0; --chrome-popover-y: 4px; }
+  :is(.chrome-select__content, .chrome-dropdown, .chrome-tooltip)[data-side="right"] { --chrome-popover-x: -4px; --chrome-popover-y: 0; }
+  :is(.chrome-select__content, .chrome-dropdown, .chrome-tooltip)[data-side="bottom"] { --chrome-popover-x: 0; --chrome-popover-y: -4px; }
+  :is(.chrome-select__content, .chrome-dropdown, .chrome-tooltip)[data-side="left"] { --chrome-popover-x: 4px; --chrome-popover-y: 0; }
+  /* menus grow out of their trigger (transform-origin from Radix) and leave in about 70% of the time they took to arrive */
+  :is(.chrome-select__content, .chrome-dropdown)[data-state="open"] { animation: chrome-popover-in var(--chrome-duration-menu) var(--chrome-ease-out); }
+  :is(.chrome-select__content, .chrome-dropdown)[data-state="closed"] { animation: chrome-popover-out var(--chrome-duration-menu-exit) var(--chrome-ease-out) forwards; }
+  .chrome-tooltip:is([data-state="delayed-open"], [data-state="instant-open"]) { animation: chrome-popover-in 150ms var(--chrome-ease-out); }
+  .chrome-tooltip[data-state="closed"] { animation: chrome-popover-out 100ms var(--chrome-ease-out) forwards; }
+  /* a centred dialog is the one panel that grows from its own centre */
+  .chrome-dialog__overlay[data-state="open"] { animation: chrome-fade var(--chrome-duration-dialog) var(--chrome-ease-out); }
+  .chrome-dialog__overlay[data-state="closed"] { animation: chrome-fade-out var(--chrome-duration-dialog-exit) var(--chrome-ease-out) forwards; }
+  .chrome-dialog__content[data-state="open"] { animation: chrome-dialog-in var(--chrome-duration-dialog) var(--chrome-ease-out); }
+  .chrome-dialog__content[data-state="closed"] { animation: chrome-dialog-out var(--chrome-duration-dialog-exit) var(--chrome-ease-out) forwards; }
+  .chrome-dialog__content[data-inline] { animation: none; }
+  /* toasts arrive from the screen edge they will be swiped back to; a timed close drifts toward it and fades */
+  .chrome-toast[data-swipe-direction="right"] { --chrome-toast-x: 24px; --chrome-toast-y: 0px; --chrome-toast-exit-x: calc(100% + 32px); --chrome-toast-exit-y: 0px; }
+  .chrome-toast[data-swipe-direction="left"] { --chrome-toast-x: -24px; --chrome-toast-y: 0px; --chrome-toast-exit-x: calc(-100% - 32px); --chrome-toast-exit-y: 0px; }
+  .chrome-toast[data-swipe-direction="up"] { --chrome-toast-x: 0px; --chrome-toast-y: -24px; --chrome-toast-exit-x: 0px; --chrome-toast-exit-y: calc(-100% - 32px); }
+  .chrome-toast[data-swipe-direction="down"] { --chrome-toast-x: 0px; --chrome-toast-y: 24px; --chrome-toast-exit-x: 0px; --chrome-toast-exit-y: calc(100% + 32px); }
+  .chrome-toast[data-state="open"] { animation: chrome-toast-in 380ms var(--chrome-ease-out); }
+  .chrome-toast[data-state="closed"] { animation: chrome-toast-out 220ms var(--chrome-ease-out) forwards; }
+  .chrome-toast[data-swipe="move"] { animation: none; transition: none; transform: translate3d(var(--radix-toast-swipe-move-x, 0px), var(--radix-toast-swipe-move-y, 0px), 0); }
+  .chrome-toast[data-swipe="cancel"] { animation: none; transform: translate3d(0, 0, 0); transition: transform 220ms var(--chrome-ease-out); }
+  .chrome-toast[data-swipe="end"] { animation: chrome-toast-swipe-out 180ms var(--chrome-ease-out) forwards; }
+
+  @keyframes chrome-spin { to { transform: rotate(360deg); } }
+  /* the run's start sweeps 6% → 66% of the groove; translate percentages are of the 28%-wide run itself */
+  @keyframes chrome-indeterminate { from { transform: translateX(21.43%); } to { transform: translateX(235.71%); } }
+  @keyframes chrome-shimmer { from { background-position: -60px 0, 0 0; } to { background-position: 140px 0, 0 0; } }
+  @keyframes chrome-check-draw {
+    0% { clip-path: inset(calc(100% - 2px) 100% 0 0); }
+    40% { clip-path: inset(calc(100% - 2px) 0 0 0); }
+    100% { clip-path: inset(0 0 0 0); }
+  }
+  @keyframes chrome-dash-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes chrome-radio-dot { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+  @keyframes chrome-popover-in {
+    from { opacity: 0; transform: translate3d(var(--chrome-popover-x, 0), var(--chrome-popover-y, 4px), 0) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes chrome-popover-out {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translate3d(var(--chrome-popover-x, 0), var(--chrome-popover-y, 4px), 0) scale(0.97); }
+  }
+  @keyframes chrome-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes chrome-fade-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes chrome-dialog-in {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(0.97); }
+    to { opacity: 1; transform: translate(-50%, -50%); }
+  }
+  @keyframes chrome-dialog-out {
+    from { opacity: 1; transform: translate(-50%, -50%); }
+    to { opacity: 0; transform: translate(-50%, -50%) scale(0.98); }
+  }
+  @keyframes chrome-toast-in {
+    from { opacity: 0; transform: translate3d(var(--chrome-toast-exit-x, calc(100% + 32px)), var(--chrome-toast-exit-y, 0px), 0); }
+    40% { opacity: 1; }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes chrome-toast-out {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translate3d(var(--chrome-toast-x, 24px), var(--chrome-toast-y, 0px), 0) scale(0.97); }
+  }
+  @keyframes chrome-toast-swipe-out {
+    from { transform: translate3d(var(--radix-toast-swipe-end-x, 0px), var(--radix-toast-swipe-end-y, 0px), 0); }
+    to { transform: translate3d(var(--chrome-toast-exit-x, calc(100% + 32px)), var(--chrome-toast-exit-y, 0px), 0); }
+  }
+
+  /* phones: dialogs become bottom sheets, menu rows get thumb-sized targets */
+  @media (max-width: 640px) {
+    .chrome-select__item,
+    .chrome-dropdown__item { min-height: 40px; }
+    .chrome-dialog__content:not([data-inline]) {
+      top: auto;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      max-height: min(88dvh, 720px);
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      border-radius: 16px 16px 0 0;
+      transform: none;
+    }
+    .chrome-dialog__content:not([data-inline])::before { border-radius: 15px 15px 0 0; }
+    .chrome-dialog__content:not([data-inline])::after { border-radius: 12.5px 12.5px 0 0; }
+    .chrome-dialog__content[data-state="open"] { animation: chrome-sheet-in 380ms var(--chrome-ease-out); }
+    .chrome-dialog__content[data-state="closed"] { animation: chrome-sheet-out 260ms var(--chrome-ease-out) forwards; }
+    .chrome-dialog__content[data-inline] { animation: none; }
+    @keyframes chrome-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+    @keyframes chrome-sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+  }
+
+  /* Reduced motion: no travel or sweeps; spinners keep turning, slowly, so loading still reads. */
+  @media (prefers-reduced-motion: reduce) {
+    .chrome-root:not([data-chrome-motion="full"]) *,
+    .chrome-root:not([data-chrome-motion="full"]) *::before,
+    .chrome-root:not([data-chrome-motion="full"]) *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+    .chrome-root:not([data-chrome-motion="full"]) :is(.chrome-button__spinner, .chrome-spinner > span) {
+      animation-duration: 2.4s !important;
+      animation-iteration-count: infinite !important;
+    }
+    .chrome-root:not([data-chrome-motion="full"]) .chrome-button { transform: none !important; }
+    /* scale feedback and the light sweeps go; state changes stay, as instant swaps or fades */
+    .chrome-root:not([data-chrome-motion="full"]) :is(.chrome-checkbox, .chrome-radio, .chrome-slider__thumb) { transform: none !important; }
+    .chrome-root:not([data-chrome-motion="full"]) :is(.chrome-button, .chrome-skeleton)::after { display: none; }
+  }
+  .chrome-root[data-chrome-motion="reduced"] *,
+  .chrome-root[data-chrome-motion="reduced"] *::before,
+  .chrome-root[data-chrome-motion="reduced"] *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .chrome-root[data-chrome-motion="reduced"] :is(.chrome-button__spinner, .chrome-spinner > span) {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .chrome-root[data-chrome-motion="reduced"] .chrome-button { transform: none !important; }
+  .chrome-root[data-chrome-motion="reduced"] :is(.chrome-checkbox, .chrome-radio, .chrome-slider__thumb) { transform: none !important; }
+  .chrome-root[data-chrome-motion="reduced"] :is(.chrome-button, .chrome-skeleton)::after { display: none; }
+
+  /* Forced colours: metal gives way to system borders. */
+  @media (forced-colors: active) {
+    .chrome-button,
+    .chrome-field__control,
+    .chrome-search-field__control,
+    .chrome-select__trigger,
+    .chrome-checkbox,
+    .chrome-radio,
+    .chrome-switch,
+    .chrome-slider__track,
+    .chrome-slider__thumb,
+    .chrome-segmented,
+    .chrome-dropdown,
+    .chrome-select__content,
+    .chrome-dialog__content,
+    .chrome-toast,
+    .chrome-tooltip {
+      border: 1px solid ButtonText;
+      forced-color-adjust: auto;
+    }
+    .chrome-button::before { display: none; }
+    .chrome-button::after,
+    .chrome-switch::before,
+    .chrome-segmented__thumb { display: none; }
+    .chrome-segmented[data-chrome-indicator] > button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .chrome-tabs__indicator { background: Highlight; box-shadow: none; }
+  }
+}

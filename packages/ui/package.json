@@ -1,0 +1,22 @@
+{
+  "name": "@prodspan/ui",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./tokens.css": "./src/styles/tokens.css",
+    "./reduced-motion.css": "./src/styles/reduced-motion.css",
+    "./theme.css": "./src/styles/theme.css"
+  },
+  "dependencies": {
+    "tailwindcss": "^4.1.0",
+    "lucide-react": "^0.577.0",
+    "motion": "^12.36.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zustand": "^5.0.0",
+    "@loreanai/chrome-ui": "workspace:*"
+  }
+}

@@ -1,0 +1,23 @@
+name: Improve the documentation
+description: Point out a missing step, an unclear explanation or a broken example.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Small corrections are welcome as pull requests too. Leave out private URLs, credentials and customer data.
+        [Report suspected vulnerabilities privately](https://github.com/hitrich/prodspan/security/policy).
+  - type: input
+    id: location
+    attributes:
+      label: Which guide or example?
+      description: Link to the public page or name the file and heading. For missing documentation, say where you looked.
+      placeholder: docs/setup-paths.md
+    validations:
+      required: true
+  - type: textarea
+    id: gap
+    attributes:
+      label: What was missing or confusing?
+      description: Tell us what you tried and where you got stuck. If you found an answer, share what worked.
+    validations:
+      required: true

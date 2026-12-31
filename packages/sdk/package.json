@@ -1,0 +1,40 @@
+{
+  "name": "@prodspan/sdk",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./signal": "./src/signal.ts"
+  },
+  "scripts": {
+    "prepack": "pnpm build",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --module CommonJS --moduleResolution Node --outDir dist/cjs && node -e \"require('fs').writeFileSync('dist/cjs/package.json',JSON.stringify({type:'commonjs'}))\""
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "src"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js",
+        "require": "./dist/cjs/index.js"
+      },
+      "./signal": {
+        "types": "./dist/signal.d.ts",
+        "import": "./dist/signal.js",
+        "require": "./dist/cjs/signal.js"
+      }
+    }
+  }
+}

@@ -1,0 +1,492 @@
+.prodspan dialog.ps-dialog.ps-connector-dialog {
+  box-shadow: none;
+}
+.ps-dialog.ps-connector-dialog {
+  width: min(556px, 94vw);
+  scroll-padding-block: 60px 16px;
+}
+
+.ps-dialog.ps-connector-dialog:has(.source-configuration) {
+  width: min(822px, 94vw);
+  scroll-padding-bottom: 76px;
+}
+.source-configuration {
+  display: grid;
+  grid-template-columns: minmax(226px, 0.65fr) minmax(0, 1.2fr);
+  gap: clamp(18px, 2.3vw, 32px);
+}
+.source-context {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px;
+  min-width: 0;
+  background: var(--bg-surface);
+  border-radius: 16px;
+}
+.ps-connector-dialog .source-context select.field {
+  background-color: var(--bg-elevated);
+}
+.ps-connector-dialog .source-context .ps-connection-caption h3 {
+  font-size: 18px;
+  font-weight: 580;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  margin-bottom: 8px;
+}
+.source-route {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 10px;
+}
+.source-route > div {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+  background: var(--bg-elevated);
+  flex: none;
+}
+.source-route .span-mascot {
+  width: 75%;
+}
+.source-route > div svg {
+  height: 28px;
+  width: 28px;
+}
+.source-route .source-path {
+  width: 46%;
+  min-width: 0;
+  height: auto;
+  color: var(--text-tertiary);
+}
+.ps-connector-dialog .source-settings,
+.ps-connector-dialog .source-settings > .ps-connection-section {
+  gap: 18px;
+}
+.ps-connector-dialog .source-settings > .ps-connection-section > .ps-connection-section {
+  padding-top: 18px;
+  border-top: 1px solid var(--border-default);
+}
+.ps-connector-dialog form > .ps-connection-actions {
+  padding-block: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+.ps-connector-dialog .ps-connection-actions button {
+  border-radius: 10px;
+  min-width: 96px;
+}
+@media (max-width: 720px) {
+  .source-configuration {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .source-context {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+    padding: 14px;
+  }
+  .source-route {
+    padding: 0;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .source-route > div {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+  .source-route .source-path {
+    width: 42px;
+  }
+  .source-route > div svg {
+    width: 22px;
+    height: 22px;
+  }
+  .source-context :is(.ps-connection-caption, .ps-connection-existing) {
+    grid-column: 1 / -1;
+  }
+  .ps-connector-dialog .source-context .ps-connection-caption h3 {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .ps-connector-dialog .source-settings,
+  .ps-connector-dialog .source-settings > .ps-connection-section {
+    gap: 14px;
+  }
+}
+@media (max-width: 400px) {
+  .source-route > div {
+    width: 36px;
+    height: 36px;
+  }
+  .source-route .source-path {
+    width: 28px;
+  }
+}
+@media (max-height: 800px), (max-width: 720px) {
+  .ps-connector-dialog form > .ps-connection-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-block: 12px;
+    margin-bottom: -10px;
+    box-shadow: 0 14px 0 var(--bg-elevated);
+  }
+  .ps-connector-dialog .source-settings :is(input, select, textarea, button) {
+    scroll-margin-block-end: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .source-route > div:first-child {
+    animation: choose-source 270ms var(--ease);
+  }
+  .source-path .source-packet {
+    animation: send-source 630ms ease-in-out 90ms;
+  }
+  .source-route .span-mascot {
+    animation: choose-source 220ms var(--ease) 610ms;
+  }
+  @keyframes send-source {
+    to {
+      stroke-dashoffset: -106;
+    }
+  }
+  @keyframes choose-source {
+    45% {
+      transform: scale(1.08) rotate(-7deg);
+    }
+  }
+}
+.ps-connector-dialog .ps-connection-section {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  line-height: 1.5;
+}
+
+.ps-connector-dialog .ps-connection-section:focus {
+  outline: none;
+}
+
+.ps-connector-dialog h2,
+.ps-connector-dialog .ps-connection-existing button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ps-connection-trail {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.ps-connection-trail li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ps-connection-trail li:not(:last-child) {
+  flex: auto;
+}
+.ps-connection-trail li:not(:last-child)::after {
+  content: "";
+  height: 1px;
+  flex: auto;
+  background:
+    linear-gradient(var(--text-secondary), var(--text-secondary)) no-repeat left / 0 100%
+    var(--border-default);
+  margin-left: 4px;
+}
+.ps-connection-trail li[data-passed="true"]:not(:last-child)::after {
+  background-size: 100% 100%;
+}
+.ps-connection-trail li span {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-surface);
+  border-radius: 50%;
+}
+.ps-connection-trail li svg {
+  width: 16px;
+  height: 16px;
+}
+.ps-connection-trail li[aria-current] {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.ps-connection-trail li[aria-current] span {
+  background: var(--action);
+  color: var(--action-ink);
+}
+.ps-connection-trail [data-passed="true"] span {
+  color: var(--status-verified-win-text);
+}
+@media (max-width: 480px) {
+  .ps-connection-trail {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .ps-connection-trail li {
+    gap: 5px;
+  }
+  .ps-connection-trail li span {
+    width: 24px;
+    height: 24px;
+  }
+  .ps-connection-trail li svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 359px) {
+  .ps-connection-trail li:not([aria-current]) span {
+    display: none;
+  }
+  .source-route {
+    display: none;
+  }
+  .source-context {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ps-connection-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ps-connection-section label {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+  min-width: 0;
+}
+
+.ps-connection-section label span,
+.ps-connection-section small,
+.ps-connection-section p:not(.loss),
+.ps-connection-existing,
+.ps-connection-actions > span,
+.ps-connection-facts dt {
+  color: var(--text-secondary);
+  font-weight: 430;
+  text-wrap: pretty;
+}
+
+.ps-connection-section small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.ps-connection-section .ps-connection-caption {
+  margin-top: -4px;
+}
+
+.ps-connection-section h3 {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  margin: 0 0 3px;
+}
+
+.ps-connection-section .copy-field {
+  margin-top: 6px;
+  gap: 0;
+}
+
+.ps-connector-dialog .copy-field .field {
+  margin: 0;
+  border-radius: 8px 0 0 8px;
+  min-height: 38px;
+  font: 12px var(--font-mono);
+}
+
+.ps-connection-section .copy-field .btn {
+  min-width: 40px;
+  min-height: 38px;
+  border-radius: 0 8px 8px 0;
+  margin-left: -1px;
+}
+
+.ps-connection-section summary {
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.ps-connection-section details p {
+  margin-top: 8px;
+}
+
+.ps-connection-actions,
+.ps-connection-existing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ps-connection-existing {
+  padding-block: 9px;
+  border-block: 1px solid var(--border-subtle);
+}
+
+.ps-connection-actions {
+  justify-content: flex-end;
+}
+
+.ps-connection-actions > span,
+.ps-connection-footer > :first-child {
+  margin-right: auto;
+}
+
+.ps-connection-footer {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ps-connection-section .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: normal;
+  text-align: start;
+  min-height: 30px;
+}
+
+.ps-connection-section .text-link svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.ps-connection-actions :is(.btn, .chrome-button) {
+  min-height: 36px;
+}
+
+.ps-connection-section .chrome-segmented {
+  justify-self: start;
+}
+
+.ps-connection-state {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.ps-connection-state > svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+}
+
+.ps-connection-facts {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  padding: 0;
+}
+
+.ps-connection-facts > div {
+  padding-block: 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  justify-content: space-between;
+}
+
+.ps-connection-facts dd {
+  margin: 0;
+  text-align: end;
+}
+
+@media (max-width: 460px) {
+  .ps-connection-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ps-connection-actions {
+    justify-content: flex-start;
+  }
+  .ps-connection-actions :is(.btn, .chrome-button) {
+    flex: auto;
+  }
+  .ps-connection-facts dd {
+    text-align: start;
+  }
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .ps-connector-dialog
+    .ps-connection-section
+    :is(.text-link, .copy-field .field, label:has(> input[type="checkbox"]), .chrome-segmented button) {
+    min-height: 44px;
+  }
+  .ps-connector-dialog .copy-field .btn {
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ps-connection-trail li::after {
+    transition: background-size 310ms var(--ease);
+  }
+  .ps-connection-trail li span {
+    transition:
+      background-color 150ms var(--ease),
+      color 150ms var(--ease);
+  }
+  .ps-connection-step,
+  .ps-connection-caption {
+    transition:
+      opacity 180ms var(--ease),
+      translate 220ms var(--ease);
+  }
+  @starting-style {
+    .ps-connection-step,
+    .ps-connection-caption {
+      opacity: 0;
+      translate: 0 5px;
+    }
+  }
+}
+
+.ps-connection-caption .source-target {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: -2px 0 9px;
+  color: var(--text-primary);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.ps-connection-caption .source-target svg {
+  flex: none;
+  position: relative;
+  top: 3px;
+  color: var(--chart-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-connection-caption .source-target {
+    animation: connector-land 0.3s var(--ease);
+  }
+  @keyframes connector-land {
+    from {
+      opacity: 0.35;
+      transform: translateX(-4px);
+    }
+  }
+}

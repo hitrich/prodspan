@@ -1,0 +1,251 @@
+.ps-questions {
+  --print-paper: color-mix(in srgb, var(--ps-voice) 10%, var(--bg-surface));
+  --print-tint: color-mix(in srgb, var(--ps-voice) 37%, var(--bg-surface));
+  --print-radius: 14px;
+  position: relative;
+  isolation: isolate;
+  margin-block: 5px 9px;
+}
+.ps-questions::before,
+.ps-questions::after {
+  content: "";
+  position: absolute;
+  inset: 20px 13px -5px;
+  background: color-mix(in srgb, var(--ps-voice) 26%, var(--bg-surface));
+  border-radius: var(--print-radius);
+  pointer-events: none;
+  z-index: -1;
+}
+.ps-questions::before {
+  inset: 35px 27px -9px;
+  background: color-mix(in srgb, var(--ps-voice) 14%, var(--bg-surface));
+}
+.ps-copilot .ps-questions .ps-helper-question {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(78px, 24cqi, 132px);
+  align-items: center;
+  gap: 12px 8px;
+  padding: 14px 12px 11px 16px;
+  text-align: left;
+  border: 0;
+  border-radius: var(--print-radius);
+  color: var(--text-primary);
+  background: var(--print-paper);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.ps-questions .ps-helper-question[aria-disabled="true"] {
+  cursor: default;
+}
+.ps-copilot .ps-print-copy {
+  display: grid;
+}
+.ps-print-copy > span {
+  grid-area: 1 / 1;
+  align-self: center;
+  display: grid;
+  gap: 5px;
+  color: var(--text-secondary);
+  font: 455 13.5px / 1.42 var(--answer-face);
+  text-wrap: pretty;
+}
+.ps-print-copy [aria-hidden="true"] {
+  visibility: hidden;
+}
+.ps-print-copy strong {
+  color: var(--text-primary);
+  font: 610 16px / 1.26 var(--answer-face);
+  letter-spacing: -0.019em;
+  text-wrap: balance;
+}
+.ps-helper-question svg.ps-print {
+  width: 100%;
+  height: auto;
+  max-width: none;
+  color: var(--ps-helper-ink);
+}
+.ps-helper-question .ps-row {
+  grid-column: 1 / -1;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  color: var(--ps-helper-ink);
+  font: 615 13px / 1.45 var(--answer-face);
+  min-height: 23px;
+}
+.ps-helper-question .ps-row > span {
+  margin-left: 5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ps-flip {
+  position: absolute;
+  bottom: 4px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ps-helper-ink);
+}
+.ps-questions .ps-flip button {
+  display: grid;
+  place-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.ps-flip button:is(:hover, :focus-visible) {
+  background: var(--print-tint);
+}
+.ps-flip span {
+  display: flex;
+  position: relative;
+  gap: 6px;
+}
+.ps-flip i,
+.ps-flip span:after {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ps-flip i {
+  opacity: 0.35;
+}
+.ps-flip span::after {
+  position: absolute;
+  content: "";
+  transform: translateX(calc(11px * var(--sheet)));
+}
+@media (pointer: coarse) {
+  .ps-questions .ps-flip button {
+    width: 44px;
+    height: 44px;
+  }
+  .ps-flip {
+    bottom: 1px;
+    right: 2px;
+  }
+}
+@container (max-width: 365px) {
+  .ps-copilot .ps-questions .ps-helper-question {
+    grid-template-columns: minmax(0, 1fr) 65px;
+    padding: 13px 9px 11px 12px;
+  }
+  .ps-print-copy strong {
+    font-size: 15px;
+  }
+  .ps-print-copy > span {
+    font-size: 13px;
+  }
+  .ps-questions .ps-flip button {
+    width: 36px;
+  }
+}
+@keyframes ps-sheet-in {
+  from {
+    transform: translateX(calc(var(--direction) * 14px));
+    opacity: 0.2;
+  }
+}
+@keyframes ps-sheet-spin {
+  from {
+    transform: rotate(calc(-145deg * var(--direction)));
+  }
+}
+@keyframes ps-sheet-lift {
+  from {
+    transform: translate(calc(-7px * var(--direction)), 10px);
+  }
+  68% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes ps-sheet-pop {
+  from {
+    transform: scale(0.72) rotate(-14deg);
+  }
+  65% {
+    transform: scale(1.07) rotate(2deg);
+  }
+}
+@keyframes ps-sheet-wave {
+  50% {
+    transform: scaleY(0.32);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-prompts[data-still="false"] .ps-questions {
+    &::before,
+    &::after,
+    .ps-flip span::after,
+    .ps-flip button,
+    .ps-row svg {
+      transition: transform 230ms var(--ease);
+    }
+    &:focus-within::after {
+      transform: rotate(-1deg);
+    }
+    .ps-helper-question {
+      transform: translateX(calc(var(--pull, 0) * 16px)) rotate(calc(var(--pull, 0) * 2deg));
+      transition:
+        transform 270ms var(--ease),
+        background-color 180ms;
+    }
+    .ps-helper-question[data-drag="true"] {
+      transition: none;
+      cursor: grabbing;
+    }
+    .ps-flip button:active {
+      transform: scale(0.87);
+    }
+    .ps-print-copy [aria-hidden="false"] {
+      animation: ps-sheet-in 255ms var(--ease);
+    }
+    .ps-print {
+      transition: transform 340ms var(--ease);
+    }
+    .ps-etch-spin {
+      transform-origin: 60px 56px;
+      animation: ps-sheet-spin 840ms var(--ease);
+    }
+    .ps-etch-shift {
+      animation: ps-sheet-lift 520ms var(--ease);
+    }
+    .ps-etch-wave,
+    .ps-etch-pop {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ps-sheet-pop 510ms var(--ease);
+    }
+    .ps-etch-wave {
+      animation-name: ps-sheet-wave;
+    }
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ps-prompts[data-still="false"] .ps-questions:has(.ps-helper-question:hover) {
+    &::before {
+      transform: rotate(1.5deg);
+    }
+    &::after {
+      transform: rotate(-1.4deg);
+    }
+    .ps-print {
+      transform: translateY(-2px) rotate(-5deg) scale(1.045);
+    }
+    .ps-row svg:last-child {
+      transform: translateX(-2px);
+    }
+  }
+}
+@media (forced-colors: active) {
+  .ps-helper-question,
+  .ps-flip span::after {
+    outline: 1px solid ButtonText;
+  }
+}

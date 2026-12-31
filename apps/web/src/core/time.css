@@ -1,0 +1,144 @@
+.ps-dialog:has(.ps-range-picker) > div {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ps-range-picker.stack {
+  gap: 12px;
+  min-width: 0;
+}
+.ps-range-relative {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.ps-range-error {
+  grid-column: 1 / -1;
+  color: var(--status-critical-icon);
+}
+.ps-range-picker .time-presets .btn {
+  justify-content: space-between;
+  min-width: 0;
+}
+.ps-range-picker .time-presets .btn[aria-pressed="true"] svg {
+  flex-shrink: 0;
+}
+.ps-range-dates {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 12px;
+  border-block: 1px solid var(--border-subtle);
+}
+.ps-range-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ps-range-heading > .actions {
+  margin-left: auto;
+  gap: 5px;
+}
+.ps-range-heading > output + .actions {
+  margin-left: 0;
+}
+.ps-range-actions {
+  flex-wrap: wrap;
+}
+.ps-range-dates output {
+  font: 12px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  margin-left: auto;
+}
+.ps-range-dates label {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 3em minmax(0, 1fr);
+}
+.ps-range-dates input.field {
+  min-width: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.ps-range-picker > label {
+  min-height: 26px;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ps-range-picker > label:hover {
+    color: var(--accent-text);
+  }
+}
+.ps-range-live {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-secondary);
+}
+.ps-range-actions .primary {
+  flex: 1;
+}
+@media (max-width: 540px) {
+  .signals-page .choose-time[data-same-day="true"] .range-description {
+    display: none;
+  }
+  .signals-page .choose-time[data-same-day="true"] .short-range {
+    display: inline;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (max-width: 365px) {
+  .signals-page .choose-time[data-same-day="true"] {
+    padding-inline: 5px;
+    gap: 0;
+  }
+  .signals-page .choose-time[data-same-day="true"] > svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .ps-dialog:has(.ps-range-picker) > div {
+    padding: 14px;
+  }
+  .ps-range-picker .time-presets .btn {
+    font-size: 12px;
+    padding-inline: 7px;
+    gap: 3px;
+    white-space: normal;
+    text-align: left;
+  }
+  .ps-range-picker .ps-range-dates label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .ps-range-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+  }
+  .ps-range-heading .actions {
+    grid-area: 1 / 2 / 3;
+  }
+  .ps-range-heading output {
+    margin-left: 0;
+  }
+  .ps-range-relative svg {
+    display: none;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ps-range-dates .btn:not(:disabled):hover .lucide-chevron-left {
+    transform: translateX(-2px);
+  }
+  .ps-range-dates .btn:not(:disabled):hover .lucide-chevron-right {
+    transform: translateX(2px);
+  }
+  .ps-range-dates .btn svg,
+  .ps-range-picker > label {
+    transition:
+      transform 150ms var(--ease),
+      color 140ms var(--ease);
+  }
+}

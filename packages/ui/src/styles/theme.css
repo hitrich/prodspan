@@ -1,0 +1,238 @@
+/* Chrome UI supplies the component reset. Keep utilities in a lower layer. */
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./tokens.css";
+@import "./reduced-motion.css";
+@import "./distribution.css";
+
+/* Bind Tailwind `dark:` variant strictly to [data-theme="dark"] */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  /* Fonts (non-cyclic mapping from tokens.css) */
+  --font-sans: var(--font-family-sans);
+  --font-mono: var(--font-family-mono);
+
+  /* Surface Colors */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-subtle: var(--bg-subtle);
+  --color-hover: var(--bg-hover);
+  --color-active: var(--bg-active);
+  --color-selected: var(--bg-selected);
+
+  /* Text Colors */
+  --color-ink-primary: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-tertiary: var(--text-tertiary);
+  --color-ink-disabled: var(--text-disabled);
+  --color-ink-inverse: var(--text-inverse);
+  --color-on-accent: var(--text-on-accent);
+
+  /* Borders */
+  --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-focus: var(--border-focus);
+
+  /* Primary Coral Accent */
+  --color-accent: var(--accent-solid);
+  --color-accent-hover: var(--accent-solid-hover);
+  --color-accent-active: var(--accent-solid-active);
+  --color-accent-text: var(--accent-text);
+  --color-accent-graphic: var(--accent-graphic);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-border: var(--accent-border);
+
+  /* Semantic Status Colors */
+  --color-critical-bg: var(--status-critical-bg);
+  --color-critical-border: var(--status-critical-border);
+  --color-critical-text: var(--status-critical-text);
+  --color-critical-solid: var(--status-critical-solid);
+
+  --color-regression-bg: var(--status-regression-bg);
+  --color-regression-border: var(--status-regression-border);
+  --color-regression-text: var(--status-regression-text);
+  --color-regression-solid: var(--status-regression-solid);
+
+  --color-opportunity-bg: var(--status-opportunity-bg);
+  --color-opportunity-border: var(--status-opportunity-border);
+  --color-opportunity-text: var(--status-opportunity-text);
+  --color-opportunity-solid: var(--status-opportunity-solid);
+
+  --color-competitor-bg: var(--status-competitor-threat-bg);
+  --color-competitor-border: var(--status-competitor-threat-border);
+  --color-competitor-text: var(--status-competitor-threat-text);
+  --color-competitor-solid: var(--status-competitor-threat-solid);
+
+  --color-win-bg: var(--status-verified-win-bg);
+  --color-win-border: var(--status-verified-win-border);
+  --color-win-text: var(--status-verified-win-text);
+  --color-win-solid: var(--status-verified-win-solid);
+
+  --color-neutral-bg: var(--status-neutral-bg);
+  --color-neutral-border: var(--status-neutral-border);
+  --color-neutral-text: var(--status-neutral-text);
+  --color-neutral-solid: var(--status-neutral-solid);
+
+  /* Chart Series */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+
+  /* Interconnected AI Diff, Autonomy, Horizon & Agent Bridge */
+  --color-diff-removed-bg: var(--diff-removed-bg);
+  --color-diff-removed-border: var(--diff-removed-border);
+  --color-diff-removed-text: var(--diff-removed-text);
+  --color-diff-added-bg: var(--diff-added-bg);
+  --color-diff-added-border: var(--diff-added-border);
+  --color-diff-added-text: var(--diff-added-text);
+
+  --color-mutation-tier0-bg: var(--mutation-tier0-bg);
+  --color-mutation-tier0-border: var(--mutation-tier0-border);
+  --color-mutation-tier0-text: var(--mutation-tier0-text);
+  --color-mutation-tier1-bg: var(--mutation-tier1-bg);
+  --color-mutation-tier1-border: var(--mutation-tier1-border);
+  --color-mutation-tier1-text: var(--mutation-tier1-text);
+  --color-mutation-tier2-bg: var(--mutation-tier2-bg);
+  --color-mutation-tier2-border: var(--mutation-tier2-border);
+  --color-mutation-tier2-text: var(--mutation-tier2-text);
+  --color-mutation-tainted-bg: var(--mutation-tainted-bg);
+  --color-mutation-tainted-border: var(--mutation-tainted-border);
+  --color-mutation-tainted-text: var(--mutation-tainted-text);
+
+  --color-gtm-product: var(--gtm-product-fill);
+  --color-gtm-distribution: var(--gtm-distribution-fill);
+  --color-gtm-track: var(--gtm-split-track-bg);
+  --color-pivot-bg: var(--pivot-signal-bg);
+  --color-pivot-border: var(--pivot-signal-border);
+  --color-pivot-text: var(--pivot-signal-text);
+  --color-pivot-solid: var(--pivot-signal-solid);
+  --color-pivot-icon: var(--pivot-signal-icon);
+  --color-horizon-track: var(--horizon-track-bg);
+  --color-horizon-p50: var(--horizon-p50-fill);
+  --color-horizon-p90: var(--horizon-p90-fill);
+  --color-horizon-drift: var(--horizon-drift-marker);
+
+  --color-agent-connected: var(--agent-status-connected);
+  --color-agent-connecting: var(--agent-status-connecting);
+  --color-agent-degraded: var(--agent-status-degraded);
+  --color-agent-disconnected: var(--agent-status-disconnected);
+  --color-agent-error: var(--agent-status-error);
+
+  /* Type Scale (paired size + unitless line-height, non-cyclic) */
+  --text-micro: var(--fs-micro);
+  --text-micro--line-height: var(--leading-micro);
+  --text-caption: var(--fs-caption);
+  --text-caption--line-height: var(--leading-caption);
+  --text-body-sm: var(--fs-body-sm);
+  --text-body-sm--line-height: var(--leading-body-sm);
+  --text-body: var(--fs-body);
+  --text-body--line-height: var(--leading-body);
+  --text-section: var(--fs-section);
+  --text-section--line-height: var(--leading-section);
+  --text-title: var(--fs-title);
+  --text-title--line-height: var(--leading-title);
+  --text-page: var(--fs-page);
+  --text-page--line-height: var(--leading-page);
+
+  /* Radii (non-cyclic mapping) */
+  --radius-xs: var(--radii-xs);
+  --radius-sm: var(--radii-sm);
+  --radius-md: var(--radii-md);
+  --radius-lg: var(--radii-lg);
+  --radius-full: var(--radii-full);
+
+  /* Shadows (theme-reactive via --elevation-* in tokens.css) */
+  --shadow-xs: var(--elevation-xs);
+  --shadow-popover: var(--elevation-popover);
+  --shadow-drawer: var(--elevation-drawer);
+  --shadow-command: var(--elevation-command);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-family-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Focus ring standard — WCAG 2.4.7 & 1.4.11 compliant (>=3:1 everywhere) */
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+
+  /* Prevent focus being hidden under sticky 44px topbar (WCAG 2.4.11) */
+  main,
+  [data-scroll-container="primary"] {
+    scroll-padding-top: calc(var(--topbar-height) + var(--space-3));
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Accessible text selection */
+  ::selection {
+    background-color: var(--accent-subtle);
+    color: var(--text-primary);
+  }
+}
+
+/* Telemetry numeric & code utilities */
+.telemetry-num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.telemetry-id {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  overflow-wrap: anywhere;
+}
+
+/* Extended hit-area helper for compact icon buttons (WCAG 2.5.8 >= 24px, aim 36-40px) */
+.hit-target-extend {
+  position: relative;
+}
+
+.hit-target-extend::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* Instant tactile press utility — opt-out via [data-static="true"] */
+.press-scale {
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: var(--duration-micro);
+  transition-timing-function: var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.press-scale:not(:disabled):not([aria-disabled="true"]):not([data-static="true"]):active {
+  transform: scale(var(--scale-press));
+}
+
+/* Instant theme-swap guard (applied for 1 animation frame during theme toggle) */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+  animation: none !important;
+}

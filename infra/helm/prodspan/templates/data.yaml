@@ -1,0 +1,70 @@
+{{- if and (not .Values.artifacts.s3) (not .Values.artifacts.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-artifacts
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteMany]
+  {{- with .Values.artifacts.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.artifacts.size }}
+{{- end }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "5"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: {{ printf "%s/api:%s" .Values.registry (.Values.tag | default .Chart.AppVersion) | quote }}
+          command: ["node","--import","tsx","packages/db/src/migrate.ts"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: {type: RuntimeDefault}
+          envFrom:
+            - secretRef: {name: {{ .Values.secrets.migration }}}
+{{- if .Values.externalSecrets.enabled }}
+{{- range $role, $name := .Values.secrets }}
+{{- if ne $role "migration" }}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: { name: {{ $name }} }
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: {{ $.Values.externalSecrets.store }}
+    kind: ClusterSecretStore
+  target: { name: {{ $name }} }
+  dataFrom:
+    - extract: { key: {{ printf "%s/%s" $.Values.externalSecrets.prefix $role | quote }} }
+{{- end }}
+{{- end }}
+{{- end }}

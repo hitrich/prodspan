@@ -1,0 +1,7 @@
+# The launcher creates a fresh project. Recovery never mounts the live volume writable.
+services:
+  backup:
+    volumes:
+      - drill-artifacts:/artifacts
+volumes:
+  drill-artifacts: {}

@@ -1,0 +1,36 @@
+<clickhouse>
+    <!-- Hard server cap: 1.4 GiB inside the 2 GiB cgroup limit -->
+    <max_server_memory_usage>1500000000</max_server_memory_usage>
+    <max_server_memory_usage_to_ram_ratio>0.75</max_server_memory_usage_to_ram_ratio>
+
+    <!-- Trim default 5 GiB mark cache & auxiliary caches for laptop dev -->
+    <mark_cache_size>134217728</mark_cache_size>               <!-- 128 MiB -->
+    <index_mark_cache_size>33554432</index_mark_cache_size>    <!-- 32 MiB -->
+    <uncompressed_cache_size>16777216</uncompressed_cache_size><!-- 16 MiB -->
+    <compiled_expression_cache_size>33554432</compiled_expression_cache_size>
+
+    <!-- Bound background merge & query concurrency -->
+    <max_concurrent_queries>16</max_concurrent_queries>
+    <background_pool_size>4</background_pool_size>
+    <background_merges_mutations_concurrency_ratio>2</background_merges_mutations_concurrency_ratio>
+    <background_schedule_pool_size>4</background_schedule_pool_size>
+
+    <!-- Disable noisy internal system tables & unused legacy ports -->
+    <mysql_port remove="1" />
+    <postgresql_port remove="1" />
+    <query_thread_log remove="1" />
+    <trace_log remove="1" />
+    <metric_log remove="1" />
+    <asynchronous_metric_log remove="1" />
+    <processors_profile_log remove="1" />
+    <part_log remove="1" />
+    <query_log>
+        <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
+        <flush_interval_milliseconds>15000</flush_interval_milliseconds>
+    </query_log>
+    <merge_tree>
+        <number_of_free_entries_in_pool_to_execute_mutation>2</number_of_free_entries_in_pool_to_execute_mutation>
+        <number_of_free_entries_in_pool_to_lower_max_size_of_merge>3</number_of_free_entries_in_pool_to_lower_max_size_of_merge>
+        <number_of_free_entries_in_pool_to_execute_optimize_entire_partition>3</number_of_free_entries_in_pool_to_execute_optimize_entire_partition>
+    </merge_tree>
+</clickhouse>

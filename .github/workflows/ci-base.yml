@@ -1,0 +1,44 @@
+name: Build, test and integration checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ./packages/sdk-python
+      - run: python -m unittest discover -s packages/sdk-python
+      - name: Verify SDK and bridge archives from a clean consumer
+        run: ./scripts/package-release.sh "$RUNNER_TEMP/prodspan-release"
+      - name: Exercise a disposable workspace with live stores
+        run: |
+          docker compose -f compose.yaml -f compose.dev.yaml up --build --wait postgres clickhouse valkey
+          . infra/dev-env.sh
+          export ARTIFACT_DIR="$RUNNER_TEMP/prodspan-artifacts"
+          mkdir -p "$ARTIFACT_DIR"
+          pnpm db:migrate
+          pnpm seed:acme
+          pnpm test:integration
+      - if: always()
+        run: docker compose -f compose.yaml -f compose.dev.yaml down -v
+

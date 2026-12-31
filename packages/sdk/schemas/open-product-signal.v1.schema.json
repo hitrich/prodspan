@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prodspan.dev/schemas/open-product-signal.v1.schema.json",
+  "title": "OpenProductSignal v1",
+  "description": "Vendor-neutral, OpenTelemetry-aligned product intelligence signal envelope unifying quantitative telemetry, qualitative customer voice, AI evaluation traces, engineering releases, and revenue events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "signal_id",
+    "timestamp",
+    "signal_category",
+    "signal_type",
+    "facet_type",
+    "source",
+    "title"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ops/v1"
+    },
+    "signal_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUIDv7 unique identifier for this signal; generated server-side if omitted by SDK."
+    },
+    "workspace_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Server-assigned tenant boundary UUID. Overwritten from auth context at ingestion."
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 256,
+      "description": "Deterministic deduplication key (e.g. sha256(source:external_id) or client UUID)."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC3339 UTC timestamp when the product event occurred."
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC3339 UTC timestamp when the collector/connector observed the event."
+    },
+    "signal_category": {
+      "type": "string",
+      "enum": ["quantitative", "qualitative", "ai_eval", "engineering", "revenue", "distribution"]
+    },
+    "facet_type": {
+      "type": "string",
+      "enum": [
+        "friction",
+        "feedback",
+        "eval_fail",
+        "margin_spike",
+        "churn",
+        "adoption",
+        "latency_cls",
+        "competitor_mention",
+        "release_event",
+        "distribution"
+      ],
+      "description": "Canonical 10-value Explorer and PQL type grouping after workspace and surface."
+    },
+    "signal_type": {
+      "type": "string",
+      "enum": [
+        "funnel_dropoff",
+        "rage_click",
+        "ux_friction",
+        "ai_eval_regression",
+        "latency_cls_spike",
+        "token_cogs_bleed",
+        "feature_adoption",
+        "support_ticket",
+        "user_interview",
+        "churn_reason",
+        "sales_objection",
+        "competitor_mention",
+        "github_issue",
+        "linear_issue",
+        "nps_csat_feedback",
+        "community_post",
+        "release_event",
+        "gtm_campaign_metric",
+        "acquisition_funnel_drop",
+        "viral_referral_event"
+      ],
+      "description": "Canonical signal type including three distribution event types."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "sdk_ts",
+        "sdk_py",
+        "otlp_http",
+        "posthog",
+        "github",
+        "linear",
+        "stripe",
+        "intercom",
+        "zendesk",
+        "slack",
+        "file_drop_csv",
+        "file_drop_md",
+        "file_drop_transcript",
+        "webhook_custom",
+        "gtm_attribution",
+        "seed_demo"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["info", "low", "medium", "high", "critical"],
+      "default": "info"
+    },
+    "surface_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "Canonical Product Surface UUID (analogous to OTel Resource/Service). Resolved in Stage B if null."
+    },
+    "surface_slug": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "description": "Human-readable surface slug (e.g. 'checkout', 'onboarding', 'ai-copilot')."
+    },
+    "environment": {
+      "type": "string",
+      "enum": ["production", "staging", "preview", "development"],
+      "default": "production"
+    },
+    "release_sha": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-fA-F]{7,40}$",
+      "description": "Git commit SHA associated with this product signal."
+    },
+    "release_version": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "Concise single-line summary (e.g. ticket subject, normalized event name, or error message)."
+    },
+    "body": {
+      "type": ["string", "null"],
+      "maxLength": 32768,
+      "description": "Redacted qualitative text, stack excerpt, or structured event description."
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "account_id": { "type": ["string", "null"], "maxLength": 128 },
+        "account_name": { "type": ["string", "null"], "maxLength": 160 },
+        "account_domain": { "type": ["string", "null"], "maxLength": 253 },
+        "account_arr": { "type": ["number", "null"], "minimum": 0 },
+        "account_mrr": { "type": ["number", "null"], "minimum": 0 },
+        "plan_tier": { "type": ["string", "null"], "maxLength": 64 },
+        "user_id_hash": {
+          "type": ["string", "null"],
+          "pattern": "^usr_[0-9a-f]{32,64}$",
+          "description": "Workspace-salted HMAC-SHA256 user identifier (never raw email/user ID)."
+        },
+        "user_segment": {
+          "type": ["string", "null"],
+          "enum": [
+            "enterprise",
+            "mid_market",
+            "smb",
+            "startup",
+            "self_serve",
+            "plg_free",
+            "trial",
+            "internal",
+            "unknown",
+            null
+          ]
+        },
+        "user_role": { "type": ["string", "null"], "maxLength": 64 }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "friction_category": {
+          "type": ["string", "null"],
+          "enum": [
+            "auth_sso",
+            "performance_latency",
+            "ui_ux_confusion",
+            "bug_crash",
+            "missing_capability",
+            "pricing_packaging",
+            "ai_hallucination_quality",
+            "ai_latency_cost",
+            "integration_sync",
+            "onboarding_setup",
+            "billing_checkout",
+            "reliability_outage",
+            "other",
+            null
+          ]
+        },
+        "sentiment": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["score", "label"],
+          "properties": {
+            "score": { "type": "number", "minimum": -1.0, "maximum": 1.0 },
+            "label": {
+              "type": "string",
+              "enum": ["very_negative", "negative", "neutral", "positive", "very_positive"]
+            },
+            "method": {
+              "type": "string",
+              "enum": ["rule_lexicon", "explicit_rating", "local_onnx", "llm_classifier"]
+            }
+          }
+        },
+        "competitor_mentions": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+          "maxItems": 20,
+          "uniqueItems": true,
+          "default": []
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "maxItems": 32,
+          "default": []
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "route_template": {
+          "type": ["string", "null"],
+          "maxLength": 256,
+          "description": "Parameterized URL path e.g. /checkout/:orgId/sso"
+        },
+        "session_id": { "type": ["string", "null"], "maxLength": 128 },
+        "trace_id": { "type": ["string", "null"], "pattern": "^[0-9a-fA-F]{32}$" },
+        "span_id": { "type": ["string", "null"], "pattern": "^[0-9a-fA-F]{16}$" },
+        "error_signature": { "type": ["string", "null"], "maxLength": 256 },
+        "selector": {
+          "type": ["string", "null"],
+          "maxLength": 256,
+          "description": "Normalized DOM/UI component selector for rage clicks."
+        },
+        "funnel_name": { "type": ["string", "null"], "maxLength": 128 },
+        "funnel_step": { "type": ["string", "null"], "maxLength": 128 }
+      }
+    },
+    "ai_telemetry": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "description": "Populated for AI evals and LLM execution spans; dual-routed to ClickHouse ai_eval_traces.",
+      "properties": {
+        "model": { "type": "string", "maxLength": 128 },
+        "provider": { "type": ["string", "null"], "maxLength": 64 },
+        "prompt_version": { "type": ["string", "null"], "maxLength": 64 },
+        "feature_version": { "type": ["string", "null"], "maxLength": 64 },
+        "eval_name": { "type": ["string", "null"], "maxLength": 128 },
+        "eval_passed": { "type": ["boolean", "null"] },
+        "task_run_group_id": {"type":"string","minLength":1,"maxLength":160},
+        "thinking_tokens": {"type":"integer","minimum":0,"maximum":4294967295},
+        "agentic_cost_multiplier": {"type":"number","minimum":0,"maximum":1000000},
+        "cache_churn_events":{"type":"integer","minimum":0,"maximum":4294967295},
+        "memoization_hit":{"type":"boolean"},
+        "fallback_degraded":{"type":"boolean"},
+        "stpa_uca_code":{"enum":["none","uca_not_provided","uca_provided_unsafe","uca_wrong_timing","uca_stopped_early_or_late"]},
+        "repair_attribution_class":{"enum":["none","context","constraint","verification","planning"]},
+        "error_cost_usd":{"type":"number","minimum":0,"maximum":10000000000},
+        "synthetic":{"type":"boolean"},
+        "eval_score": { "type": ["number", "null"], "minimum": 0.0, "maximum": 1.0 },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "cached_tokens": { "type": "integer", "minimum": 0, "default": 0 },
+        "latency_ms": { "type": "number", "minimum": 0 },
+        "cost_usd": { "type": "number", "minimum": 0 },
+        "retry_count": { "type": "integer", "minimum": 0, "default": 0 },
+        "user_undo": { "type": "boolean", "default": false }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "description": "Typed numeric measurements (e.g. cls_score, duration_ms, click_count, nps_score, funnel_dropoff_pct).",
+      "additionalProperties": { "type": "number" },
+      "maxProperties": 64,
+      "default": {}
+    },
+    "attributes": {
+      "type": "object",
+      "description": "Flat string key-value attributes (OTel SemConv dotted keys e.g. 'http.response.status_code', 'posthog.replay_url').",
+      "additionalProperties": { "type": "string", "maxLength": 1024 },
+      "maxProperties": 128,
+      "default": {}
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "connector_id": { "type": ["string", "null"], "format": "uuid" },
+        "external_id": { "type": ["string", "null"], "maxLength": 256 },
+        "external_url": { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+        "pii_redacted": { "type": "boolean", "default": false },
+        "redacted_types": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "trust_zone": {
+          "type": "string",
+          "enum": ["trusted_internal", "untrusted_external_data"],
+          "default": "untrusted_external_data",
+          "description": "Prompt-injection boundary flag (INV-09): 'untrusted_external_data' for all customer/external text consumed by AI Expert tools."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,520 @@
+{
+  "fixture": "Synthetic Acme demo",
+  "platform": "Chromium on Linux, production Next.js",
+  "screens": 52,
+  "followUp": [
+    "overview",
+    "signals",
+    "rules"
+  ],
+  "initialRulesPeakCls": 0.007997869471169303,
+  "maxCls": 0.0004941085501462835,
+  "maxCommandInteractionMs": 136,
+  "seriousOrCritical": 0,
+  "browserIssues": 0,
+  "initialMotion": {
+    "chromium": "161.0.8219.4",
+    "scrub": {
+      "frames": 122,
+      "updatedFrames": 119,
+      "meanFps": 60.01,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 5.6
+    },
+    "rows": 119982,
+    "scroll": {
+      "frames": 122,
+      "updatedFrames": 110,
+      "meanFps": 59.52,
+      "p95FrameMs": 16.8,
+      "longFrames": 1,
+      "meanMainThreadMsPerUpdate": 14.97
+    },
+    "mounted": 35,
+    "threshold": {
+      "frames": 121,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 3.74
+    },
+    "pan": {
+      "frames": 137,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 7.58
+    }
+  },
+  "maxMainOverflow": 0,
+  "motion": {
+    "chromium": "161.0.8219.4",
+    "scrub": {
+      "frames": 121,
+      "updatedFrames": 119,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 4.73
+    },
+    "rows": 119977,
+    "scroll": {
+      "frames": 122,
+      "updatedFrames": 110,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 11.93
+    },
+    "mounted": 35,
+    "threshold": {
+      "frames": 120,
+      "updatedFrames": 120,
+      "meanFps": 60,
+      "p95FrameMs": 16.7,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 3.79
+    },
+    "pan": {
+      "frames": 135,
+      "updatedFrames": 120,
+      "meanFps": 60.01,
+      "p95FrameMs": 16.8,
+      "longFrames": 0,
+      "meanMainThreadMsPerUpdate": 7.17
+    }
+  },
+  "orientationNodeCounts": [
+    22,
+    22,
+    22,
+    22,
+    22
+  ],
+  "thresholdBeforeDuringAfter": [
+    "65",
+    "31.06",
+    "31.06"
+  ],
+  "screenResults": [
+    {
+      "path": "overview-1440-light",
+      "cls": 0.0004941085501462835,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "surfaces-1440-light",
+      "cls": 0,
+      "commandMs": 80,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "signals-1440-light",
+      "cls": 0.00003939800079303841,
+      "commandMs": 104,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "issues-01950000-0000-7000-8000-000000000101-1440-light",
+      "cls": 0,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "strategy-1440-light",
+      "cls": 0.0002631795043317378,
+      "commandMs": 80,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "bets-1440-light",
+      "cls": 0.00005303712277091906,
+      "commandMs": 104,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "competitors-1440-light",
+      "cls": 0.000003479154610339506,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "rules-1440-light",
+      "cls": 0.000046810699588477366,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "briefing-1440-light",
+      "cls": 0,
+      "commandMs": 56,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "settings-ai-1440-light",
+      "cls": 0,
+      "commandMs": 88,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "ai-inbox-1440-light",
+      "cls": 0.000009945130315500687,
+      "commandMs": 56,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "sources-1440-light",
+      "cls": 0,
+      "commandMs": 48,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "settings-1440-light",
+      "cls": 0,
+      "commandMs": 48,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "overview-1440-dark",
+      "cls": 0.000028210198045267488,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "surfaces-1440-dark",
+      "cls": 0,
+      "commandMs": 96,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "signals-1440-dark",
+      "cls": 0.00006670692140346365,
+      "commandMs": 112,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "issues-01950000-0000-7000-8000-000000000101-1440-dark",
+      "cls": 0,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "strategy-1440-dark",
+      "cls": 0.0002631795043317378,
+      "commandMs": 136,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "bets-1440-dark",
+      "cls": 0.00005303712277091906,
+      "commandMs": 80,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "competitors-1440-dark",
+      "cls": 0.000005691390174897118,
+      "commandMs": 80,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "rules-1440-dark",
+      "cls": 0.000049736368312757205,
+      "commandMs": 80,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "briefing-1440-dark",
+      "cls": 0,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "settings-ai-1440-dark",
+      "cls": 0,
+      "commandMs": 80,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "ai-inbox-1440-dark",
+      "cls": 0.000010238768861454047,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "sources-1440-dark",
+      "cls": 0,
+      "commandMs": 80,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "settings-1440-dark",
+      "cls": 0,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "overview-1024-light",
+      "cls": 0,
+      "commandMs": 88,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "surfaces-1024-light",
+      "cls": 0,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "signals-1024-light",
+      "cls": 0.00020465138368308544,
+      "commandMs": 88,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "issues-01950000-0000-7000-8000-000000000101-1024-light",
+      "cls": 0,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "strategy-1024-light",
+      "cls": 0.000411458617804783,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "bets-1024-light",
+      "cls": 0.000179027517636617,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "competitors-1024-light",
+      "cls": 0.000013189390301704408,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "rules-1024-light",
+      "cls": 0.00010848045349121094,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "briefing-1024-light",
+      "cls": 0,
+      "commandMs": 56,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "settings-ai-1024-light",
+      "cls": 0,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "ai-inbox-1024-light",
+      "cls": 0.00006921092669169109,
+      "commandMs": 48,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "sources-1024-light",
+      "cls": 0,
+      "commandMs": 112,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "settings-1024-light",
+      "cls": 0,
+      "commandMs": 48,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "overview-1024-dark",
+      "cls": 0,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "surfaces-1024-dark",
+      "cls": 0,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "signals-1024-dark",
+      "cls": 0.00020465138368308544,
+      "commandMs": 112,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "issues-01950000-0000-7000-8000-000000000101-1024-dark",
+      "cls": 0,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "strategy-1024-dark",
+      "cls": 0.000411458617804783,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "bets-1024-dark",
+      "cls": 0.000179027517636617,
+      "commandMs": 56,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "competitors-1024-dark",
+      "cls": 0.000013189390301704408,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "rules-1024-dark",
+      "cls": 0.00010848045349121094,
+      "commandMs": 72,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "briefing-1024-dark",
+      "cls": 0,
+      "commandMs": 48,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "settings-ai-1024-dark",
+      "cls": 0,
+      "commandMs": 40,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "ai-inbox-1024-dark",
+      "cls": 0.00008080441815157731,
+      "commandMs": 64,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "sources-1024-dark",
+      "cls": 0,
+      "commandMs": 56,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    },
+    {
+      "path": "settings-1024-dark",
+      "cls": 0,
+      "commandMs": 56,
+      "overflow": 0,
+      "audit": [],
+      "issues": []
+    }
+  ]
+}

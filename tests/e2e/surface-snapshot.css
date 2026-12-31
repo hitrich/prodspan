@@ -1,0 +1,4 @@
+/* The full capture and band checks run before the static comparison. */
+.flow-graph > svg path {
+  visibility: hidden !important;
+}

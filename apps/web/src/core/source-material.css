@@ -1,0 +1,479 @@
+.ps-sources .ps-ingestion .setting-block {
+  border: 0;
+}
+.ps-ingestion .chrome-dropzone {
+  min-height: 260px;
+  border-radius: 10px;
+  border: 0;
+  color: var(--text-primary);
+  background: var(--tint);
+  box-shadow: none;
+  padding: 20px 14px;
+  position: relative;
+  isolation: isolate;
+}
+.ps-ingestion .chrome-dropzone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, var(--border-strong) 0.75px, transparent 1px) center / 13px 13px;
+  opacity: 0.35;
+  mask-image: linear-gradient(#000 0%, #000 22%, transparent 66%);
+}
+.ps-ingestion .chrome-dropzone__icon {
+  display: none;
+}
+.ps-ingestion .chrome-dropzone strong {
+  font-size: 15px;
+  font-weight: 610;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  line-height: 1.45;
+  max-width: 100%;
+}
+.ps-ingestion .chrome-dropzone strong + span {
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.ps-ingestion .chrome-dropzone__browse {
+  color: var(--action-ink);
+  background: var(--action);
+  margin-top: 13px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 17px;
+  border-radius: 8px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.ps-import:has(details[open], .file-fan[data-file]) .chrome-dropzone {
+  min-height: 96px;
+  padding-block: 14px;
+  padding-inline-start: 91px;
+  align-items: start;
+  text-align: left;
+}
+.ps-import:has(details[open], .file-fan[data-file]) .file-fan {
+  position: absolute;
+  top: 50%;
+  left: 47px;
+  translate: -50% -50%;
+  scale: 0.66;
+  margin: 0;
+  width: 100px;
+}
+.ps-import:has(details[open]) .file-fan .sheet {
+  opacity: 0;
+  transform: translateY(6px) rotate(9deg) scale(0.84);
+}
+.ps-import[data-draft="csv"]:has(details[open]) .file-fan [data-format="csv"],
+.ps-import[data-draft="markdown"]:has(details[open]) .file-fan [data-format="markdown"],
+.ps-import[data-draft="transcript"]:has(details[open]) .file-fan [data-format="transcript"] {
+  opacity: 1;
+  transform: rotate(-6deg);
+}
+@container (max-width: 299px) {
+  .ps-import:has(details[open], .file-fan[data-file]) .chrome-dropzone {
+    padding-inline-start: 68px;
+  }
+  .ps-import:has(details[open], .file-fan[data-file]) .file-fan {
+    left: 34px;
+    scale: 0.54;
+  }
+}
+.file-fan {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  isolation: isolate;
+  margin: 0 auto 15px;
+  width: 178px;
+  height: 106px;
+}
+.file-fan .sheet {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: flex-end;
+  grid-area: 1 / 1;
+  width: 68px;
+  height: 86px;
+  padding: 10px;
+  background: linear-gradient(145deg, #fff 48%, #e9edf0);
+  border-radius: 6px;
+  color: #1b7e61;
+  box-shadow:
+    0 1px 1px #1e294024,
+    0 3px 8px #1e29401c,
+    0 10px 18px -8px #1e294047;
+  font: 680 11px / 1 var(--font-sans);
+  letter-spacing: 0.06em;
+  transform-origin: 50% 90%;
+  transform: translateY(-5px);
+}
+.file-fan .sheet svg {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.file-fan [data-format="markdown"] {
+  color: #356ba5;
+  transform: translate(-47px, 3px) rotate(-14deg);
+}
+.file-fan [data-format="transcript"] {
+  color: #c44b2d;
+  transform: translate(47px, 3px) rotate(14deg);
+}
+.ps-ingestion .chrome-dropzone[data-dragging] {
+  background: var(--bg-selected);
+}
+.ps-import .chrome-dropzone:has(.file-fan[data-file]) .chrome-dropzone__browse {
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0;
+  margin-top: 3px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ps-import[aria-busy="true"] .chrome-dropzone:has(.file-fan[data-file]) .chrome-dropzone__browse {
+  visibility: hidden;
+}
+.ps-ingestion .chrome-dropzone[data-dragging] .sheet {
+  transform: translateY(-9px) scale(0.95);
+}
+.file-fan[data-file] .sheet {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.file-fan[data-file="csv"] [data-format="csv"],
+.file-fan[data-file="markdown"] [data-format="markdown"],
+.file-fan[data-file="transcript"] [data-format="transcript"] {
+  opacity: 1;
+  transform: rotate(-4deg);
+}
+.ps-file-options .text-link {
+  min-height: 36px;
+}
+.ps-file-options .text-link:last-child {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+}
+.ps-excerpt {
+  background: var(--tint);
+  border-radius: 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+.ps-excerpt header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.ps-excerpt header small {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+}
+.ps-excerpt pre {
+  border-top: 1px solid var(--border-subtle);
+  font: 410 13px / 1.65 var(--font-mono);
+  color: var(--text-primary);
+  margin: 0;
+  user-select: text;
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-height: min(26dvh, 202px);
+  padding: 12px 14px;
+  scrollbar-width: thin;
+}
+.ps-excerpt pre:focus-visible {
+  outline-offset: -3px;
+}
+.ps-source-shortcuts[data-expanded="true"] button:nth-child(n + 4) {
+  --offset: 0ms;
+}
+.ps-source-shortcuts[data-expanded="true"] button:nth-child(5) {
+  --offset: 20ms;
+}
+.ps-source-shortcuts[data-expanded="true"] button:nth-child(6) {
+  --offset: 40ms;
+}
+.ps-source-shortcuts[data-expanded="true"] button:nth-child(7) {
+  --offset: 60ms;
+}
+.ps-source-shortcuts[data-expanded="true"] button:nth-child(8) {
+  --offset: 80ms;
+}
+.ps-sources .ps-ingestion .ps-detail {
+  background: var(--tint);
+  border: 0;
+}
+.ps-source-shortcuts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ps-source-shortcuts button {
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  border-radius: 9px;
+  min-height: 64px;
+  text-align: left;
+  padding: 7px 8px 7px 4px;
+}
+.ps-source-shortcuts button > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+}
+.ps-source-shortcuts b {
+  font-weight: 600;
+}
+.ps-source-shortcuts small {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+.ps-source-shortcuts button > svg {
+  color: var(--text-tertiary);
+}
+.ps-source-shortcuts .source-emblem {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  width: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.ps-source-shortcuts [data-provider="slack"] .source-emblem {
+  color: var(--chart-3);
+}
+.ps-source-shortcuts [data-provider="posthog"] .source-emblem {
+  color: var(--chart-4);
+}
+.ps-source-shortcuts [data-provider="linear"] .source-emblem {
+  color: var(--chart-2);
+}
+.source-destination {
+  display: none;
+}
+@container (min-width: 950px) {
+  .ps-source-shortcuts[data-expanded="false"] {
+    grid-template-columns: minmax(0, 1fr) minmax(113px, 28%);
+    gap: 0 8px;
+  }
+  .ps-source-shortcuts[data-expanded="false"] button > svg {
+    display: none;
+  }
+  .ps-source-shortcuts[data-expanded="false"] button {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .source-destination {
+    grid-area: 1 / 2 / 4 / 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    align-items: center;
+    pointer-events: none;
+  }
+  .source-destination > svg {
+    width: 100%;
+    height: 100%;
+    stroke: var(--border-default);
+    stroke-dasharray: 3 3;
+    stroke-width: 1.5;
+  }
+  .source-destination .span-mascot {
+    width: 48px;
+  }
+  .source-destination path:nth-child(2) {
+    stroke: var(--text-primary);
+    stroke-dasharray: 9 110;
+    stroke-dashoffset: 10;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+@media (hover: hover) {
+  .ps-ingestion .chrome-dropzone:not([data-disabled], [data-dragging]):hover,
+  .ps-source-shortcuts button:hover {
+    background-color: var(--bg-hover);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-import[aria-busy="true"] .file-fan[data-file] {
+    animation: ps-file-transfer 1s ease-in-out infinite alternate;
+  }
+  @keyframes ps-file-transfer {
+    to {
+      transform: translateY(-8px) rotate(4deg);
+    }
+  }
+  .ps-import-breakdown > span {
+    transform-origin: left;
+    animation: ps-import-counts 340ms var(--ease) both;
+  }
+  @keyframes ps-import-counts {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .ps-excerpt,
+  .ps-source-shortcuts[data-expanded="true"] button:nth-child(n + 4) {
+    animation: ps-reveal-file 230ms var(--ease) var(--offset, 0ms) backwards;
+  }
+  @keyframes ps-reveal-file {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  .file-fan .sheet,
+  .source-emblem,
+  .source-destination .span-mascot {
+    transition:
+      transform 0.42s cubic-bezier(0.18, 0.86, 0.31, 1.3),
+      opacity 0.18s;
+  }
+  .ps-import:not(:has(details[open]))
+    .chrome-dropzone:not([data-disabled], [data-dragging]):is(:hover, :focus-within)
+    .file-fan:not([data-file])
+    [data-format="markdown"] {
+    transform: translate(-60px, -1px) rotate(-22deg);
+  }
+  .ps-import:not(:has(details[open]))
+    .chrome-dropzone:not([data-disabled], [data-dragging]):is(:hover, :focus-within)
+    .file-fan:not([data-file])
+    [data-format="transcript"] {
+    transform: translate(60px, -1px) rotate(22deg);
+  }
+  .ps-import:not(:has(details[open]))
+    .chrome-dropzone:not([data-disabled], [data-dragging]):is(:hover, :focus-within)
+    .file-fan:not([data-file])
+    [data-format="csv"] {
+    transform: translateY(-12px) rotate(3deg);
+  }
+  .ps-source-shortcuts button {
+    transition: background-color 160ms;
+  }
+  .ps-source-shortcuts button:is(:hover, :focus-visible) .source-emblem {
+    transform: scale(1.1) rotate(-6deg);
+  }
+  .ps-source-shortcuts:has(button:is(:hover, :focus-visible)) .span-mascot {
+    transform: rotate(8deg) scale(1.08);
+  }
+  .ps-source-shortcuts
+    button:nth-child(1):is(:hover, :focus-visible)
+    ~ .source-destination
+    g:nth-child(1)
+    path:nth-child(2),
+  .ps-source-shortcuts
+    button:nth-child(2):is(:hover, :focus-visible)
+    ~ .source-destination
+    g:nth-child(2)
+    path:nth-child(2),
+  .ps-source-shortcuts
+    button:nth-child(3):is(:hover, :focus-visible)
+    ~ .source-destination
+    g:nth-child(3)
+    path:nth-child(2) {
+    animation: send-sample 0.85s ease-in-out;
+  }
+  @keyframes send-sample {
+    to {
+      stroke-dashoffset: -105;
+    }
+  }
+  .ps-ingestion .chrome-dropzone__browse {
+    transition: transform 0.15s;
+  }
+  .ps-ingestion .chrome-dropzone:active .chrome-dropzone__browse {
+    transform: scale(0.96);
+  }
+}
+@media (forced-colors: active) {
+  .ps-ingestion .chrome-dropzone,
+  .ps-ingestion .chrome-dropzone__browse {
+    outline: 1px solid ButtonText;
+  }
+}
+
+.ps-samples {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: -6px 6px;
+}
+.ps-samples small {
+  margin-right: auto;
+  color: var(--text-secondary);
+}
+.ps-samples .ps-try-sample {
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 0 9px;
+  min-height: 38px;
+}
+.ps-samples button[data-sample="markdown"] {
+  --sample-ink: var(--chart-2);
+}
+.ps-samples button[data-sample="csv"] {
+  --sample-ink: var(--status-verified-win-text);
+}
+.ps-samples button[data-sample="transcript"] {
+  --sample-ink: var(--chart-4);
+}
+.ps-samples button svg {
+  color: var(--sample-ink);
+  flex: none;
+}
+.ps-samples button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--sample-ink) 10%, transparent);
+}
+.ps-import:not(:has(details[open])):has(.ps-try-sample:is(:hover, :focus-visible)) .sheet {
+  opacity: 0.55;
+}
+.ps-import:not(:has(details[open])) {
+  &:has([data-sample="markdown"]:is(:hover, :focus-visible)) [data-format="markdown"],
+  &:has([data-sample="transcript"]:is(:hover, :focus-visible)) [data-format="transcript"],
+  &:has([data-sample="csv"]:is(:hover, :focus-visible)) [data-format="csv"] {
+    z-index: 1;
+    opacity: 1;
+    translate: 0 -10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-samples button {
+    transition: background-color 160ms;
+  }
+  .file-fan .sheet {
+    transition-property: transform, opacity, translate;
+    transition-duration: 0.42s, 0.18s, 0.32s;
+  }
+}
+@container (max-width: 449px) {
+  .ps-samples {
+    display: grid;
+    grid-template-columns: auto auto auto;
+  }
+  .ps-samples small {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+  .ps-samples button.ps-try-sample {
+    flex-direction: column;
+    padding: 6px 0;
+    font-size: 12px;
+    min-height: 48px;
+    gap: 4px;
+  }
+}

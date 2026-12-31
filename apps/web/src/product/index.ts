@@ -1,0 +1,11 @@
+"use client";
+import "./product.css";
+export { Strategy } from "./strategy";
+export { Bets } from "./bets";
+export { Competitors } from "./competitors";
+export { Rules } from "./rules";
+export { Briefing } from "./briefing";
+export { Connections } from "./connections";
+export { Inbox, DiffChip, type Mutation } from "./inbox";
+export { Copilot } from "./copilot";
+export { Playbook } from "./playbook";

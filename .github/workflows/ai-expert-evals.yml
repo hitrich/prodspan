@@ -1,0 +1,46 @@
+name: Product expert evaluations
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'
+permissions:
+  contents: read
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @prodspan/ai-expert skills:validate
+      - run: pnpm exec vitest run packages/ai-expert evals/live-rubric.test.ts
+      - run: pnpm evals:smoke
+      - run: pnpm evals:full
+  rubric:
+    # Restrict credentials and billable calls to explicit opt-in and trusted refs.
+    if: vars.PRODSPAN_ENABLE_LIVE_EVALS == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref_name == github.event.repository.default_branch
+    needs: golden
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx evals/live-rubric.ts
+        env:
+          PRODSPAN_EVAL_URL: ${{ vars.PRODSPAN_EVAL_URL }}
+          PRODSPAN_EVAL_MODEL: ${{ vars.PRODSPAN_EVAL_MODEL }}
+          PRODSPAN_EVAL_JUDGE: ${{ vars.PRODSPAN_EVAL_JUDGE }}
+          PRODSPAN_MODEL_PRICES: ${{ vars.PRODSPAN_MODEL_PRICES }}
+          PRODSPAN_EVAL_TOKEN: ${{ secrets.PRODSPAN_EVAL_TOKEN }}

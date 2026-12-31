@@ -1,0 +1,29 @@
+app = "prodspan-worker"
+primary_region = "ams"
+kill_signal = "SIGTERM"
+kill_timeout = "60s"
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "worker"
+
+[env]
+  WORKER_HEALTH_PORT = "4001"
+  NODE_OPTIONS = "--max-old-space-size=208"
+  PRODSPAN_ORIGIN = "https://prodspan-web.fly.dev"
+  PRODSPAN_DEMO = "false"
+  PRODSPAN_TELEMETRY = "false"
+  PRODSPAN_ARTIFACT_STORAGE = "s3"
+
+[checks.ready]
+  type = "http"
+  port = 4001
+  interval = "15s"
+  timeout = "5s"
+  grace_period = "30s"
+  method = "get"
+  path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

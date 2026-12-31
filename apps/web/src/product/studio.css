@@ -1,0 +1,424 @@
+/* Shared workspace controls. Data marks and content layout belong to each view. */
+.prodspan .ps-page > .ps-head h1 {
+  font-size: clamp(25px, 2.5cqi, 30px);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  font-weight: 620;
+}
+.prodspan .ps-page > .ps-head {
+  min-height: 36px;
+}
+.prodspan .ps-page > .ps-head :is(.btn, .chrome-button) {
+  border-radius: 11px;
+  font-weight: 550;
+}
+.prodspan .ps-page > .ps-tabs {
+  max-width: 100%;
+  width: fit-content;
+  align-self: flex-start;
+  background: var(--bg-surface);
+  padding: 4px;
+  border-radius: 13px;
+  gap: 2px;
+  border: 0;
+  scrollbar-width: none;
+}
+.prodspan .ps-page > .ps-tabs button {
+  border-radius: 9px;
+  min-height: 34px;
+  padding: 0 14px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.prodspan .ps-page > .ps-tabs button[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: var(--bg-selected);
+  font-weight: 580;
+}
+.prodspan .ps-page > .ps-tabs button small {
+  color: inherit;
+}
+.prodspan .ps .btn:not(.square, .ps-copy),
+.prodspan .ps-dialog .btn:not(.square, .ps-copy, .copy-field .btn) {
+  border-radius: 10px;
+}
+.prodspan .ps-page > .ps-head .chrome-button,
+.prodspan .ps .btn.primary,
+.prodspan .ps-dialog .chrome-button[type="submit"] {
+  border-radius: 11px;
+}
+.prodspan .ps-gtm-split {
+  --gtm-product-fill: var(--accent-graphic);
+  --gtm-distribution-fill: var(--text-tertiary);
+}
+.prodspan .ps-gtm-split .ps-gtm-split-track {
+  height: 6px;
+  border-radius: 6px;
+}
+.prodspan .ps-gtm-split .ps-gtm-split-labels strong {
+  font-family: var(--font-sans);
+  font-weight: 570;
+}
+.prodspan .ps-gtm-split .ps-gtm-split-labels {
+  font-size: 12px;
+}
+.prodspan .ps .ps-gtm-split {
+  gap: 7px;
+}
+.prodspan
+  .ps
+  :is(.radar-tools, .launch-filters, .ps-head, .launch-velocity, .clip-picker, .hook-study)
+  :is(input, select).field:not(:focus, :hover, [aria-invalid="true"]) {
+  border-color: var(--control-stroke);
+}
+.prodspan .ps :is(.ps-head, .launch-actions, .radar-tools, .ps-modal-top) .icon-btn {
+  border-radius: 50%;
+}
+.prodspan dialog.ps-modal:not(.ps-drawer),
+.prodspan dialog.ps-dialog:not(.helper-dialog) {
+  border-radius: 20px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.prodspan .ps-modal:not(.ps-drawer) > .ps-modal-top,
+.prodspan .ps-dialog:not(.helper-dialog) > div > .between:first-child {
+  min-height: 34px;
+}
+.prodspan .ps-modal:not(.ps-drawer) > .ps-modal-top h2,
+.prodspan .ps-dialog:not(.helper-dialog) h2 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.prodspan
+  :is(.ps-modal-top, .ps-dialog > div > .between:first-child)
+  button:is([aria-label="Close"], [aria-label="Close dialog"]) {
+  background-color: var(--bg-hover);
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+.prodspan :is(.ps-modal, .ps-dialog) .ps-field {
+  font-size: 13px;
+  color: var(--text-primary);
+  font-weight: 510;
+  gap: 7px;
+}
+.prodspan :is(.ps-modal, .ps-dialog) .field:not(.copy-field .field) {
+  border-radius: 10px;
+}
+.prodspan
+  :is(.ps-modal, .ps-dialog)
+  :is(input, textarea, select).field:not(:hover, :focus, :user-invalid, [aria-invalid="true"]) {
+  border-color: var(--control-stroke);
+}
+.prodspan :is(.ps-modal, .ps-dialog) .field:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.prodspan .ps-dialog label:focus-within,
+.prodspan .ps-modal .ps-field:focus-within > span {
+  color: var(--text-primary);
+}
+@media (min-width: 761px) and (pointer: fine) {
+  .prodspan .ps-page > .ps-head :is(.btn, .chrome-button),
+  .prodspan
+    .ps
+    :is(.radar-tools, .launch-actions, .launch-filters, .launch-velocity, .clip-picker, .hook-study)
+    :is(.btn, .field, .icon-btn),
+  .prodspan .ps :is(.pv-links, .pv-actions, .idea-lens) .btn {
+    min-height: 36px;
+  }
+  .prodspan .ps-page > .ps-head :is(.btn, .chrome-button):not(.square) {
+    padding-inline: 14px;
+  }
+  .prodspan dialog.ps-modal:not(.ps-drawer) > .ps-modal-top {
+    padding: 16px 22px;
+    border-color: var(--border-subtle);
+  }
+  .prodspan dialog.ps-modal:not(.ps-drawer) > .ps-scroll {
+    padding: 22px;
+  }
+  .prodspan dialog.ps-dialog:has(.ps-setup-form) > div {
+    padding: 22px 24px;
+  }
+  .prodspan :is(.ps-modal, .ps-dialog) :is(.ps-field, .ps-setup-fields) :is(input, select).field {
+    min-height: 42px;
+    font-size: 14px;
+    padding-inline-start: 12px;
+  }
+  .prodspan .ps-modal .btn:not(.square, .ps-copy),
+  .prodspan .ps-dialog .ps-connection-actions :is(.btn, .chrome-button) {
+    min-height: 38px;
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .prodspan .ps-page > .ps-tabs button {
+    min-height: 44px;
+  }
+  .prodspan .ps-dialog :is(.ps-connection-actions > .chrome-button, .icon-btn),
+  .prodspan .pv-reader .icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .prodspan dialog.ps-dialog:has(.ps-setup-form) > div {
+    padding: 16px;
+  }
+}
+@container (max-width: 650px) {
+  .prodspan .ps-page > .ps-tabs button {
+    padding-inline: 9px;
+  }
+  .prodspan .ps-page:is(.ps-radar, .ps-launch) > .ps-tabs {
+    width: 100%;
+  }
+  .prodspan .ps-page:is(.ps-radar, .ps-launch) > .ps-tabs button {
+    flex: 1 0 auto;
+    padding-inline: 4px;
+  }
+}
+@container (max-width: 370px) {
+  .prodspan .ps-page:is(.ps-radar, .ps-launch) > .ps-tabs button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+}
+@media (hover: hover) {
+  .prodspan :is(.ps-modal-top, .ps-dialog > div > .between:first-child) .icon-btn:enabled:hover {
+    background: var(--bg-selected);
+    color: var(--text-primary);
+  }
+  .prodspan .ps-page > .ps-tabs button[aria-pressed="false"]:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+}
+@media (forced-colors: active) {
+  .ps :is(button, [role="button"])[aria-pressed="true"],
+  .ps .ps-table tr:is([data-active="true"], [data-selected="true"], [data-changed="true"]),
+  .ps .ps-matrix-btn:is([data-selected="true"], [data-preview="true"]),
+  .ps .react-flow__node.ps-focus .ps-node,
+  .ps .radar-steps li[aria-current] button {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
+@container (max-width: 600px) {
+  .prodspan .ps-page.ps-competitors > .ps-tabs {
+    width: 100%;
+    grid-template-columns: 1fr 1.06fr 1.25fr 1fr;
+  }
+  .prodspan .ps-page.ps-competitors > .ps-tabs button {
+    font-size: 12px;
+    padding-inline: 2px;
+    min-height: 50px;
+  }
+}
+.prodspan .ps-connector-dialog .source-context select.field:not(:focus, :hover) {
+  border-color: var(--control-stroke);
+}
+
+/* Inspectable records share a reading rhythm, while wide comparisons retain their alignment. */
+.prodspan
+  .ps-page
+  :is(.ps-bet-toolbar, .ps-compare-tools, .ps-rule-filters, .ps-inbox-filters)
+  :is(input, select).field:not(:focus, :hover, [aria-invalid="true"]) {
+  border-color: var(--control-stroke);
+}
+.prodspan
+  :is(.ps-portfolio, .ps-inbox, .ps-rules, .ps-competitors, .ps-connections)
+  .ps-table-wrap:not(.ps-compare) {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.prodspan :is(.ps-bet-grid, .ps-inbox-table, .ps-rules) .ps-table thead th,
+.prodspan .ps-matrix thead th {
+  background: var(--paper);
+  padding-block: 12px;
+  color: var(--text-tertiary);
+}
+.prodspan :is(.ps-bet-grid, .ps-inbox-table, .ps-rules) .ps-table tr[tabindex] > td {
+  padding-block: 16px;
+}
+.prodspan .ps-table .ps-description strong,
+.prodspan .ps-matrix tbody th.ps-description {
+  font-size: 15px;
+  letter-spacing: -0.022em;
+  font-weight: 560;
+}
+.prodspan .ps-table .ps-description small {
+  line-height: 1.55;
+}
+.prodspan .ps-page :is(.ps-portfolio-summary, .ps-readings, .ps-providers) {
+  border-radius: 16px;
+}
+.prodspan .ps-readings-values strong {
+  font-weight: 540;
+  letter-spacing: -0.045em;
+}
+.prodspan .ps-checks .ps-incident-row > span {
+  font: 560 16px var(--font-sans);
+  letter-spacing: -0.03em;
+}
+.value-trace {
+  display: inline-grid;
+  min-width: 72px;
+  gap: 8px;
+  justify-items: end;
+  font: 580 14px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.value-trace i {
+  display: block;
+  height: 4px;
+  background: var(--dial-rail);
+  width: 100%;
+  border-radius: 2px;
+}
+.value-trace i i {
+  background: var(--text-secondary);
+  margin-inline-start: auto;
+}
+.value-trace[data-negative="true"] i i,
+.ps-matrix .value-trace i i {
+  background: var(--accent-graphic);
+}
+.ps-rules .rule-trigger {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: pretty;
+}
+.ps-rules .check-indicator {
+  display: none;
+}
+.prodspan .ps-inbox-table .change-byline {
+  display: block;
+  margin-bottom: 6px;
+}
+.ps-inbox-table .change-byline span,
+.ps-inbox-table .why-change {
+  display: none;
+}
+@container (min-width: 701px) {
+  .prodspan .ps-page .ps-readings-values > *,
+  .prodspan .ps-readings-chart {
+    padding-block: 20px;
+  }
+  .prodspan .ps-readings-values strong {
+    font-size: 32px;
+  }
+  .prodspan .ps-incidents {
+    height: 54px;
+  }
+  .prodspan .ps-portfolio-summary .ps-portfolio-counters > button {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    padding-block: 17px;
+  }
+  .prodspan .ps-portfolio-counters button strong {
+    font-size: 25px;
+  }
+  .prodspan .ps-portfolio-summary .ps-lno {
+    align-content: center;
+  }
+  .prodspan .ps-table.ps-matrix tr > th:first-child {
+    box-shadow: none;
+    background: var(--paper);
+    white-space: normal;
+  }
+  .prodspan .ps-competitors .ps-table.ps-matrix tr > :is(th, td) {
+    border-inline: 0;
+  }
+  .prodspan .ps-competitors .ps-table.ps-matrix button.ps-matrix-btn {
+    min-height: 54px;
+    position: relative;
+    align-items: center;
+    padding: 8px 12px 16px;
+    border-radius: 10px;
+  }
+  .ps-inbox-table .change-byline span {
+    display: inline;
+  }
+  .prodspan .ps-inbox .ps-inbox-table .ps-table tr > :is(:nth-child(3), :nth-child(6)),
+  .prodspan .ps-inbox .ps-inbox-table .ps-narrow-only {
+    display: none;
+  }
+  .prodspan .ps-inbox-table .ps-table th:nth-child(4) {
+    width: clamp(268px, 36%, 454px);
+  }
+  .prodspan .ps-inbox-table .ps-table th:nth-child(5) {
+    width: 120px;
+    text-align: right;
+  }
+  .prodspan .ps-inbox-table .ps-table td:nth-child(5) {
+    text-align: right;
+  }
+  .ps-inbox-table .why-change {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    margin-top: 5px;
+    max-width: 65ch;
+    text-wrap: pretty;
+  }
+  .prodspan .ps-inbox-table .ps-table tr[tabindex] > td {
+    padding-block: 20px;
+  }
+  .prodspan .ps-inbox .ps-inbox-table .ps-diff[data-queue="true"] > button {
+    min-height: 34px;
+    border-radius: 9px;
+  }
+}
+@container (min-width: 901px) {
+  .ps-rules .check-indicator {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 10px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+  }
+  .ps-rules tr[data-state="firing"] .check-indicator {
+    color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent-graphic) 11%, var(--paper));
+  }
+  .ps-rules .check-monitor tr .ps-description {
+    position: relative;
+    padding-inline-start: 64px;
+  }
+  .prodspan .ps-incident-row svg {
+    height: 25px;
+    width: clamp(128px, 14cqi, 220px);
+  }
+  .prodspan .check-monitor .ps-description strong {
+    font-size: 16px;
+  }
+}
+@media (hover: hover) {
+  .prodspan .ps-table tr:hover .value-trace i i {
+    background: var(--accent-graphic);
+  }
+}
+@media (forced-colors: active) {
+  .value-trace i i {
+    background: Highlight;
+  }
+}

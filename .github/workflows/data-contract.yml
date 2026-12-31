@@ -1,0 +1,95 @@
+name: Storage and deployment contracts
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Validate resource limits and isolation
+        run: |
+          python3 infra/check-deployments.py
+          docker compose --profile crawler config --format json | node infra/check-resources.mjs
+          PRODSPAN_CH_BACKUP_ENDPOINT=https://backups.example/private PRODSPAN_CH_BACKUP_ACCESS_KEY_ID=fixture PRODSPAN_CH_BACKUP_SECRET_ACCESS_KEY=fixture docker compose -f compose.yaml -f infra/compose.native-backup.yaml config -q
+          PRODSPAN_DOMAIN=ci.example PRODSPAN_TLS_EMAIL=ops@ci.example docker compose -f compose.yaml -f compose.production.yaml config -q
+          docker build -t prodspan-caddy-ci -f infra/docker/Caddy.Dockerfile infra/docker
+          docker run --rm --network none -e PRODSPAN_DOMAIN=ci.example -e PRODSPAN_TLS_EMAIL=ops@ci.example prodspan-caddy-ci caddy validate --config /etc/caddy/Caddyfile
+          docker run --rm --network none -i -e PRODSPAN_API_UPSTREAM=api.internal:4000 prodspan-caddy-ci caddy validate --adapter caddyfile --config - < infra/docker/hosted-web.Caddyfile
+          docker buildx build --check --build-arg PRODSPAN_IMAGE_TARGET=hosted-web .
+      - name: Lint Helm chart and optional renderer
+        run: |
+          helm lint --strict infra/helm/prodspan
+          helm template ci infra/helm/prodspan --set crawler.enabled=true,crawler.visual=true,externalSecrets.enabled=true > /dev/null
+          helm template ci infra/helm/prodspan --set artifacts.s3=true > /tmp/remote.yaml
+          grep -q PRODSPAN_ARTIFACT_STORAGE /tmp/remote.yaml
+          ! grep -q PersistentVolumeClaim /tmp/remote.yaml
+      - name: Test PostgreSQL, ClickHouse and Valkey
+        run: |
+          docker compose -f compose.yaml -f compose.dev.yaml up --build --wait --wait-timeout 120 postgres clickhouse valkey
+          . infra/dev-env.sh
+          pnpm db:migrate
+          pnpm db:migrate
+          pnpm exec tsx packages/db/src/doctor.ts
+          pnpm db:verify
+          pnpm exec vitest run packages/db/src/artifacts.test.ts
+          pnpm seed:acme
+          pnpm seed:acme
+          pnpm seed:verify
+          pnpm seed:acme --reset
+          pnpm seed:verify
+          pnpm exec tsx packages/db/src/plan-benchmark.ts
+      - name: Verify the million-row SQL budget
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+        run: |
+          . infra/dev-env.sh
+          pnpm exec tsx packages/db/src/benchmark.ts
+      - name: Capture database memory use
+        if: always()
+        run: docker compose stats --no-stream
+      - name: Exercise encrypted recovery with real artifact files
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          export BACKUP_DIR="$RUNNER_TEMP/archive"
+          export BACKUP_IDENTITY="$BACKUP_DIR/drill-identity"
+          sudo install -d -m 0700 -o 1000 -g 1000 "$BACKUP_DIR"
+          docker compose run --build --rm -T --no-deps migrate node --import tsx seeds/acme-ai-saas/index.ts --reset
+          compose=(docker compose -f compose.yaml -f infra/compose.backup.yaml)
+          "${compose[@]}" build backup
+          "${compose[@]}" run --rm -T --no-deps --entrypoint age-keygen backup -o /backups/drill-identity
+          BACKUP_PUBKEY=$("${compose[@]}" run --rm -T --no-deps --entrypoint age-keygen backup -y /backups/drill-identity)
+          export BACKUP_PUBKEY
+          id=$(date -u +%Y%m%dT%H%M%SZ)
+          "${compose[@]}" run --rm -T --no-deps backup save "$id"
+          ./infra/scripts/restore-drill.sh "$id"
+      - name: Verify all release containers on the isolated demo
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          ENABLE_PLAYWRIGHT=true docker compose --profile crawler up -d --wait --build --wait-timeout 160
+          docker compose exec -T api node --input-type=module < infra/smoke.mjs
+          docker compose --profile crawler stats --no-stream
+      - name: Check public sandbox access in the release API
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          docker compose run --rm -T --no-deps -e NODE_ENV=production -e PRODSPAN_READ_ONLY=true \
+            -e PRODSPAN_ALLOW_UNAUTH_PUBLIC_SANDBOX=true api sh -ec '
+              node --import tsx apps/api/src/index.ts &
+              pid=$!
+              trap "kill $pid" EXIT
+              node -e "for(let n=0;n<60;n++){if(await fetch(\"http://127.0.0.1:4000/readyz\").then(r=>r.ok).catch(()=>false))process.exit();await new Promise(r=>setTimeout(r,500))}process.exit(1)" --input-type=module
+              node --input-type=module' < infra/smoke-sandbox.mjs
+      - name: Stop temporary database services
+        if: always()
+        run: docker compose --profile crawler -f compose.yaml -f compose.dev.yaml down -v

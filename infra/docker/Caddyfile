@@ -1,0 +1,53 @@
+{
+	email {$PRODSPAN_TLS_EMAIL}
+}
+
+{$PRODSPAN_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; base-uri 'self'; worker-src 'self' blob:"
+		-Server
+	}
+
+	@live path /v1/expert/threads/*/messages /v1/signals/stream /v1/mcp /v1/ai/bridge/session
+	@hooks path /webhooks/* /v1/webhooks/* /v1/ingest/webhooks/*
+	@imports path /v1/ingest/import*
+	@batch path /v1/ingest/*
+	@api path /v1/* /openapi.json
+	route {
+		handle @live {
+			reverse_proxy api:4000 {
+				flush_interval -1
+			}
+		}
+		handle @hooks {
+			request_body {
+				max_size 256KB
+			}
+			reverse_proxy api:4000
+		}
+		handle @imports {
+			request_body {
+				max_size 25MB
+			}
+			reverse_proxy api:4000
+		}
+		handle @batch {
+			request_body {
+				max_size 5MB
+			}
+			reverse_proxy api:4000
+		}
+		handle @api {
+			reverse_proxy api:4000
+		}
+		handle {
+			encode zstd gzip
+			reverse_proxy web:3000
+		}
+	}
+}

@@ -1,0 +1,308 @@
+.ps-answer > .ps-detail > div:has(> .ps-source-reader) {
+  border: 0;
+  padding: 0;
+}
+.ps-answer > .ps-detail:has(.ps-source-summary) {
+  margin-block: -7px;
+}
+.ps-answer > .ps-detail > summary:has(.ps-source-summary) {
+  padding: 5px 6px;
+  min-height: 40px;
+  font-weight: 540;
+}
+.ps-answer .ps-detail[open] > summary:has(.ps-source-summary) > svg {
+  color: var(--ps-helper-ink);
+}
+.ps-source-summary {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ps-source-summary .ps-source-total {
+  color: var(--ps-helper-ink);
+}
+.ps-source-age {
+  display: flex;
+  color: var(--status-regression-text);
+}
+.ps-source-fan {
+  display: flex;
+  align-items: center;
+  padding-inline-start: 16px;
+}
+.ps-source-fan span {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  margin-inline-start: -7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ps-helper-ink) 10%, var(--bg-surface));
+  color: var(--ps-helper-ink);
+}
+.ps-source-fan span:nth-child(even) {
+  background: color-mix(in srgb, var(--ps-helper-ink) 18%, var(--bg-surface));
+}
+.ps-source-fan span:first-child:not(:only-child) {
+  transform: translateX(-2px) rotate(-9deg);
+}
+.ps-source-fan span:last-child:not(:only-child) {
+  transform: translateX(2px) rotate(8deg);
+}
+.ps-answer .ps-detail[open] .ps-source-fan span,
+.ps-answer summary:is(:hover, :focus-visible) .ps-source-fan span {
+  transform: translateX(var(--ps-offset, 0));
+}
+.ps-source-fan span:nth-child(2) {
+  --ps-offset: 10px;
+}
+.ps-source-fan span:nth-child(3) {
+  --ps-offset: 20px;
+}
+.ps-source-fan span:nth-child(4) {
+  --ps-offset: 30px;
+}
+.ps-source-fan:has(:nth-child(4)) {
+  padding-inline-end: 30px;
+}
+.ps-answer .ps-source-reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+  padding-block: 5px 10px;
+}
+.ps-source-credit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding-inline: 8px;
+}
+.ps-source-credit > [role="status"] {
+  color: var(--ps-helper-ink, var(--text-primary));
+  font-weight: 600;
+}
+.ps-source-reader .ps-model-source {
+  display: block;
+  min-width: 0;
+  padding-inline: 8px;
+  color: var(--text-secondary);
+}
+.ps-source-reader .ps-model-source bdi {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.ps-source-mix {
+  --source-slot: calc(100% + 2px);
+  display: grid;
+  gap: 1px;
+}
+.ps-source-mix button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 25% 3ch;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  text-align: start;
+  color: var(--text-secondary);
+}
+.ps-source-mix button > svg {
+  color: var(--ps-helper-ink);
+}
+.ps-source-mix bdi svg {
+  display: inline;
+  vertical-align: -2px;
+  margin-inline-start: 5px;
+  color: var(--status-regression-text);
+}
+.ps-source-mix button strong {
+  text-align: end;
+  font-weight: 590;
+  color: var(--text-primary);
+}
+.ps-source-mix button > span {
+  display: flex;
+  height: 11px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text-secondary) 10%, transparent);
+  /* One notch per source when each mark has room to remain legible. */
+  mask-image: repeating-linear-gradient(
+    to right,
+    #000 0 calc(var(--source-slot) - 2px),
+    transparent calc(var(--source-slot) - 2px) var(--source-slot)
+  );
+}
+.ps-source-mix button > span i {
+  display: flex;
+  justify-content: flex-end;
+  background: var(--ps-helper-mark);
+  transform-origin: left;
+  border-radius: inherit;
+}
+.ps-source-mix i b {
+  background: repeating-linear-gradient(
+    125deg,
+    var(--status-regression-text) 0 2px,
+    var(--bg-surface) 2px 4px
+  );
+}
+.ps-source-mix button:is(:hover, :focus-visible) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.ps-source-mix button[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--ps-helper-ink) 12%, transparent);
+  font-weight: 570;
+}
+.ps-source-mix:has([aria-pressed="true"]) [aria-pressed="false"] i {
+  background: var(--text-tertiary);
+}
+.ps-source-credit button {
+  min-height: 32px;
+  color: var(--ps-helper-ink);
+  font-weight: 550;
+  padding: 4px 8px;
+}
+.ps-source-credit button:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ps-source-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 10px;
+  background: var(--ps-tint);
+  border: 1px solid var(--ps-line);
+  border-radius: 9px;
+}
+.ps-source-search:focus-within,
+.ps-source-reader .plan-sources button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.ps-answer .ps-source-search input[type="search"] {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  color: var(--text-primary);
+  background: transparent;
+  font: inherit;
+}
+.ps-source-search input::placeholder {
+  color: var(--text-secondary);
+}
+.ps-source-reader .plan-sources > li + li {
+  border: 0;
+}
+.ps-source-reader .plan-sources > li > :is(button, div) {
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 9px;
+  padding: 10px 8px;
+  border-radius: 9px;
+  font-family: inherit;
+}
+.ps-source-reader .plan-sources svg {
+  grid-column: auto;
+  grid-row: auto;
+}
+.ps-source-reader .plan-sources > li > :is(button, div) > svg {
+  margin-top: 2px;
+}
+.ps-source-reader .plan-sources > li > :is(button, div) > svg:first-child,
+.ps-source-reader .plan-sources button:is(:hover, :focus-visible) > svg {
+  color: var(--ps-helper-ink, var(--text-primary));
+}
+.ps-source-reader .plan-sources button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ps-voice, var(--accent-graphic)) 6%, var(--ps-tint));
+}
+.ps-source-reader .plan-sources .ps-source-copy {
+  grid-column: 2;
+  display: grid;
+  gap: 2px;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ps-source-copy strong,
+.ps-source-copy .ps-source-subject {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 14px;
+}
+.ps-source-copy strong:has(+ .ps-source-subject) {
+  color: var(--ps-helper-ink, var(--text-primary));
+  font-size: 12px;
+}
+.ps-source-reader .ps-source-copy small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--status-regression-text);
+}
+@media (pointer: coarse) {
+  .ps-source-credit,
+  .ps-source-credit button,
+  .ps-source-mix button,
+  .ps-answer > .ps-detail > summary:has(.ps-source-summary) {
+    min-height: 44px;
+  }
+  .ps-answer .ps-source-search input[type="search"] {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-source-fan span {
+    transition: transform 230ms cubic-bezier(0.2, 0.8, 0.23, 1.16);
+  }
+  .ps-source-mix button {
+    transition: background-color 140ms var(--ease);
+  }
+  .ps-source-mix button > span {
+    transition: transform 185ms var(--ease);
+  }
+  .ps-source-mix button:is(:hover, :focus-visible, [aria-pressed="true"]) > span {
+    transform: scaleY(1.35);
+  }
+  .ps-detail[open] .ps-source-mix i {
+    animation: source-ratio 280ms var(--ease);
+    transition: background-color 140ms var(--ease);
+  }
+  .ps-detail[open] .ps-source-reader .plan-sources {
+    animation: source-reveal 180ms var(--ease);
+  }
+}
+@keyframes source-ratio {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes source-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (forced-colors: active) {
+  .ps-source-mix button[aria-pressed="true"] {
+    text-decoration: underline;
+  }
+  .ps-source-mix i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

@@ -1,0 +1,60 @@
+/* A single masked stripe pattern tracks even dense histograms without creating a node per bin. */
+.interval-ruler {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+  inset: 100% 0 auto;
+  height: 7px;
+  color: var(--text-primary);
+  opacity: 0;
+}
+.interval-ruler::before,
+.interval-ruler::after {
+  position: absolute;
+  content: "";
+  top: 0;
+  height: 100%;
+}
+.interval-ruler::before {
+  inset-inline: 0;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 0.7px),
+      currentColor calc(50% - 0.7px) calc(50% + 0.7px),
+      transparent calc(50% + 0.7px)
+    )
+    0 0 / var(--bin-width) 100%;
+  mask-image: radial-gradient(ellipse 110px 7px at var(--probe-at, -200px) top, black, transparent);
+}
+.interval-ruler::after {
+  left: var(--probe-at, -200px);
+  width: 2px;
+  border-radius: 0 0 2px 2px;
+  transform: translateX(-50%);
+  background: currentColor;
+}
+:is(
+    .bars:has(.bin[data-highlight]),
+    .metric-plot:has(.trend-guide:not([hidden])),
+    .volume-grid:has(.volume-guide),
+    .flow-graph:has(.flow-cursor)
+  )
+  > .interval-ruler {
+  opacity: 1;
+}
+@media (forced-colors: none) {
+  .metric-plot:has(.trend-guide:not([hidden])) canvas,
+  .volume-grid:has(.volume-guide) .volume-series,
+  .flow-graph:has(.flow-cursor) > svg {
+    mask-image: linear-gradient(to right, black var(--probe-at), #0008 calc(var(--probe-at) + 24px));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .interval-ruler {
+    transition: opacity 130ms var(--ease);
+  }
+  .flow-graph .interval-ruler::after {
+    transition: left 140ms ease-out;
+  }
+}

@@ -1,0 +1,910 @@
+{
+  "environment": "Private Linux test server, Chromium, PostgreSQL, ClickHouse and Valkey. The HTTP generator was on a separate Mac. All inputs were synthetic.",
+  "visual": {
+    "browser": "Chromium",
+    "routes": 13,
+    "sizes": [
+      [
+        1440,
+        900
+      ],
+      [
+        1024,
+        768
+      ]
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "screens": [
+      {
+        "path": "overview-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 104
+      },
+      {
+        "path": "surfaces-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 88
+      },
+      {
+        "path": "signals-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00001941015926408179,
+        "shifts": [
+          "0.0000 #text.undefined #text.undefined",
+          "0.0000 DIV."
+        ],
+        "inp": 104
+      },
+      {
+        "path": "issues-01950000-0000-7000-8000-000000000101-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "strategy-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00040492809446750845,
+        "shifts": [
+          "0.0001 STRONG. STRONG. STRONG. STRONG. STRONG.",
+          "0.0003 DIV.ps-line #text.undefined"
+        ],
+        "inp": 72
+      },
+      {
+        "path": "bets-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "competitors-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0002638888888888889,
+        "shifts": [
+          "0.0003 SELECT.field SELECT.field LABEL.ps-line"
+        ],
+        "inp": 72
+      },
+      {
+        "path": "rules-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "briefing-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "settings-ai-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "ai-inbox-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "sources-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "settings-1440-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 88
+      },
+      {
+        "path": "overview-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "surfaces-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 96
+      },
+      {
+        "path": "signals-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00001941015926408179,
+        "shifts": [
+          "0.0000 #text.undefined #text.undefined",
+          "0.0000 DIV."
+        ],
+        "inp": 112
+      },
+      {
+        "path": "issues-01950000-0000-7000-8000-000000000101-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "strategy-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.000391862426667547,
+        "shifts": [
+          "0.0003 DIV.ps-line",
+          "0.0001 STRONG. STRONG. STRONG. STRONG. STRONG.",
+          "0.0000 #text.undefined"
+        ],
+        "inp": 80
+      },
+      {
+        "path": "bets-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "competitors-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0002637259945130315,
+        "shifts": [
+          "0.0003 SELECT.field SELECT.field LABEL.ps-line"
+        ],
+        "inp": 56
+      },
+      {
+        "path": "rules-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "briefing-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "settings-ai-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "ai-inbox-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "sources-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "settings-1440-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "overview-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "surfaces-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "signals-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00004132767207920551,
+        "shifts": [
+          "0.0000 #text.undefined #text.undefined",
+          "0.0000 DIV."
+        ],
+        "inp": 88
+      },
+      {
+        "path": "issues-01950000-0000-7000-8000-000000000101-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "strategy-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0029648141338232863,
+        "shifts": [
+          "0.0020 DIV.ps-line",
+          "0.0003 BUTTON.icon-btn",
+          "0.0006 DIV.ps-line",
+          "0.0000 STRONG. svg.[object SVGAnimatedString] svg.[object SVGAnimatedString] svg.[object SVGAnimatedString] svg.[object SVGAnimatedString]",
+          "0.0000 #text.undefined"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "bets-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "competitors-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0006115436553955078,
+        "shifts": [
+          "0.0006 SELECT.field SELECT.field LABEL.ps-line"
+        ],
+        "inp": 80
+      },
+      {
+        "path": "rules-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "briefing-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "settings-ai-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "ai-inbox-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "sources-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 88
+      },
+      {
+        "path": "settings-1024-light",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "overview-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "surfaces-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 72
+      },
+      {
+        "path": "signals-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.00017146991255382696,
+        "shifts": [
+          "0.0001 BUTTON. #text.undefined #text.undefined",
+          "0.0000 DIV."
+        ],
+        "inp": 88
+      },
+      {
+        "path": "issues-01950000-0000-7000-8000-000000000101-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 56
+      },
+      {
+        "path": "strategy-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0029250023638572506,
+        "shifts": [
+          "0.0020 DIV.ps-line",
+          "0.0003 BUTTON.icon-btn",
+          "0.0006 DIV.ps-line",
+          "0.0000 STRONG. svg.[object SVGAnimatedString] svg.[object SVGAnimatedString] svg.[object SVGAnimatedString] svg.[object SVGAnimatedString]",
+          "0.0000 #text.undefined"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "bets-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 88
+      },
+      {
+        "path": "competitors-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0.0006115436553955078,
+        "shifts": [
+          "0.0006 SELECT.field SELECT.field LABEL.ps-line"
+        ],
+        "inp": 64
+      },
+      {
+        "path": "rules-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "briefing-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "settings-ai-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "ai-inbox-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      },
+      {
+        "path": "sources-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 64
+      },
+      {
+        "path": "settings-1024-dark",
+        "audit": [],
+        "issues": [],
+        "overflow": 0,
+        "cls": 0,
+        "shifts": [],
+        "inp": 48
+      }
+    ]
+  },
+  "clickhouseQ1": {
+    "rows": 50000000,
+    "matching": 2975,
+    "samples": 30,
+    "p50": 31.557616999999937,
+    "p95": 49.78257399999984,
+    "target": 85
+  },
+  "http": [
+    {
+      "operation": "Overview summary",
+      "samples": 40,
+      "p50": 10.55,
+      "p95": 99.43,
+      "interval_ms": 60,
+      "first_ms": 89.03,
+      "p99": 101.73,
+      "server_p95": 1.67,
+      "outside_server_p95": 98.45,
+      "budget": 25,
+      "unit": "ms",
+      "pass": false
+    },
+    {
+      "operation": "Signal explorer",
+      "samples": 40,
+      "p50": 45.85,
+      "p95": 113.56,
+      "interval_ms": 60,
+      "first_ms": 80.88,
+      "p99": 119.3,
+      "server_p95": 44.54,
+      "outside_server_p95": 80.53,
+      "budget": 150,
+      "unit": "ms",
+      "pass": true
+    },
+    {
+      "operation": "Rule preview",
+      "samples": 40,
+      "p50": 38.24,
+      "p95": 87.16,
+      "interval_ms": 60,
+      "first_ms": 48.67,
+      "p99": 129.66,
+      "server_p95": 30.71,
+      "outside_server_p95": 65.68,
+      "budget": 220,
+      "unit": "ms",
+      "pass": true
+    },
+    {
+      "operation": "Surface health",
+      "samples": 40,
+      "p50": 11.62,
+      "p95": 97,
+      "interval_ms": 60,
+      "first_ms": 40.31,
+      "p99": 100.75,
+      "server_p95": 1.24,
+      "outside_server_p95": 96.25,
+      "budget": 25,
+      "unit": "ms",
+      "pass": false
+    },
+    {
+      "operation": "Attention feed",
+      "samples": 40,
+      "p50": 11.82,
+      "p95": 96.29,
+      "interval_ms": 60,
+      "first_ms": 20.49,
+      "p99": 103.49,
+      "server_p95": 1.25,
+      "outside_server_p95": 95.5,
+      "budget": 25,
+      "unit": "ms",
+      "pass": false
+    },
+    {
+      "operation": "Autocomplete",
+      "samples": 40,
+      "p50": 10.75,
+      "p95": 92.17,
+      "interval_ms": 60,
+      "first_ms": 17.43,
+      "p99": 107.51,
+      "server_p95": 2.34,
+      "outside_server_p95": 91.43,
+      "budget": 35,
+      "unit": "ms",
+      "pass": false
+    },
+    {
+      "operation": "Waterfall",
+      "samples": 40,
+      "p50": 14.62,
+      "p95": 81.87,
+      "interval_ms": 60,
+      "first_ms": 72.39,
+      "p99": 91.72,
+      "server_p95": 4.75,
+      "outside_server_p95": 80.5,
+      "budget": 110,
+      "unit": "ms",
+      "pass": true
+    },
+    {
+      "operation": "Ingest receipt",
+      "samples": 40,
+      "p50": 13.9,
+      "p95": 92.6,
+      "interval_ms": 60,
+      "first_ms": 35.39,
+      "p99": 99.9,
+      "server_p95": 6.17,
+      "outside_server_p95": 90.62,
+      "budget": 25,
+      "unit": "ms",
+      "pass": false
+    },
+    {
+      "operation": "Ingest batch of 100",
+      "samples": 40,
+      "p50": 29.53,
+      "p95": 104.15,
+      "interval_ms": 60,
+      "first_ms": 91.93,
+      "p99": 112.81,
+      "server_p95": 22.52,
+      "outside_server_p95": 92.73,
+      "budget": 25,
+      "unit": "ms",
+      "pass": false
+    }
+  ],
+  "beforeBatchOptimization": {
+    "http": [
+      {
+        "operation": "Overview summary",
+        "samples": 40,
+        "p50": 11.04,
+        "p95": 95.59,
+        "interval_ms": 60,
+        "first_ms": 55.28,
+        "p99": 100.35,
+        "server_p95": 2.03,
+        "outside_server_p95": 94.7,
+        "budget": 25,
+        "unit": "ms",
+        "pass": false
+      },
+      {
+        "operation": "Signal explorer",
+        "samples": 40,
+        "p50": 42.88,
+        "p95": 119.9,
+        "interval_ms": 60,
+        "first_ms": 136.16,
+        "p99": 124.87,
+        "server_p95": 40.44,
+        "outside_server_p95": 85.23,
+        "budget": 150,
+        "unit": "ms",
+        "pass": true
+      },
+      {
+        "operation": "Rule preview",
+        "samples": 40,
+        "p50": 37.54,
+        "p95": 107.59,
+        "interval_ms": 60,
+        "first_ms": 70.23,
+        "p99": 134.3,
+        "server_p95": 34.73,
+        "outside_server_p95": 80.33,
+        "budget": 220,
+        "unit": "ms",
+        "pass": true
+      },
+      {
+        "operation": "Surface health",
+        "samples": 40,
+        "p50": 11.48,
+        "p95": 94.91,
+        "interval_ms": 60,
+        "first_ms": 35.23,
+        "p99": 98.99,
+        "server_p95": 1.67,
+        "outside_server_p95": 93.96,
+        "budget": 25,
+        "unit": "ms",
+        "pass": false
+      },
+      {
+        "operation": "Attention feed",
+        "samples": 40,
+        "p50": 10.22,
+        "p95": 96.42,
+        "interval_ms": 60,
+        "first_ms": 22.01,
+        "p99": 100.21,
+        "server_p95": 1.3,
+        "outside_server_p95": 95.56,
+        "budget": 25,
+        "unit": "ms",
+        "pass": false
+      },
+      {
+        "operation": "Autocomplete",
+        "samples": 40,
+        "p50": 10.65,
+        "p95": 92.95,
+        "interval_ms": 60,
+        "first_ms": 20.04,
+        "p99": 98.13,
+        "server_p95": 1.25,
+        "outside_server_p95": 92.28,
+        "budget": 35,
+        "unit": "ms",
+        "pass": false
+      },
+      {
+        "operation": "Waterfall",
+        "samples": 40,
+        "p50": 13.57,
+        "p95": 90.08,
+        "interval_ms": 60,
+        "first_ms": 62.59,
+        "p99": 91.16,
+        "server_p95": 2.12,
+        "outside_server_p95": 84.37,
+        "budget": 110,
+        "unit": "ms",
+        "pass": true
+      },
+      {
+        "operation": "Ingest receipt",
+        "samples": 40,
+        "p50": 14.55,
+        "p95": 83.37,
+        "interval_ms": 60,
+        "first_ms": 41.32,
+        "p99": 96.18,
+        "server_p95": 5.83,
+        "outside_server_p95": 81.28,
+        "budget": 25,
+        "unit": "ms",
+        "pass": false
+      },
+      {
+        "operation": "Ingest batch of 100",
+        "samples": 40,
+        "p50": 32.64,
+        "p95": 111.88,
+        "interval_ms": 60,
+        "first_ms": 43.92,
+        "p99": 114.57,
+        "server_p95": 27.06,
+        "outside_server_p95": 88.66,
+        "budget": 25,
+        "unit": "ms",
+        "pass": false
+      }
+    ],
+    "delivery": [
+      {
+        "operation": "Signal queryable",
+        "budget": 1500,
+        "samples": 40,
+        "p50": 105.34,
+        "p95": 181.73,
+        "p99": 213.84,
+        "pass": true,
+        "unit": "ms"
+      },
+      {
+        "operation": "Linked issue queryable",
+        "budget": 5000,
+        "samples": 40,
+        "p50": 201.93,
+        "p95": 254.89,
+        "p99": 343.36,
+        "pass": true,
+        "unit": "ms"
+      }
+    ],
+    "sustained": [
+      {
+        "operation": "Sustained ingestion",
+        "tag": "benchec9f8cd1",
+        "batches": 120,
+        "accepted": 120000,
+        "visible": 120000,
+        "parallel": 3,
+        "receipt_ms": 17924,
+        "elapsed_ms": 18576,
+        "batch_p95_ms": 161.95,
+        "accepted_per_second": 6695,
+        "visible_per_second": 6460,
+        "min_per_second": 5000,
+        "pass": true
+      }
+    ],
+    "burst": [
+      {
+        "operation": "Burst admission",
+        "tag": "bench05f13b17",
+        "batches": 30,
+        "accepted": 30000,
+        "visible": 30000,
+        "parallel": 6,
+        "receipt_ms": 1304,
+        "elapsed_ms": 4598,
+        "batch_p95_ms": 406.57,
+        "accepted_per_second": 23010,
+        "visible_per_second": 6524,
+        "min_per_second": 15000,
+        "pass": true
+      }
+    ]
+  },
+  "ingestion": {
+    "delivery": [
+      {
+        "operation": "Signal queryable",
+        "budget": 1500,
+        "samples": 40,
+        "p50": 124.01,
+        "p95": 211.92,
+        "p99": 300.03,
+        "pass": true,
+        "unit": "ms"
+      },
+      {
+        "operation": "Linked issue queryable",
+        "budget": 5000,
+        "samples": 40,
+        "p50": 214.66,
+        "p95": 292.21,
+        "p99": 421.4,
+        "pass": true,
+        "unit": "ms"
+      }
+    ],
+    "sustained": [
+      {
+        "operation": "Sustained ingestion",
+        "tag": "benchf41dd265",
+        "batches": 120,
+        "accepted": 120000,
+        "visible": 120000,
+        "parallel": 3,
+        "receipt_ms": 17923,
+        "elapsed_ms": 18479,
+        "batch_p95_ms": 134.51,
+        "accepted_per_second": 6695,
+        "visible_per_second": 6493,
+        "min_per_second": 5000,
+        "pass": true
+      }
+    ],
+    "burst": [
+      {
+        "operation": "Burst admission",
+        "tag": "benchc16a7624",
+        "batches": 30,
+        "accepted": 30000,
+        "visible": 30000,
+        "parallel": 6,
+        "receipt_ms": 1335,
+        "elapsed_ms": 4739,
+        "batch_p95_ms": 336.26,
+        "accepted_per_second": 22467,
+        "visible_per_second": 6331,
+        "min_per_second": 15000,
+        "pass": true
+      }
+    ]
+  }
+}

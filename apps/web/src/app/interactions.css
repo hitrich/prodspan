@@ -1,0 +1,431 @@
+/* Control feedback stays local to the target. Both ChromeUI layers inherit
+   the same opaque menu surfaces, including content portaled to body. */
+:root[data-switching] *,
+:root[data-switching] *::before,
+:root[data-switching] *::after {
+  transition: none !important;
+}
+.prodspan .btn:disabled {
+  cursor: not-allowed;
+}
+.prodspan :is(.text-link, .ps-link, .surface-horizon, .surface-grid .surface-foot button):focus-visible {
+  border-radius: 4px;
+}
+.prodspan .popup,
+.chrome-command,
+.prodspan .ps-dialog:not(.helper-dialog) {
+  background: var(--bg-elevated);
+  border: 1px solid transparent;
+  box-shadow:
+    0 0 0 1px var(--border-default),
+    0 3px 9px #0001,
+    0 16px 48px -12px #0004;
+  overscroll-behavior: contain;
+}
+.prodspan .popup {
+  max-width: min(310px, calc(100vw - 26px));
+  max-height: min(60dvh, 420px);
+  overflow: auto;
+  padding: 5px;
+  border-radius: 12px;
+  transform-origin: top left;
+}
+.prodspan .popup.upward {
+  transform-origin: bottom left;
+}
+.prodspan .popup button {
+  display: flex;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+  transition: background-color 100ms;
+}
+.prodspan .popup button[aria-current] {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.prodspan .popup button[aria-current] svg {
+  margin-inline-start: auto;
+}
+.prodspan .popup .lucide {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.prodspan .popup button:focus-visible {
+  background-color: var(--bg-hover);
+  outline-offset: -1px;
+}
+.prodspan .popup button:enabled:active {
+  background: var(--bg-active);
+}
+.prodspan .popup :is(strong, button) {
+  min-height: 36px;
+}
+.prodspan .workspace-switch[aria-expanded="true"],
+.prodspan .identity[aria-expanded="true"] {
+  background: var(--bg-hover);
+}
+.prodspan .ps-dialog:not(.helper-dialog),
+.chrome-command {
+  border-radius: 14px;
+}
+.prodspan .ps-dialog > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ps-dialog:not(.helper-dialog)::backdrop {
+  background: var(--bg-scrim);
+}
+.prodspan :where(input.field, textarea.field):not(.ps *) {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  transition: border-color 140ms;
+}
+.prodspan :where(input.field, textarea.field):not(.ps *):enabled:focus-visible {
+  border-color: var(--control-stroke);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.prodspan :where(input.field, textarea.field):not(.ps *):is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--status-critical-text);
+}
+.prodspan input:is([type="checkbox"], [type="radio"]):not(.ps *) {
+  accent-color: var(--accent-solid);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.prodspan .ps-dialog label:has(> input[type="checkbox"]) {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+}
+.prodspan .ps-dialog label > input[type="checkbox"] {
+  height: 17px;
+  width: 17px;
+  flex: none;
+  margin: 0;
+}
+.prodspan .auth {
+  padding: 20px 12px;
+}
+.prodspan .auth form {
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--panel-edge);
+  gap: 14px;
+}
+.prodspan .auth label {
+  font-size: 13px;
+  font-weight: 550;
+}
+.prodspan .auth .field {
+  height: 40px;
+  font-weight: 440;
+  font-size: 15px;
+}
+.prodspan .auth h1 {
+  font-size: 25px;
+  text-align: center;
+}
+.prodspan .auth .brand {
+  align-self: center;
+  margin: 0;
+}
+.prodspan .auth .helper-welcome {
+  align-self: center;
+  --helper-size: clamp(55px, 10vh, 82px);
+}
+.prodspan .auth .auth-submit {
+  min-height: 40px;
+  margin-top: 6px;
+}
+.password-field {
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin-block: 5px;
+}
+.password-field .field {
+  padding-inline-end: 44px;
+}
+.password-field .icon-btn {
+  position: absolute;
+  right: 5px;
+  color: var(--text-secondary);
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .prodspan .popup button {
+    min-height: 40px;
+  }
+  .prodspan .auth input.field,
+  .prodspan .ps-dialog :is(input, textarea, select).field {
+    font-size: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .prodspan .popup,
+  .prodspan .auth form,
+  .prodspan :where(input.field, textarea.field):not(.ps *) {
+    border-color: ButtonText;
+  }
+}
+
+.chrome-command .chrome-menu__item {
+  transition: background-color 100ms;
+}
+.chrome-command .chrome-menu__item[data-highlighted] {
+  color: var(--text-primary);
+  background: var(--bg-active);
+  box-shadow: none;
+}
+.chrome-command :is(.chrome-command__list, .chrome-command__group) {
+  overscroll-behavior: contain;
+}
+.chrome-command .chrome-command__header:focus-within {
+  border-block-end: 1px solid var(--border-strong);
+}
+.chrome-command .chrome-command__search {
+  color: var(--text-secondary);
+}
+
+.chrome-root .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"]) {
+  --chrome-button-fg: var(--action-ink);
+  background: var(--action);
+  color: var(--action-ink);
+  border: 1px solid transparent;
+  box-shadow: none;
+  text-shadow: none;
+  transform: none;
+}
+.chrome-root
+  .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"])::before,
+.chrome-root
+  .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"])::after {
+  display: none;
+}
+.chrome-root .chrome-button[data-loading] {
+  color: transparent;
+}
+.prodspan :is(.btn, .icon-btn, .workspace-switch, .search-command, .identity, .chrome-button) {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    border-color 120ms,
+    scale 150ms ease-out;
+}
+.prodspan :is(.rail-link, .page-groups a) {
+  transition:
+    background-color 130ms var(--ease),
+    color 130ms var(--ease);
+}
+.prodspan :is(.rail-link, .page-groups a) > .lucide {
+  transition: color 130ms var(--ease);
+}
+@media (hover: hover) {
+  .prodspan
+    :is(.identity, .rail-link, .popup button, .workspace-switch, .search-command, .btn, .icon-btn):not(
+      :disabled,
+      [aria-disabled="true"],
+      [aria-current],
+      [aria-pressed="true"]
+    ):hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .prodspan .rail-link:hover .route-keys {
+    opacity: 1;
+  }
+  .chrome-segmented button:enabled:hover {
+    color: var(--text-primary);
+  }
+  .prodspan .toast .icon-btn:enabled:hover {
+    color: inherit;
+    background: transparent;
+  }
+  .prodspan :where(input.field, textarea.field):not(.ps *):hover:enabled {
+    border-color: var(--text-secondary);
+  }
+  .prodspan .btn.primary:enabled:hover,
+  .chrome-root
+    .chrome-button:is([data-finish="polished"], [data-finish="smoked"], [data-finish="cobalt"]):not(
+      :disabled,
+      [aria-disabled="true"],
+      [data-loading]
+    ):hover {
+    background-color: var(--action-hover);
+    color: var(--action-ink);
+  }
+}
+.theme-switch,
+.expert-mode,
+.state-icons {
+  display: inline-grid;
+  place-items: center;
+}
+.state-icons .lucide {
+  width: 16px;
+  height: 16px;
+}
+.state-icons[data-alternate="true"] .lucide:first-child,
+.state-icons[data-alternate="false"] .lucide:last-child {
+  opacity: 0;
+}
+:where(.prodspan, .chrome-portal-layer) .chrome-switch {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  box-shadow: none;
+}
+.chrome-switch .chrome-switch__thumb {
+  background: var(--border-strong);
+  box-shadow: none;
+  transition:
+    transform 190ms var(--ease),
+    background-color 150ms;
+}
+.chrome-switch[data-state="checked"] .chrome-switch__thumb {
+  background: var(--action-ink);
+}
+.prodspan .chrome-avatar > span[aria-hidden] {
+  border-radius: inherit;
+}
+.prodspan .btn:disabled,
+.prodspan button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+@media (max-width: 760px) {
+  .topbar :is(.icon-btn, .helpers-trigger, .expert-btn) {
+    min-height: 36px;
+  }
+  .topbar .icon-btn {
+    min-width: 32px;
+    justify-content: center;
+  }
+}
+@media (max-width: 365px) {
+  .topbar .icon-btn {
+    min-width: 28px;
+  }
+  .topbar .expert-mode {
+    display: none;
+  }
+  .topbar .expert-btn[aria-expanded="true"] .expert-mode {
+    display: grid;
+  }
+  .topbar .expert-btn:not([aria-expanded="true"]) > .chrome-button__icon {
+    display: none;
+  }
+}
+.theme-switch .lucide,
+.expert-mode svg,
+.state-icons svg {
+  grid-area: 1 / 1;
+}
+.theme-switch .lucide {
+  width: 18px;
+  height: 18px;
+}
+.theme-switch .lucide,
+.expert-mode svg,
+.state-icons svg {
+  opacity: 1;
+  transition: opacity 120ms;
+}
+[data-theme="dark"] .theme-switch .lucide-moon,
+[data-theme="light"] .theme-switch .lucide-sun,
+[aria-expanded="true"] .expert-mode svg:first-child,
+[aria-expanded="false"] .expert-mode svg:last-child {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prodspan .rail-active {
+    transition: opacity 150ms var(--ease);
+  }
+  @starting-style {
+    .prodspan .rail-active {
+      opacity: 0;
+    }
+  }
+  .prodspan
+    :is(.btn, .icon-btn, .workspace-switch, .search-command, .chrome-button, .chrome-segmented button):not(
+      :disabled,
+      [aria-disabled="true"],
+      [data-loading],
+      [data-static]
+    ):active {
+    scale: 0.96;
+  }
+  .expert-mode svg,
+  .state-icons svg {
+    transition:
+      opacity 300ms var(--ease),
+      scale 300ms var(--ease),
+      filter 300ms var(--ease);
+  }
+  .state-icons[data-alternate="true"] .lucide:first-child,
+  .state-icons[data-alternate="false"] .lucide:last-child,
+  [aria-expanded="true"] .expert-mode svg:first-child,
+  [aria-expanded="false"] .expert-mode svg:last-child {
+    scale: 0.25;
+    filter: blur(4px);
+  }
+  .prodspan .popup,
+  .chrome-command,
+  .ps-modal[open],
+  .prodspan .ps-dialog[open],
+  .nav-open .rail {
+    transition:
+      opacity 150ms var(--ease),
+      translate 150ms var(--ease);
+  }
+  @starting-style {
+    .prodspan .popup,
+    .chrome-command,
+    .ps-modal[open],
+    .prodspan .ps-dialog[open] {
+      opacity: 0;
+      translate: 0 5px;
+    }
+    .prodspan .popup.upward {
+      translate: 0 -5px;
+    }
+    .ps-modal.ps-drawer[open] {
+      opacity: 0;
+      translate: 12px 0;
+    }
+    .nav-open .rail {
+      opacity: 0;
+      translate: -12px 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prodspan .popup,
+  .chrome-command,
+  .ps-modal[open],
+  .prodspan .ps-dialog[open],
+  .expert-mode svg,
+  .state-icons svg {
+    transition: opacity 100ms !important;
+  }
+  @starting-style {
+    .prodspan .popup,
+    .chrome-command,
+    .ps-modal[open],
+    .prodspan .ps-dialog[open] {
+      opacity: 0;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .prodspan .popup,
+  .prodspan .ps-dialog,
+  .chrome-command,
+  .chrome-root .chrome-button {
+    border-color: ButtonText;
+  }
+}

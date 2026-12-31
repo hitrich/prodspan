@@ -1,0 +1,10 @@
+import { buildApi } from "./app";
+import { redis } from "./http";
+import { closeDb } from "@prodspan/db";
+import { apiDocument } from "./document";
+const api = await buildApi();
+await api.ready();
+console.log(JSON.stringify(apiDocument(api), null, 2));
+await api.close();
+redis?.disconnect();
+await closeDb();

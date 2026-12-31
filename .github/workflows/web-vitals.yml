@@ -1,0 +1,59 @@
+name: Workspace accessibility and Web Vitals
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PRODSPAN_VISUAL_DIFF: "1"
+      BASE_URL: http://127.0.0.1:3000
+      PRODSPAN_ORIGIN: http://127.0.0.1:3000
+      PRODSPAN_VISUAL_OUTPUT: ${{ github.workspace }}/test-results/visual
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start the seeded demo before scheduled rules change its state
+        run: |
+          docker compose up --build --wait web
+          curl --retry 25 --retry-delay 2 --retry-all-errors -fsS "$BASE_URL/v1/auth/me" > /dev/null
+      - run: pnpm test:e2e
+      - name: Check interactive motion and capture frame measurements
+        run: |
+          mkdir -p test-results
+          node scripts/benchmark-motion.mjs > test-results/motion.json
+          cat test-results/motion.json
+      - name: Enable asynchronous ingestion and scheduled checks
+        run: docker compose up --build --wait --no-deps worker
+      - name: Exercise writes on this job's disposable Acme stack
+        run: PRODSPAN_E2E_WRITES=acme-only pnpm exec playwright test tests/e2e/edits.spec.ts tests/e2e/product.spec.ts tests/e2e/investigation.spec.ts tests/e2e/source-setup.spec.ts tests/e2e/radar.spec.ts tests/e2e/launch.spec.ts tests/e2e/gtm-expert.spec.ts --output test-results/edits
+      - name: Exercise password signup and sign-in without demo auto-login
+        env:
+          PRODSPAN_ACCOUNT_TEST: isolated
+          PRODSPAN_DEMO: "false"
+          PRODSPAN_ALLOW_SIGNUP: "true"
+        run: |
+          export PRODSPAN_SESSION_SECRET="$(openssl rand -hex 32)"
+          export PRODSPAN_VAULT_KEY="$(openssl rand -base64 32)"
+          docker compose up --no-deps --force-recreate --wait api
+          pnpm exec playwright test tests/e2e/account.spec.ts tests/e2e/source-setup.spec.ts tests/e2e/planning-empty.spec.ts tests/e2e/investigation-empty.spec.ts tests/e2e/pivot.spec.ts tests/e2e/growth-empty.spec.ts --output test-results/account
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-checks
+          path: test-results
+          retention-days: 7
+      - if: always()
+        run: docker compose down -v
+

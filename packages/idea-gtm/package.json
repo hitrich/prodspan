@@ -1,0 +1,22 @@
+{
+  "name": "@prodspan/idea-gtm",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "version": "1.0.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./radar": "./src/radar.ts",
+    "./decisions": "./src/calculators/voi-and-bandits.ts",
+    "./pivot": "./src/pivot.ts",
+    "./launch": "./src/launch.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  }
+}

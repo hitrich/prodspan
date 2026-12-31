@@ -1,0 +1,28 @@
+# Use only with the backup and restore-drill launchers. This service has no
+# external network, no Docker socket and no access to the provider vault key.
+services:
+  backup:
+    build: ./infra/docker/backup
+    networks: [storage]
+    mem_limit: 256m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:mode=1777,size=32m"]
+    environment:
+      PGHOST: postgres
+      PGUSER: prodspan_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD:-devAdminOnly}
+      PGDATABASE: prodspan
+      CLICKHOUSE_ADMIN_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD:-devMigrateOnly}
+      BACKUP_PUBKEY: ${BACKUP_PUBKEY:-}
+      PRODSPAN_CH_BACKUP_ENDPOINT: ${PRODSPAN_CH_BACKUP_ENDPOINT:-}
+      BACKUP_USE_NATIVE: ${BACKUP_USE_NATIVE:-false}
+    volumes:
+      - type: bind
+        source: ${BACKUP_DIR:?Set BACKUP_DIR on the Docker host}
+        target: /backups
+        read_only: ${BACKUP_READ_ONLY:-false}
+        bind: {create_host_path: false}
+      - artifacts:/artifacts:ro

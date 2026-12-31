@@ -1,0 +1,27 @@
+{
+  "name": "@prodspan/domain",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./answer-layout": "./src/answer-layout.ts",
+    "./helpers": "./src/helpers.ts",
+    "./outcomes": "./src/outcomes.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@prodspan/db": "workspace:*",
+    "@prodspan/query-lang": "workspace:*",
+    "zod": "^3.25.76",
+    "fastify": "^5.6.2",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5"
+  }
+}

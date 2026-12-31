@@ -1,0 +1,227 @@
+/* The ruler mirrors the hit areas of a native range, including its two ends. */
+.ps-answer-card .ps-answer-scrub {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  align-items: center;
+  border-radius: 6px;
+  color: var(--ps-helper-mark, var(--accent-graphic));
+}
+.ps-report-reader .ps-answer-scrub {
+  margin-block: -8px;
+}
+.ps-answer-scrub:has(:focus-visible) {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.ps-answer-card .ps-answer-scrub input[type="range"] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.ps-answer-scrub input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--slot);
+  height: 28px;
+}
+.ps-answer-scrub input::-moz-range-thumb {
+  width: var(--slot);
+  height: 28px;
+  border: none;
+}
+.ps-answer-scrub > span {
+  display: flex;
+  pointer-events: none;
+}
+.ps-answer-scrub > span > span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-secondary);
+  opacity: 0.55;
+}
+.ps-answer-scrub > span > span::before,
+.ps-answer-scrub > span > span::after {
+  content: "";
+  flex: 1;
+  height: 7px;
+  background: repeating-linear-gradient(to right, currentColor 0 1.5px, transparent 1.5px 6px);
+  mask-image: linear-gradient(to right, transparent 0%, #000 80%);
+}
+.ps-answer-scrub > span > span::after {
+  scale: -1 1;
+}
+.ps-answer-scrub b {
+  width: 3px;
+  height: 11px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.ps-answer-scrub > span > [data-complete="true"] {
+  color: var(--text-primary);
+  opacity: 1;
+}
+.ps-answer-scrub > span > [data-current="true"] {
+  color: inherit;
+  opacity: 1;
+}
+.ps-answer-scrub [data-current="true"] b {
+  transform: scale(1.35, 1.8);
+}
+.ps-answer-scrub [data-current="true"]::before,
+.ps-answer-scrub [data-current="true"]::after {
+  transform: scaleY(1.7);
+}
+.ps-answer-scrub:is(:active, :focus-within) [data-current="true"] b {
+  transform: scale(1.6, 2.25);
+}
+.ps-answer-scrub > span:has(> :nth-child(9)) > span {
+  gap: 0;
+}
+.ps-answer-scrub > span:has(> :nth-child(9)) > span::before,
+.ps-answer-scrub > span:has(> :nth-child(9)) > span::after {
+  content: none;
+}
+.ps-next-progress > .ps-step-controls {
+  margin-inline-start: auto;
+}
+.ps-answer-card.ps-incident .ps-step-controls button,
+.ps-answer-card .ps-answer-browser .icon-btn {
+  border: 0;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  color: var(--text-primary);
+  background: var(--ps-tint);
+}
+.ps-answer-card :is(.ps-step-controls, .ps-answer-browser) button:enabled:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ps-helper-mark, var(--accent-graphic)) 13%, var(--bg-surface));
+  color: var(--ps-helper-ink, var(--accent-text));
+}
+.ps-answer-browser .ps-answer-page {
+  display: inline-block;
+  color: var(--ps-helper-ink, var(--accent-text));
+  font-weight: 640;
+}
+.ps-next-check .ps-answer-page,
+.ps-experiment-switch .ps-answer-page {
+  display: block;
+}
+.ps-answer-card .ps-report-actions {
+  flex-wrap: wrap;
+}
+.ps-answer-card .ps-report-actions > span {
+  flex-basis: min-content;
+  flex-grow: 1;
+}
+
+/* One surface moves between the two views. Grid sizing keeps it registered
+   to both controls when a longer label wraps or the panel is resized. */
+.ps-answer-card.ps-incident :is(.ps-evidence-switch, .ps-delivery-options) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ps-answer-card :is(.ps-evidence-switch, .ps-delivery-options)::before {
+  content: "";
+  grid-area: 1 / 1;
+  border-radius: 7px;
+  background: var(--bg-surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.09);
+  pointer-events: none;
+}
+.ps-answer-card
+  :is(.ps-evidence-switch, .ps-delivery-options):has(button:last-child[aria-pressed="true"])::before {
+  transform: translateX(calc(100% + 3px));
+}
+.ps-answer-card
+  :is(.ps-evidence-switch, .ps-delivery-options):dir(rtl):has(
+    button:last-child[aria-pressed="true"]
+  )::before {
+  transform: translateX(calc(-100% - 3px));
+}
+.ps-answer-card :is(.ps-evidence-switch, .ps-delivery-options) button {
+  position: relative;
+  grid-row: 1;
+  grid-column: 1;
+}
+.ps-answer-card :is(.ps-evidence-switch, .ps-delivery-options) button:last-child {
+  grid-column: 2;
+}
+.ps-answer-card.ps-incident :is(.ps-evidence-switch, .ps-delivery-options) button[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+@media (pointer: coarse) {
+  .ps-answer-card .ps-answer-scrub {
+    height: 44px;
+  }
+  .ps-answer-card.ps-incident .ps-step-controls button,
+  .ps-answer-card .ps-answer-browser .icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .ps-answer-card .ps-answer-scrub > span {
+    visibility: hidden;
+  }
+  .ps-answer-card .ps-answer-scrub input[type="range"] {
+    appearance: auto;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-answer-card :is(.ps-evidence-switch, .ps-delivery-options)::before {
+    transition: transform 270ms cubic-bezier(0.2, 0.8, 0.25, 1.08);
+  }
+  .ps-answer-scrub > span > span {
+    transition:
+      color 160ms ease-out,
+      opacity 160ms ease-out;
+  }
+  .ps-answer-scrub b,
+  .ps-answer-scrub > span > span::before,
+  .ps-answer-scrub > span > span::after {
+    transition: transform 240ms cubic-bezier(0.2, 0.95, 0.32, 1.32);
+  }
+  .ps-answer-page,
+  .ps-answer-card .ps-decision-detail:not([hidden]),
+  .ps-answer-card .ps-release-check[data-open="true"] > div,
+  .ps-answer-card .ps-impact-panel > :is(.ps-impact, blockquote) {
+    animation: ps-page-turn 195ms cubic-bezier(0.18, 0.75, 0.2, 1);
+  }
+  .ps-answer-card .ps-step-controls button svg,
+  .ps-answer-card .ps-answer-browser .icon-btn svg {
+    transition: translate 155ms ease-out;
+  }
+  .ps-answer-card :is(.ps-step-controls, .ps-answer-browser) button:first-child:enabled:hover svg {
+    translate: -2px 0;
+  }
+  .ps-answer-card :is(.ps-step-controls, .ps-answer-browser) button:last-child:enabled:hover svg {
+    translate: 2px 0;
+  }
+  .ps-answer-card .ps-working-days i[data-buffer="true"] {
+    transition:
+      transform 175ms var(--ease),
+      background-color 140ms var(--ease);
+  }
+  .ps-answer-card .ps-working-days i[data-active="false"] {
+    transform: scaleY(0.48);
+  }
+}
+@keyframes ps-page-turn {
+  from {
+    opacity: 0.5;
+    transform: translateY(5px);
+  }
+}

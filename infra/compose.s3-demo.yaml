@@ -1,0 +1,5 @@
+# Explicitly opt in to outbound S3 writes for a seeded demo on remote storage.
+# A blank production deployment never needs an outbound migration network.
+services:
+  migrate:
+    networks: [storage, outbound]
