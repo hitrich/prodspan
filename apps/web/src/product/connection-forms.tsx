@@ -1,53 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { CircleAlert, CircleCheck, FolderOpen, RefreshCw, ShieldCheck, Terminal } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { getDesktopWorkspace } from "../core/connector-model";
 import { desktop, TeamAccess } from "../desktop";
-import { api, useApp } from "../shared";
+import { api, ApiError, useApp, useData } from "../shared";
 import { entities } from "./inbox";
 import { recordName } from "./change-review";
 import { CopyButton, Detail, Field, type Options, Select, Submit, type useTask } from "./ui";
+import {
+  type Connection,
+  type LocalCliAgent,
+  type LocalCliDiscovery,
+  type Probe,
+  type Route,
+  type Routing,
+  cliNames,
+  connectionError as formatConnectionError,
+  connectionLabel,
+  isLocalCliConnection as checkLocalCliConnection,
+  kindLabel as formatKindLabel,
+  kinds,
+  localCliPayload,
+  localClisUrl,
+  localExample,
+  providers,
+  routingUrl,
+  url,
+} from "./connection-model";
 
-export const kinds = {
-  cli_agent_bridge: "Agent bridge",
-  local_openai_compat: "Local model",
-  byok_api: "Cloud API",
-  mcp_external_client: "MCP client",
+export {
+  type Connection,
+  type LocalCliAgent,
+  type LocalCliDiscovery,
+  type Probe,
+  type Route,
+  type Routing,
+  cliNames,
+  connectionLabel,
+  kinds,
+  localCliPayload,
+  localClisUrl,
+  localExample,
+  providers,
+  routingUrl,
+  url,
 };
-export const providers: Record<keyof typeof kinds, Options> = {
-  cli_agent_bridge: {
-    claude_code: "Claude Code",
-    codex_cli: "Codex CLI",
-    antigravity: "Antigravity",
-    cursor: "Cursor",
-    gemini_cli: "Gemini CLI",
-  },
-  local_openai_compat: { ollama: "Ollama", vllm: "vLLM", lm_studio: "LM Studio" },
-  byok_api: {
-    openai: "OpenAI",
-    anthropic: "Anthropic",
-    google_gemini: "Google Gemini",
-    openrouter: "OpenRouter",
-  },
-  mcp_external_client: { custom_mcp: "Custom MCP" },
-};
-export const url = "/v1/ai/connections";
-export const routingUrl = "/v1/ai/routing";
-export type Connection = {
-  id: string;
-  connection_kind: keyof typeof kinds;
-  provider_or_agent: string;
-  name: string;
-  status: string;
-  created_by?: string;
-  endpoint_url?: string;
-  default_model_id?: string;
-  allowed_entity_scopes?: string[];
-  last_heartbeat_at?: string;
-  bridge_token_prefix?: string;
-  enabled?: boolean;
-  model_priced?: boolean;
-  estimated_prices?: [number, number, number] | null;
-};
+
+export function kindLabel(kind: keyof typeof kinds, isDesktop = desktop): string {
+  return formatKindLabel(kind, isDesktop);
+}
+
+export function isLocalCliConnection(
+  c?: Pick<Connection, "connection_kind" | "bridge_mode">,
+  isDesktop = desktop,
+): boolean {
+  return checkLocalCliConnection(c, isDesktop);
+}
+
+export function connectionError(message: string, isDesktop = desktop): string {
+  return formatConnectionError(message, isDesktop);
+}
 
 // USD per million input, cached input and output tokens. These are starting
 // estimates for standard text requests, editable by the desktop owner.
@@ -103,37 +116,6 @@ function CloudModel({ provider, initial }: { provider: string; initial?: Connect
   );
 }
 
-// The service can assign an identifier as a default name. Keep it intact in
-// the edit form and the revocation confirmation, out of everyday choices.
-export function connectionLabel(c: Connection) {
-  if (
-    c.name &&
-    !/^(?:(?:provider|connection|agent|model)[ -])?[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(c.name)
-  )
-    return c.name;
-  const provider = providers[c.connection_kind]?.[c.provider_or_agent] ?? kinds[c.connection_kind];
-  return c.default_model_id ? provider + " · " + c.default_model_id : provider;
-}
-export type Route = {
-  primary_connection_id: string | null;
-  fallback_connection_ids: string[];
-  allow_cloud_fallback?: boolean;
-  max_latency_ms?: number;
-};
-export type Routing = { capability_routes: Record<string, Route>; autonomy_policy: Record<string, string> };
-export type Probe = {
-  model_priced?: boolean;
-  reachable: boolean;
-  latency_ms: number;
-  models: string[];
-  capabilities: string[];
-};
-
-export const localExample: Options = {
-  ollama: "http://localhost:11434/v1",
-  lm_studio: "http://localhost:1234/v1",
-  vllm: "http://localhost:8000/v1",
-};
 const setupHelp: Options = {
   ollama: "Start Ollama and run ollama list in your terminal. Copy the full model name, including its tag.",
   lm_studio: "Load a model, then start the local server in LM Studio. Copy its address and model ID.",
@@ -144,26 +126,262 @@ const setupHelp: Options = {
     "Create a Gemini API key in Google AI Studio. Enter the model ID without the models/ prefix.",
   openrouter: "Create a key in OpenRouter. Include both the publisher and model in the model ID.",
 };
-export const cliNames: Options = {
-  codex_cli: "codex",
-  claude_code: "claude",
-  antigravity: "agy",
-  gemini_cli: "gemini",
-  cursor: "agent",
-};
-function connectionError(message: string) {
-  const advice: Options = {
-    "invalid or expired code":
-      "That code is invalid or expired. Run the command again and enter the new code.",
-    "agent mismatch": "That code came from a different agent. Run the command above and enter the new code.",
-    "bridge owner mismatch": "Start the bridge with the same agent and account, then enter a fresh code.",
-    "reenter credentials": "Enter the API key again to confirm the new endpoint.",
-    "local endpoint disallowed": desktop
-      ? "Use localhost or 127.0.0.1 with the app’s default port and /v1."
-      : "Use the /v1 path. Ask your administrator to approve the model server’s host and port.",
-    "invalid local endpoint": "Enter a full HTTP or HTTPS address for the model server.",
-  };
-  return advice[message.toLowerCase().replaceAll("_", " ")] ?? message;
+
+function LocalCliForm({
+  initial,
+  agent,
+  change,
+  choices,
+  allowed,
+  setAllowed,
+  task,
+  done,
+  guided,
+}: {
+  initial?: Connection;
+  agent: string;
+  change: (agent: string) => void;
+  choices: Options;
+  allowed: string[];
+  setAllowed: (next: string[]) => void;
+  task: ReturnType<typeof useTask>;
+  done: (connection: Connection) => void;
+  guided: boolean;
+}) {
+  const discovery = useData<LocalCliDiscovery>(localClisUrl);
+  const folderInputId = useId();
+  const folderHintId = useId();
+  const [name, setName] = useState(initial?.name ?? choices[agent] ?? "");
+  const [nameTouched, setNameTouched] = useState(!!initial?.name);
+  const [cwd, setCwd] = useState(initial?.local_cwd ?? "");
+  const [picking, setPicking] = useState(false);
+  const [pickerError, setPickerError] = useState("");
+  const pickDirectory = getDesktopWorkspace()?.pickDirectory;
+
+  useEffect(() => {
+    if (!initial && !nameTouched) {
+      setName(choices[agent] ?? "");
+    }
+  }, [agent, choices, initial, nameTouched]);
+
+  const detected = discovery.data?.agents.find((item) => item.agent === agent);
+  const command = detected?.command ?? cliNames[agent] ?? agent;
+
+  async function chooseFolder() {
+    if (!pickDirectory || picking || task.busy) return;
+    setPicking(true);
+    setPickerError("");
+    try {
+      const selected = await pickDirectory({ defaultPath: cwd.trim() || undefined });
+      if (selected) setCwd(selected);
+    } catch (e) {
+      setPickerError(e instanceof Error ? e.message : "Could not open folder picker.");
+    } finally {
+      setPicking(false);
+    }
+  }
+
+  return (
+    <form
+      className="ps-stack ps-connection-editor ps-local-cli-form"
+      aria-busy={task.busy}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void task.run(
+          async () => {
+            const payload = localCliPayload({
+              agent,
+              name,
+              localCwd: cwd,
+              allowedEntityScopes: allowed,
+              isEdit: !!initial,
+            });
+            try {
+              const saved = await api<Connection>(
+                url + (initial ? "/" + initial.id : ""),
+                payload,
+                initial ? "PATCH" : "POST",
+              );
+              done(saved);
+            } catch (err) {
+              if (err instanceof ApiError && err.body && typeof err.body === "object") {
+                const code = (err.body as { code?: unknown }).code;
+                if (typeof code === "string") {
+                  const mapped = connectionError(code);
+                  if (mapped !== code && /^Request failed \(\d+\)$/.test(err.message)) {
+                    throw new Error(mapped);
+                  }
+                }
+              }
+              throw err;
+            }
+          },
+          guided ? undefined : initial ? "Local CLI connection updated" : "Local CLI connected",
+        );
+      }}
+    >
+      <fieldset className="ps-stack" disabled={task.busy}>
+        {!guided && (
+          <Field label="Coding CLI">
+            <Select
+              label="Coding CLI"
+              disabled={!!initial || task.busy}
+              items={choices}
+              value={agent}
+              change={(next) => {
+                setPickerError("");
+                change(next);
+              }}
+            />
+          </Field>
+        )}
+
+        <div
+          className="ps-local-cli-status"
+          data-installed={detected ? String(detected.installed) : "unknown"}
+          role="status"
+        >
+          {detected?.installed ? (
+            <CircleCheck className="ps-good" size={18} aria-hidden="true" />
+          ) : detected ? (
+            <CircleAlert className="ps-critical" size={18} aria-hidden="true" />
+          ) : (
+            <Terminal size={18} aria-hidden="true" />
+          )}
+          <div className="ps-grow">
+            <strong>
+              {discovery.loading && !detected
+                ? `Checking for ${choices[agent]} on this computer…`
+                : detected?.installed
+                  ? `${choices[agent]} detected on this computer`
+                  : detected
+                    ? `${choices[agent]} (${command}) not found in PATH`
+                    : `${choices[agent]} local CLI`}
+            </strong>
+            <small>
+              {detected?.installed && detected.binary_path ? (
+                <>
+                  Binary: <code>{detected.binary_path}</code>
+                </>
+              ) : detected ? (
+                <>
+                  Install <code>{command}</code> on this computer and click Refresh. You can still save your
+                  repository folder now and test it once installed.
+                </>
+              ) : discovery.error ? (
+                discovery.error
+              ) : (
+                <>
+                  Uses local command <code>{command}</code> in read-only planning mode.
+                </>
+              )}
+            </small>
+          </div>
+          <button
+            type="button"
+            className="btn"
+            disabled={discovery.refreshing || task.busy}
+            onClick={discovery.reload}
+          >
+            <RefreshCw className={discovery.refreshing ? "spinning" : ""} /> Refresh
+          </button>
+        </div>
+
+        <Field label="Connection name">
+          <input
+            name="name"
+            required
+            maxLength={120}
+            pattern=".*\S.*"
+            value={name}
+            onChange={(e) => {
+              setName(e.currentTarget.value);
+              setNameTouched(!!e.currentTarget.value.trim());
+            }}
+          />
+        </Field>
+
+        <div className="ps-field">
+          <label htmlFor={folderInputId}>
+            Trusted project folder
+            <span className="ps-required" aria-hidden="true">
+              {" "}
+              *
+            </span>
+          </label>
+          <div className="ps-folder-input">
+            <input
+              id={folderInputId}
+              name="local_cwd"
+              required
+              maxLength={1024}
+              spellCheck={false}
+              autoCapitalize="none"
+              aria-describedby={folderHintId}
+              placeholder="/Users/you/projects/my-app"
+              value={cwd}
+              onChange={(e) => setCwd(e.currentTarget.value)}
+            />
+            {pickDirectory && (
+              <button
+                type="button"
+                className="btn"
+                disabled={picking || task.busy}
+                onClick={() => void chooseFolder()}
+              >
+                <FolderOpen size={15} aria-hidden="true" />
+                {picking ? "Opening…" : "Choose folder…"}
+              </button>
+            )}
+          </div>
+          <small id={folderHintId}>
+            Choose the repository folder this CLI may inspect. Your home folder and system directories aren’t
+            allowed.
+          </small>
+        </div>
+        {pickerError && (
+          <p role="alert" className="ps-critical">
+            {pickerError}
+          </p>
+        )}
+
+        <div className="ps-notice">
+          <ShieldCheck />
+          Runs stay on this computer in read-only planning mode — no team server needed. ProdSpan shows
+          proposed work for your review before any changes are applied.
+        </div>
+
+        <Detail heading={"Records this connection can use · " + allowed.length}>
+          <p className="ps-muted">Choose up to 12 kinds of records.</p>
+          <div className="ps-field-grid">
+            {entities.map((k) => (
+              <label key={k} className="ps-line">
+                <input
+                  type="checkbox"
+                  checked={allowed.includes(k)}
+                  disabled={allowed.length >= 12 && !allowed.includes(k)}
+                  onChange={(e) =>
+                    setAllowed(e.target.checked ? [...allowed, k] : allowed.filter((s) => s !== k))
+                  }
+                />
+                {recordName(k)}
+              </label>
+            ))}
+          </div>
+        </Detail>
+      </fieldset>
+      {task.error && (
+        <p role="alert" className="ps-critical">
+          {connectionError(task.error)}
+        </p>
+      )}
+      <div className="ps-btns">
+        <Submit busy={task.busy} disabled={!cwd.trim() || !name.trim()}>
+          {guided ? "Save and test" : initial ? "Save changes" : "Connect local CLI"}
+        </Submit>
+      </div>
+    </form>
+  );
 }
 
 function Pair({
@@ -370,9 +588,23 @@ export function ConnectionFields({
   const choices = providers[kind] ?? {};
   const provider = selected in choices ? selected : Object.keys(choices)[0] || "";
   const cloud = kind === "byok_api",
-    bridge = kind === "cli_agent_bridge" || kind === "mcp_external_client";
+    localDesktopCli = desktop && kind === "cli_agent_bridge",
+    bridge = (kind === "cli_agent_bridge" && !desktop) || kind === "mcp_external_client";
   const credentialsLocked = !!initial && session.role !== "owner" && initial.created_by !== session.user.id;
-  return bridge ? (
+  return localDesktopCli ? (
+    <LocalCliForm
+      key={kind}
+      agent={provider}
+      change={select}
+      choices={choices}
+      initial={initial}
+      allowed={allowed}
+      setAllowed={setAllowed}
+      task={task}
+      done={done}
+      guided={guided}
+    />
+  ) : bridge ? (
     <Pair
       key={kind}
       agent={provider}

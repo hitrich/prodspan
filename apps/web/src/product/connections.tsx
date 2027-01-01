@@ -40,6 +40,8 @@ import {
   type Connection,
   ConnectionFields,
   connectionLabel,
+  isLocalCliConnection,
+  kindLabel,
   kinds,
   type Probe,
   providers,
@@ -76,6 +78,12 @@ const descriptions = {
   byok_api: "Choose a model with your provider’s API key.",
   mcp_external_client: "Pair a custom client with the agent bridge using a device code.",
 };
+function kindDescription(kind: keyof typeof kinds) {
+  if (desktop && kind === "cli_agent_bridge") {
+    return "Run installed coding CLIs on this computer in read-only plan mode.";
+  }
+  return descriptions[kind];
+}
 const tasks: Record<string, string> = {
   fast_extraction: "Extract feedback",
   signal_clustering: "Group similar reports",
@@ -265,11 +273,11 @@ function Editor({
             label="Connection type"
             disabled={task.busy}
             value={kind}
-            items={
-              session.role === "owner"
-                ? kinds
-                : Object.fromEntries(Object.entries(kinds).filter(([k]) => k !== "byok_api"))
-            }
+            items={Object.fromEntries(
+              (Object.keys(kinds) as Array<keyof typeof kinds>)
+                .filter((k) => session.role === "owner" || k !== "byok_api")
+                .map((k) => [k, kindLabel(k)]),
+            )}
             change={(next) => setKind(next as keyof typeof kinds)}
           />
         </Field>
@@ -941,13 +949,17 @@ function ConnectionRow({
   const owner = session.role === "owner";
   const writable = !session.read_only && session.role !== "viewer";
   const canTest = writable && c.status !== "revoked";
-  const bridge = c.connection_kind === "cli_agent_bridge" || c.connection_kind === "mcp_external_client";
+  const localCli = isLocalCliConnection(c);
+  const bridge =
+    !localCli && (c.connection_kind === "cli_agent_bridge" || c.connection_kind === "mcp_external_client");
   const canManage =
     c.connection_kind === "byok_api"
       ? owner
       : c.connection_kind === "local_openai_compat"
         ? owner || own || session.role === "product_lead"
-        : own;
+        : localCli
+          ? owner || own
+          : own;
   return (
     <div className="ps-block ps-stack tight ps-connection">
       <div className="ps-split">
@@ -958,12 +970,20 @@ function ConnectionRow({
           <div>
             <strong>{name}</strong>
             <p className="ps-caption">
-              {name !== c.name || name === provider
-                ? kinds[c.connection_kind]
-                : (provider ?? kinds[c.connection_kind])}
+              {localCli
+                ? name === provider
+                  ? "Local CLI"
+                  : (provider ?? "Local CLI") + " · Local CLI"
+                : name !== c.name || name === provider
+                  ? kindLabel(c.connection_kind)
+                  : (provider ?? kindLabel(c.connection_kind))}
               {name === c.name && c.default_model_id ? " · " + c.default_model_id : ""}
-              {c.last_heartbeat_at ? " · Last seen " + timeAgo(c.last_heartbeat_at) : ""}
+              {c.local_cwd ? " · " + c.local_cwd : ""}
+              {!localCli && c.last_heartbeat_at ? " · Last seen " + timeAgo(c.last_heartbeat_at) : ""}
             </p>
+            {localCli && c.status === "disconnected" && c.last_error && !result && (
+              <p className="ps-caption ps-critical">{c.last_error}</p>
+            )}
           </div>
         </div>
         <div className="ps-line">
@@ -1017,7 +1037,10 @@ function ConnectionRow({
       {result && (
         <p role="status" className={result.reachable ? "ps-good" : "ps-critical"}>
           {result.reachable ? <ShieldCheck /> : <Unplug />} {result.reachable ? "Reachable" : "Unavailable"} ·{" "}
-          <span className="ps-num">{result.latency_ms} ms</span> {result.models?.slice(0, 4).join(" · ")}
+          <span className="ps-num">{result.latency_ms} ms</span>{" "}
+          {result.local_cli
+            ? (result.local_cli.binary_path ?? result.local_cli.command) + " · " + result.local_cli.cwd
+            : result.models?.slice(0, 4).join(" · ")}
           {result.reachable && result.model_priced === false && (
             <span className="ps-probe-help">
               {desktop
@@ -1029,9 +1052,13 @@ function ConnectionRow({
             <span className="ps-probe-help">
               {!canManage
                 ? "Ask the connection creator to check the configuration."
-                : bridge
-                  ? "Start the bridge in your terminal, or pair the device again."
-                  : "Check the model name, endpoint and credentials, then test again."}
+                : result.error
+                  ? result.error
+                  : localCli
+                    ? "Check that the CLI is installed and the project folder exists, then test again."
+                    : bridge
+                      ? "Start the bridge in your terminal, or pair the device again."
+                      : "Check the model name, endpoint and credentials, then test again."}
               {canManage && (
                 <button className="ps-link" aria-haspopup="dialog" onClick={edit}>
                   {bridge ? "Pair again" : "Edit connection"}
@@ -1076,7 +1103,7 @@ export function Connections() {
     allKinds.map((kind) => [
       kind,
       Object.entries(providers[kind]).filter(([, label]) =>
-        (label + " " + kinds[kind]).toLowerCase().includes(term),
+        (label + " " + kinds[kind] + " " + kindLabel(kind)).toLowerCase().includes(term),
       ),
     ]),
   );
@@ -1209,7 +1236,7 @@ export function Connections() {
                       className="btn"
                       onClick={() => go("/settings/ai?setup=agent&returnTo=connections")}
                     >
-                      <Bot aria-hidden="true" /> Pair an agent
+                      <Bot aria-hidden="true" /> {desktop ? "Connect a local agent" : "Pair an agent"}
                     </button>
                   </>
                 )}
@@ -1234,7 +1261,7 @@ export function Connections() {
               <div className="ps-box">
                 {conns.map((c) => (
                   <ConnectionRow
-                    key={[c.id, c.name, c.endpoint_url, c.default_model_id].join(":")}
+                    key={[c.id, c.name, c.endpoint_url, c.default_model_id, c.local_cwd].join(":")}
                     item={c}
                     edit={() => setEdit({ initial: c, kind: c.connection_kind })}
                     remove={() => setRemove(c)}
@@ -1343,7 +1370,8 @@ export function Connections() {
                     const Icon = icons[k];
                     const options = matches.get(k) ?? [];
                     const ownerOnly = k === "byok_api" && session.role !== "owner";
-                    const pair = k === "cli_agent_bridge" || k === "mcp_external_client";
+                    const pair = (k === "cli_agent_bridge" && !desktop) || k === "mcp_external_client";
+                    const label = kindLabel(k);
                     return (
                       <div className="ps-block ps-provider" key={k} data-kind={k}>
                         <div className="ps-split">
@@ -1351,7 +1379,7 @@ export function Connections() {
                             <span className="ps-icon">
                               <Icon size={19} />
                             </span>
-                            {kinds[k]}
+                            {label}
                           </h3>
                           {ownerOnly ? (
                             <span className="ps-row ps-caption">
@@ -1362,7 +1390,7 @@ export function Connections() {
                               type="button"
                               className="btn"
                               aria-haspopup="dialog"
-                              aria-label={(pair ? "Pair device for " : "Connect ") + kinds[k]}
+                              aria-label={(pair ? "Pair device for " : "Connect ") + label}
                               onClick={() =>
                                 setEdit({ kind: k, preferred: term ? options[0]?.[0] : undefined })
                               }
@@ -1372,7 +1400,7 @@ export function Connections() {
                             </button>
                           )}
                         </div>
-                        <p>{descriptions[k]}</p>
+                        <p>{kindDescription(k)}</p>
                         <div className="ps-line">
                           {ownerOnly ? (
                             <span className="ps-caption">

@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { type Connector, type Provider, connectorPayload, isProvider } from "./connector-model";
+import {
+  type Connector,
+  type ConnectorDetail,
+  type OAuthProviderCapability,
+  type Provider,
+  connectorPayload,
+  defaultConnectorName,
+  isProvider,
+  isValidZendeskSubdomain,
+  parseOAuthPopupMessage,
+  preferredOAuthFlow,
+  syncFailureSummary,
+} from "./connector-model";
 
 const source: Connector = {
   id: "5e702d2f-7a18-4c10-aac2-802ffaf8db00",
@@ -93,5 +105,208 @@ describe("connector setup", () => {
   ];
   it.each(invalid)("blocks invalid %s setup before posting", (provider, fields, message) => {
     expect(() => connectorPayload(provider, { name: "Source", ...fields })).toThrow(message);
+  });
+
+  it("submits oauth_grant_id with polling schedule and blocks mixing with manual credentials", () => {
+    const data = connectorPayload(
+      "posthog",
+      {
+        name: "PostHog · Production",
+        project_id: "42",
+        region: "us",
+        minutes: "15",
+      },
+      undefined,
+      { oauthGrantId: "grant-123", oauthConnected: true },
+    );
+    expect(data).toEqual({
+      provider: "posthog",
+      name: "PostHog · Production",
+      config: { surface_slug: undefined, project_id: "42", region: "us", poll_interval_sec: 900 },
+      credentials: undefined,
+      oauth_grant_id: "grant-123",
+      webhook_secret: undefined,
+    });
+
+    expect(() =>
+      connectorPayload("github", { name: "Code", repos: "acme/app", credentials: "ghp_manual" }, undefined, {
+        oauthGrantId: "grant-456",
+      }),
+    ).toThrow(/not both/i);
+  });
+
+  it("omits oauth_grant_id on PATCH when reconnecting an existing connector updated credentials directly", () => {
+    const webhookOnly: Connector = {
+      ...source,
+      provider: "posthog",
+      has_credentials: false,
+      config: { project_id: "42", region: "us" },
+    };
+    const reconnected = connectorPayload(
+      "posthog",
+      { name: "Usage", project_id: "42", region: "us", minutes: "10" },
+      webhookOnly,
+      { oauthConnected: true },
+    );
+    expect("oauth_grant_id" in reconnected).toBe(false);
+    expect(reconnected.credentials).toBeUndefined();
+    expect(reconnected.config.poll_interval_sec).toBe(600);
+  });
+
+  it("selects the preferred OAuth flow from provider capabilities", () => {
+    const base: OAuthProviderCapability = {
+      provider: "posthog",
+      supported: true,
+      enabled: true,
+      mode: "dcr",
+      flows: ["authorization_code"],
+      zero_config: true,
+      needs_client_config: false,
+      pkce: true,
+      supports_refresh: true,
+      requires_region: true,
+      requires_subdomain: false,
+      resource_kind: "project",
+      scopes: ["query:read", "project:read"],
+      env_vars: [],
+    };
+    expect(preferredOAuthFlow(base)).toBe("authorization_code");
+    expect(
+      preferredOAuthFlow({
+        ...base,
+        provider: "github",
+        mode: "device",
+        flows: ["device_code"],
+        zero_config: false,
+      }),
+    ).toBe("device_code");
+    expect(
+      preferredOAuthFlow({
+        ...base,
+        provider: "github",
+        mode: "device",
+        flows: ["authorization_code", "device_code"],
+      }),
+    ).toBe("device_code");
+    expect(preferredOAuthFlow({ ...base, enabled: false, needs_client_config: true })).toBeNull();
+    expect(preferredOAuthFlow({ ...base, supported: false, mode: "none", flows: [] })).toBeNull();
+    expect(preferredOAuthFlow(undefined)).toBeNull();
+  });
+
+  it("validates web OAuth popup postMessage payloads strictly by type, state, and provider", () => {
+    const payload = {
+      ok: true,
+      provider: "posthog",
+      grant_id: "grant-abc",
+      expires_at: "2027-01-01T14:00:00Z",
+      account_label: "Acme Org",
+      region: "us",
+      resource_kind: "project",
+      resources: [{ id: "101", name: "Web App" }],
+      resources_error: null,
+    };
+
+    expect(
+      parseOAuthPopupMessage(
+        { type: "prodspan:oauth:result", ok: true, state: "st-1", payload },
+        "st-1",
+        "posthog",
+      ),
+    ).toEqual({ ok: true, result: payload });
+
+    // Reconnect case: connector_updated: true with grant_id: null
+    const reconnectPayload = { ...payload, grant_id: null, connector_updated: true };
+    expect(
+      parseOAuthPopupMessage(
+        { type: "prodspan:oauth:result", ok: true, state: "st-2", payload: reconnectPayload },
+        "st-2",
+        "posthog",
+      ),
+    ).toEqual({ ok: true, result: reconnectPayload });
+
+    // Mismatched or missing state must be ignored (prevents stale/spoofed popups)
+    expect(
+      parseOAuthPopupMessage(
+        { type: "prodspan:oauth:result", ok: true, state: "stale-state", payload },
+        "st-1",
+        "posthog",
+      ),
+    ).toBeNull();
+    expect(
+      parseOAuthPopupMessage({ type: "prodspan:oauth:result", ok: true, payload }, "st-1", "posthog"),
+    ).toBeNull();
+    expect(
+      parseOAuthPopupMessage(
+        { type: "prodspan:oauth:result", ok: true, state: "st-1", payload },
+        "st-1",
+        "github",
+      ),
+    ).toBeNull();
+    expect(parseOAuthPopupMessage({ type: "other", ok: true, state: "st-1", payload }, "st-1")).toBeNull();
+
+    // Error messages (string and structured object)
+    expect(
+      parseOAuthPopupMessage(
+        { type: "prodspan:oauth:result", ok: false, state: "st-1", error: "Access denied by user." },
+        "st-1",
+      ),
+    ).toEqual({ ok: false, error: "Access denied by user.", code: undefined });
+    expect(
+      parseOAuthPopupMessage(
+        {
+          type: "prodspan:oauth:result",
+          ok: false,
+          state: "st-1",
+          error: { message: "Invalid state", code: "OAUTH_STATE_INVALID" },
+        },
+        "st-1",
+      ),
+    ).toEqual({ ok: false, error: "Invalid state", code: "OAUTH_STATE_INVALID" });
+  });
+
+  it("extracts actionable sync failure summaries from last_error or latest failed run", () => {
+    const baseDetail: ConnectorDetail = {
+      ...source,
+      runs: [
+        {
+          id: "run-1",
+          started_at: "2027-01-01T13:00:00Z",
+          status: "failed",
+          signals_ingested: 0,
+          signals_deduped: 0,
+          signals_dlq: 0,
+          error_summary: "PostHog query rejected (HTTP 400). Check project query permissions.",
+        },
+      ],
+    };
+    expect(syncFailureSummary(baseDetail)).toBe(
+      "PostHog query rejected (HTTP 400). Check project query permissions.",
+    );
+    expect(
+      syncFailureSummary({
+        ...baseDetail,
+        last_error: "OAuth token expired. Reconnect PostHog to continue syncing.",
+      }),
+    ).toBe("OAuth token expired. Reconnect PostHog to continue syncing.");
+    expect(
+      syncFailureSummary({
+        ...baseDetail,
+        last_error: null,
+        runs: [{ ...baseDetail.runs[0]!, status: "succeeded", error_summary: null }],
+      }),
+    ).toBeNull();
+  });
+
+  it("builds sensible default connector names and validates Zendesk subdomains", () => {
+    expect(defaultConnectorName("posthog", "Acme Org", "Production Web")).toBe("PostHog · Production Web");
+    expect(defaultConnectorName("linear", "Acme Workspace")).toBe("Linear · Acme Workspace");
+    expect(defaultConnectorName("github", "GitHub · octocat")).toBe("GitHub · octocat");
+    expect(defaultConnectorName("stripe", null, null)).toBe("Stripe");
+
+    expect(isValidZendeskSubdomain("support")).toBe(true);
+    expect(isValidZendeskSubdomain("acme-help")).toBe(true);
+    expect(isValidZendeskSubdomain("acme.zendesk.com")).toBe(false);
+    expect(isValidZendeskSubdomain("-bad")).toBe(false);
+    expect(isValidZendeskSubdomain("")).toBe(false);
   });
 });
