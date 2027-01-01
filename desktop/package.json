@@ -1,7 +1,7 @@
 {
   "name": "prodspan-desktop",
   "productName": "ProdSpan",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "ProdSpan desktop with the full product workspace and local AI CLI support",
   "author": "ProdSpan contributors",
   "license": "Apache-2.0",
