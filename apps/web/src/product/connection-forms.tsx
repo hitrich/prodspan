@@ -21,6 +21,7 @@ import { CopyButton, Detail, Field, type Options, Select, Submit, type useTask }
 import {
   activeAssistantConnection as findActiveAssistantConnection,
   buildListModelsPayload,
+  canLoadLiveModels,
   type CatalogModel,
   catalogModelsForProvider,
   type Connection,
@@ -201,6 +202,7 @@ function CloudModel({
   initial,
   apiKey,
   showRates,
+  canLoadModels,
   guided,
   disabled,
 }: {
@@ -209,6 +211,7 @@ function CloudModel({
   initial?: Connection;
   apiKey: string;
   showRates: boolean;
+  canLoadModels: boolean;
   guided: boolean;
   disabled: boolean;
 }) {
@@ -281,16 +284,18 @@ function CloudModel({
       <div className="ps-model-picker">
         <div className="ps-model-picker-head">
           <span className="ps-model-picker-label">Latest models</span>
-          <button
-            type="button"
-            className="btn ps-load-models-btn"
-            disabled={disabled || live.loading}
-            aria-busy={live.loading}
-            onClick={() => void live.load()}
-          >
-            <RefreshCw size={14} className={live.loading ? "spinning" : ""} aria-hidden="true" />
-            {live.loading ? "Loading models…" : live.data ? "Refresh live models" : "Load live models"}
-          </button>
+          {canLoadModels && (
+            <button
+              type="button"
+              className="btn ps-load-models-btn"
+              disabled={disabled || live.loading}
+              aria-busy={live.loading}
+              onClick={() => void live.load()}
+            >
+              <RefreshCw size={14} className={live.loading ? "spinning" : ""} aria-hidden="true" />
+              {live.loading ? "Loading models…" : live.data ? "Refresh live models" : "Load live models"}
+            </button>
+          )}
         </div>
 
         {curated.length > 0 && (
@@ -314,13 +319,13 @@ function CloudModel({
           </div>
         )}
 
-        {live.error && (
+        {canLoadModels && live.error && (
           <p role="alert" className="ps-critical ps-model-status">
             {live.error}
           </p>
         )}
 
-        {live.data && (
+        {canLoadModels && live.data && (
           <div className="ps-live-models">
             <small role="status" className="ps-muted ps-model-status">
               {liveModels.length === 0
@@ -340,6 +345,9 @@ function CloudModel({
                       placeholder={`Filter ${liveModels.length} loaded models…`}
                       value={filter}
                       disabled={disabled}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.preventDefault();
+                      }}
                       onChange={(e) => setFilter(e.target.value)}
                     />
                     {filter && (
@@ -399,7 +407,9 @@ function CloudModel({
         hint={
           !showRates && guided
             ? "Ask your administrator to set pricing for this model before sending requests."
-            : "Pick a latest model above, load live models from your key, or enter any valid model ID."
+            : canLoadModels
+              ? "Pick a latest model above, load live models from your key, or enter any valid model ID."
+              : "Pick a latest model above or enter any valid model ID."
         }
       >
         <input
@@ -478,6 +488,7 @@ function LocalModel({
   initial,
   endpointUrl,
   apiKey,
+  canLoadModels,
   disabled,
 }: {
   provider: string;
@@ -485,6 +496,7 @@ function LocalModel({
   initial?: Connection;
   endpointUrl: string;
   apiKey: string;
+  canLoadModels: boolean;
   disabled: boolean;
 }) {
   const [model, setModel] = useState(initial?.default_model_id ?? "");
@@ -504,108 +516,117 @@ function LocalModel({
 
   return (
     <div className="ps-stack tight">
-      <div className="ps-model-picker">
-        <div className="ps-model-picker-head">
-          <span className="ps-model-picker-label">Installed models</span>
-          <button
-            type="button"
-            className="btn ps-load-models-btn"
-            disabled={disabled || live.loading}
-            aria-busy={live.loading}
-            onClick={() => void handleLoad()}
-          >
-            <RefreshCw size={14} className={live.loading ? "spinning" : ""} aria-hidden="true" />
-            {live.loading ? "Loading models…" : live.data ? "Refresh models" : "Load models"}
-          </button>
-        </div>
-
-        {live.error && (
-          <p role="alert" className="ps-critical ps-model-status">
-            {live.error}
-          </p>
-        )}
-
-        {live.data && (
-          <div className="ps-live-models">
-            <small role="status" className="ps-muted ps-model-status">
-              {liveModels.length === 0
-                ? `Server reachable, but ${providerLabel} didn’t list any models. Pull or load a model and try again.`
-                : liveModels.length <= 8
-                  ? `Found ${liveModels.length} ${liveModels.length === 1 ? "model" : "models"} on ${providerLabel}. Click one to select it:`
-                  : `Loaded ${liveModels.length}${live.data.total > liveModels.length ? " of " + live.data.total : ""} models from ${providerLabel}.`}
-            </small>
-            {liveModels.length > 0 && liveModels.length <= 8 && (
-              <div
-                className="ps-model-pills"
-                role="group"
-                aria-label={"Installed " + providerLabel + " models"}
-              >
-                {liveModels.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="ps-model-pill ps-model-pill-mono"
-                    aria-pressed={trimmedModel === item.id}
-                    disabled={disabled}
-                    onClick={() => setModel(item.id)}
-                  >
-                    {item.id}
-                  </button>
-                ))}
-              </div>
-            )}
-            {liveModels.length > 8 && (
-              <>
-                <div className="ps-model-filter">
-                  <Search size={14} aria-hidden="true" />
-                  <input
-                    type="search"
-                    aria-label={"Filter installed " + providerLabel + " models"}
-                    placeholder={`Filter ${liveModels.length} models…`}
-                    value={filter}
-                    disabled={disabled}
-                    onChange={(e) => setFilter(e.target.value)}
-                  />
-                  {filter && (
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label="Clear model filter"
-                      onClick={() => setFilter("")}
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-                <select
-                  className="field"
-                  aria-label={"Choose an installed " + providerLabel + " model"}
-                  disabled={disabled}
-                  value={filteredModels.some((m) => m.id === trimmedModel) ? trimmedModel : ""}
-                  onChange={(e) => {
-                    if (e.target.value) setModel(e.target.value);
-                  }}
-                >
-                  <option value="">
-                    {filteredModels.length === 0
-                      ? "No models match your filter"
-                      : "Choose an installed model…"}
-                  </option>
-                  {filteredModels.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.id}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
+      {canLoadModels && (
+        <div className="ps-model-picker">
+          <div className="ps-model-picker-head">
+            <span className="ps-model-picker-label">Installed models</span>
+            <button
+              type="button"
+              className="btn ps-load-models-btn"
+              disabled={disabled || live.loading}
+              aria-busy={live.loading}
+              onClick={() => void handleLoad()}
+            >
+              <RefreshCw size={14} className={live.loading ? "spinning" : ""} aria-hidden="true" />
+              {live.loading ? "Loading models…" : live.data ? "Refresh models" : "Load models"}
+            </button>
           </div>
-        )}
-      </div>
+
+          {live.error && (
+            <p role="alert" className="ps-critical ps-model-status">
+              {live.error}
+            </p>
+          )}
+
+          {live.data && (
+            <div className="ps-live-models">
+              <small role="status" className="ps-muted ps-model-status">
+                {liveModels.length === 0
+                  ? `Server reachable, but ${providerLabel} didn’t list any models. Pull or load a model and try again.`
+                  : liveModels.length <= 8
+                    ? `Found ${liveModels.length} ${liveModels.length === 1 ? "model" : "models"} on ${providerLabel}. Click one to select it:`
+                    : `Loaded ${liveModels.length}${live.data.total > liveModels.length ? " of " + live.data.total : ""} models from ${providerLabel}.`}
+              </small>
+              {liveModels.length > 0 && liveModels.length <= 8 && (
+                <div
+                  className="ps-model-pills"
+                  role="group"
+                  aria-label={"Installed " + providerLabel + " models"}
+                >
+                  {liveModels.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="ps-model-pill ps-model-pill-mono"
+                      aria-pressed={trimmedModel === item.id}
+                      disabled={disabled}
+                      onClick={() => setModel(item.id)}
+                    >
+                      {item.id}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {liveModels.length > 8 && (
+                <>
+                  <div className="ps-model-filter">
+                    <Search size={14} aria-hidden="true" />
+                    <input
+                      type="search"
+                      aria-label={"Filter installed " + providerLabel + " models"}
+                      placeholder={`Filter ${liveModels.length} models…`}
+                      value={filter}
+                      disabled={disabled}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.preventDefault();
+                      }}
+                      onChange={(e) => setFilter(e.target.value)}
+                    />
+                    {filter && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="Clear model filter"
+                        onClick={() => setFilter("")}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                  <select
+                    className="field"
+                    aria-label={"Choose an installed " + providerLabel + " model"}
+                    disabled={disabled}
+                    value={filteredModels.some((m) => m.id === trimmedModel) ? trimmedModel : ""}
+                    onChange={(e) => {
+                      if (e.target.value) setModel(e.target.value);
+                    }}
+                  >
+                    <option value="">
+                      {filteredModels.length === 0
+                        ? "No models match your filter"
+                        : "Choose an installed model…"}
+                    </option>
+                    {filteredModels.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.id}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <Field
         label="Model ID"
-        hint="Click Load models to pick an installed model, or enter its exact model name."
+        hint={
+          canLoadModels
+            ? "Click Load models to pick an installed model, or enter its exact model name."
+            : "Enter the exact model name listed by your local server."
+        }
       >
         <input
           name="model"
@@ -635,6 +656,17 @@ const setupHelp: Options = {
   google_gemini:
     "Create a Gemini API key in Google AI Studio. Choose a latest Gemini model or load live models without the models/ prefix.",
   openrouter: "Create a key in OpenRouter, choose a latest model, or load live models from your account.",
+};
+
+const setupHelpBasic: Options = {
+  ollama: "Start Ollama and enter an installed model name with its tag (run ollama list to check).",
+  lm_studio: "Load a model, then start the local server in LM Studio and enter its address and model ID.",
+  vllm: "Start your vLLM server and enter the served model name and reachable address.",
+  openai: "Create a project key in OpenAI and choose a latest model or enter a model ID.",
+  anthropic: "Create a key in the Anthropic Console and choose a latest Claude model.",
+  google_gemini:
+    "Create a Gemini API key in Google AI Studio. Choose a latest Gemini model without the models/ prefix.",
+  openrouter: "Create a key in OpenRouter and choose a latest model or enter publisher/model.",
 };
 
 function LocalCliForm({
@@ -1087,6 +1119,7 @@ function ModelConnectionForm({
   done,
   guided,
   credentialsLocked,
+  canLoadModels,
 }: {
   initial?: Connection;
   kind: "byok_api" | "local_openai_compat";
@@ -1099,6 +1132,7 @@ function ModelConnectionForm({
   done: (connection: Connection) => void;
   guided: boolean;
   credentialsLocked: boolean;
+  canLoadModels: boolean;
 }) {
   const cloud = kind === "byok_api";
   const [endpoint, setEndpoint] = useState(
@@ -1163,7 +1197,7 @@ function ModelConnectionForm({
     >
       <fieldset className="ps-stack" disabled={task.busy}>
         {guided ? (
-          <p>{setupHelp[provider]}</p>
+          <p>{canLoadModels ? setupHelp[provider] : (setupHelpBasic[provider] ?? setupHelp[provider])}</p>
         ) : (
           <Field label="Provider">
             <Select label="Provider" items={choices} value={provider} change={select} disabled={!!initial} />
@@ -1209,6 +1243,7 @@ function ModelConnectionForm({
             initial={initial}
             apiKey={apiKey}
             showRates={desktop}
+            canLoadModels={canLoadModels}
             guided={guided}
             disabled={task.busy}
           />
@@ -1219,6 +1254,7 @@ function ModelConnectionForm({
             initial={initial}
             endpointUrl={endpoint}
             apiKey={apiKey}
+            canLoadModels={canLoadModels}
             disabled={task.busy}
           />
         )}
@@ -1279,6 +1315,7 @@ export function ConnectionFields({
   const localDesktopCli = desktop && kind === "cli_agent_bridge",
     bridge = (kind === "cli_agent_bridge" && !desktop) || kind === "mcp_external_client";
   const credentialsLocked = !!initial && session.role !== "owner" && initial.created_by !== session.user.id;
+  const canLoadModels = canLoadLiveModels(session.role, session.read_only);
   return localDesktopCli ? (
     <LocalCliForm
       key={kind}
@@ -1317,6 +1354,7 @@ export function ConnectionFields({
       done={done}
       guided={guided}
       credentialsLocked={credentialsLocked}
+      canLoadModels={canLoadModels}
     />
   );
 }

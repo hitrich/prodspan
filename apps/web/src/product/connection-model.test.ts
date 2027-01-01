@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   activeAssistantConnection,
   buildListModelsPayload,
+  canLoadLiveModels,
   catalogModelsForProvider,
   type Connection,
   connectionError,
@@ -547,6 +548,16 @@ describe("latest model catalog, live model loader, and probe helpers", () => {
     expect(connectionError("LOCAL_ONLY")).toMatch(/local-only mode/i);
     expect(connectionError("LOCAL_ONLY_MODE")).toMatch(/local-only mode/i);
     expect(connectionError("CONNECTION_OWNER_REQUIRED")).toMatch(/connection creator or a workspace owner/i);
+    expect(connectionError("FORBIDDEN_ROLE")).toMatch(/owners and product leads/i);
     expect(connectionError("LOCAL_ENDPOINT_REQUIRED")).toMatch(/local model server address/i);
+  });
+
+  it("gates live model loading to writable owner and product_lead roles", () => {
+    expect(canLoadLiveModels("owner", false)).toBe(true);
+    expect(canLoadLiveModels("product_lead", false)).toBe(true);
+    expect(canLoadLiveModels("engineer", false)).toBe(false);
+    expect(canLoadLiveModels("viewer", false)).toBe(false);
+    expect(canLoadLiveModels("owner", true)).toBe(false);
+    expect(canLoadLiveModels("product_lead", true)).toBe(false);
   });
 });

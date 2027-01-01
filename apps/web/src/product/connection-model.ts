@@ -381,6 +381,7 @@ export function connectionError(message: string, isDesktop = false): string {
     "local only mode": "Cloud connections are disabled because this workspace is in local-only mode.",
     "connection owner required":
       "Only the connection creator or a workspace owner can change the endpoint or API key.",
+    "forbidden role": "Only workspace owners and product leads can perform this action.",
     "local endpoint required": "Enter a local model server address (for example, http://localhost:11434/v1).",
   };
   const normalized = message.trim().toLowerCase().replaceAll("_", " ");
@@ -602,6 +603,10 @@ export function buildListModelsPayload({
     endpoint_url: cleanEndpoint,
     ...(cleanKey ? { credentials: { api_key: cleanKey } } : {}),
   };
+}
+
+export function canLoadLiveModels(role?: string, readOnly = false): boolean {
+  return !readOnly && (role === "owner" || role === "product_lead");
 }
 
 export function isProbeModelUnlisted(probe?: Probe, defaultModelId?: string): boolean {

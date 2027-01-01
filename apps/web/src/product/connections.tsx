@@ -1056,7 +1056,7 @@ function ConnectionRow({
             <span className="ps-probe-help">
               Model <code>{c.default_model_id}</code> wasn’t listed among the provider’s available models.
               {canManage && (
-                <button className="ps-link" aria-haspopup="dialog" onClick={edit}>
+                <button type="button" className="ps-link" aria-haspopup="dialog" onClick={edit}>
                   Choose a latest model
                 </button>
               )}
