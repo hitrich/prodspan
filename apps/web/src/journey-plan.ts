@@ -40,7 +40,29 @@ export type Step = {
   needs?: string;
 };
 export type IdeaDraft = { title: string; reports: number; step: number };
+export type PlanOptions = { desktop?: boolean; aiConnected?: boolean; aiLabel?: string };
 const action = (label: string, href: string) => ({ label, href });
+
+function desktopAiStep(options?: PlanOptions): Step {
+  const connected = !!options?.aiConnected;
+  return {
+    key: "ai_cli",
+    title: "Connect your local AI CLI",
+    done: connected,
+    optional: true,
+    summary: connected
+      ? options?.aiLabel
+        ? options.aiLabel + " connected for Ask expert"
+        : "Connected for Ask expert"
+      : "Use Antigravity, Claude Code, Codex CLI, Gemini CLI, or Cursor.",
+    detail:
+      "ProdSpan Desktop uses your own installed AI CLI to power Ask expert and plan reviews on this computer. Connect Antigravity, Claude Code, Codex CLI, Gemini CLI, or Cursor — or add an API key or local Ollama server.",
+    primary: connected
+      ? action("Manage AI connections", "/settings/ai")
+      : action("Connect local CLI", "/settings/ai?setup=agent"),
+    options: [action("Use API key or Ollama", "/settings/ai?setup=assistant")],
+  };
+}
 const providers = {
   github: "GitHub",
   posthog: "PostHog",
@@ -165,8 +187,15 @@ function ideaPlan(idea: SetupData["idea"], draft?: IdeaDraft): Step[] {
     },
   ];
 }
-export function planFor(stage: Journey, data: SetupData, surface?: Surface, draft?: IdeaDraft): Step[] {
-  if (stage === "idea") return ideaPlan(draft ? null : data.idea, draft);
+export function planFor(
+  stage: Journey,
+  data: SetupData,
+  surface?: Surface,
+  draft?: IdeaDraft,
+  options?: PlanOptions,
+): Step[] {
+  const aiStep = options?.desktop ? [desktopAiStep(options)] : [];
+  if (stage === "idea") return [...ideaPlan(draft ? null : data.idea, draft), ...aiStep];
   const signal = data.signals?.find((s) => s.surface_slug === surface?.slug);
   const tracked = !!signal?.tracked;
   const passed =
@@ -196,6 +225,7 @@ export function planFor(stage: Journey, data: SetupData, surface?: Surface, draf
     const launch = "/launch?blueprintId=" + plan?.id;
     return [
       surfaceStep,
+      ...aiStep,
       {
         key: "github",
         title: "Connect GitHub",
@@ -265,6 +295,7 @@ export function planFor(stage: Journey, data: SetupData, surface?: Surface, draf
   const imported = signal?.imported ?? 0;
   return [
     surfaceStep,
+    ...aiStep,
     {
       key: "analytics",
       title: "Connect product analytics",

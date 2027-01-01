@@ -190,7 +190,7 @@ const pagePurpose: Record<string, string> = {
   "/pivot": "Decide what to change",
   "/launch": "Plan campaigns and clips",
   "/ai/inbox": "Review suggested changes",
-  "/settings/ai": "Connect a model or agent",
+  "/settings/ai": desktop ? "Connect your local CLI or model" : "Connect a model or agent",
   "/sources": "Import feedback and usage",
   "/settings": "Manage members and access",
 };

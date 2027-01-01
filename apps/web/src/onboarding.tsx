@@ -26,6 +26,7 @@ import {
   RadioTower,
   Radar,
   Sun,
+  Terminal,
   Upload,
   type LucideIcon,
 } from "lucide-react";
@@ -333,6 +334,14 @@ function startPaths(session: Session): PathOption[] {
         "Validate an idea, plan a launch or understand customers.",
         Radar,
         "/get-started",
+      ]);
+    if (desktop)
+      paths.push([
+        "Connect your local AI CLI",
+        "Use Antigravity, Claude Code, Codex CLI, Gemini CLI, or Cursor for Ask expert.",
+        Terminal,
+        "/settings/ai",
+        "agent",
       ]);
     if (manager)
       paths.push([

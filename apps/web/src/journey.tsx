@@ -23,12 +23,14 @@ import {
   Radio,
   Rocket,
   Signal,
+  Terminal,
   Pause,
   Play,
   RefreshCw,
   X,
 } from "lucide-react";
 import useSWR from "swr";
+import { desktop } from "./desktop";
 import { api, useApp, useData, useMedia } from "./shared";
 import { Portrait } from "./onboarding";
 import { Mascot, useHelpers, useGaze } from "./helpers/companions";
@@ -36,7 +38,13 @@ import type { Id } from "./helpers/crew";
 import { JourneyChoices, canSetUp, journeys, useJourney, type Journey } from "./journey-choice";
 import { addSurface, planFor, progress, sourceInfo, type Step, type SetupData } from "./journey-plan";
 import { readDraft, draftKey } from "./product/radar-draft";
-import type { Connection, Routing } from "./product/connection-forms";
+import {
+  activeAssistantConnection,
+  type Connection,
+  connectionLabel,
+  isLocalCliConnection,
+  type Routing,
+} from "./product/connection-forms";
 import "./journey.css";
 
 const ease = [0.2, 0, 0, 1] as const;
@@ -117,6 +125,7 @@ const marks: Record<string, typeof Lightbulb> = {
   evidence: Radar,
   promote: FileCheck,
   surface: Layers,
+  ai_cli: Terminal,
   github: Github,
   launch: Rocket,
   campaign: Megaphone,
@@ -286,6 +295,8 @@ function usePlan(stage: Journey, slug?: string | null) {
         : 0;
     },
   });
+  const connections = useData<Connection[]>(desktop ? "/v1/ai/connections" : null);
+  const activeAi = activeAssistantConnection(connections.data, desktop);
   const [draft] = useState(() => (stage === "idea" ? readDraft(draftKey(session)) : null));
   const surface = data?.surfaces.find((s) => s.slug === selected) ?? data?.surfaces[0];
   const steps = data
@@ -294,6 +305,13 @@ function usePlan(stage: Journey, slug?: string | null) {
         data,
         surface,
         draft ? { title: draft.fields.title, step: draft.step, reports: draft.reports.length } : undefined,
+        desktop
+          ? {
+              desktop: true,
+              aiConnected: !!activeAi,
+              aiLabel: activeAi ? connectionLabel(activeAi) : undefined,
+            }
+          : undefined,
       )
     : [];
   const prefix = stage + "." + (surface?.slug ?? "") + ".";
@@ -665,6 +683,9 @@ function Integrations({ data, surface }: { data: SetupData; surface?: SetupData[
       c.connection_kind === "cli_agent_bridge" &&
       (session.role === "owner" || c.created_by === session.user.id),
   );
+  const localCli = ready?.some(
+    (c) => isLocalCliConnection(c, desktop) && (session.role === "owner" || c.created_by === session.user.id),
+  );
   const route = routing.data?.capability_routes.deep_product_strategy;
   const assistant = ready?.some(
     (c) =>
@@ -676,9 +697,20 @@ function Integrations({ data, surface }: { data: SetupData; surface?: SetupData[
   ).map((p) => sourceInfo(data.sources, p, surface));
   const unavailable = connections.error || routing.error ? "Status unavailable" : "Set up";
   const suffix = surface ? "&surface=" + surface.slug : "";
-  return (
-    <div className="setup-catalog">
-      {[
+  const aiItems = desktop
+    ? [
+        {
+          label: "Local AI CLI (Ask expert)",
+          href: "/settings/ai?setup=agent",
+          status: localCli ? "Connected" : unavailable,
+        },
+        {
+          label: "API key or local model server",
+          href: "/settings/ai?setup=assistant",
+          status: assistant ? "Ready" : unavailable,
+        },
+      ]
+    : [
         {
           label: "AI model for Ask expert",
           href: "/settings/ai?setup=assistant",
@@ -689,6 +721,11 @@ function Integrations({ data, surface }: { data: SetupData; surface?: SetupData[
           href: "/settings/ai?setup=agent",
           status: agent ? "Connected" : unavailable,
         },
+      ];
+  return (
+    <div className="setup-catalog">
+      {[
+        ...aiItems,
         { label: "SDK and campaign events", href: "/sources?setup=tracking" + suffix, status: "View guide" },
         { label: "CSV or pasted reports", href: "/sources?setup=import" + suffix, status: "Import" },
         ...providers,

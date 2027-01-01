@@ -1481,6 +1481,53 @@
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
+.ps-detected-clis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ps-detected-cli {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--status-verified-win-text) 28%, var(--border-default));
+  background: color-mix(in srgb, var(--status-verified-win-bg) 45%, var(--bg-surface));
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.ps-detected-cli > svg:first-child {
+  color: var(--status-verified-win-text);
+  flex: none;
+}
+.ps-detected-cli > svg:last-child {
+  color: var(--text-secondary);
+  flex: none;
+}
+.ps-detected-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--status-verified-win-text);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--status-verified-win-bg);
+}
+@media (hover: hover) {
+  .ps-detected-cli:hover:enabled {
+    background: color-mix(in srgb, var(--status-verified-win-bg) 72%, var(--bg-hover));
+  }
+}
+.ps-installed-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-verified-win-text);
+  flex: none;
+}
 @media (max-width: 480px) {
   .ps-local-cli-status {
     grid-template-columns: 20px minmax(0, 1fr);

@@ -98,4 +98,28 @@ describe("Journey progress", () => {
     ]);
     expect(state).toMatchObject({ next: { key: "signal" }, finished: false, done: 1, deferred: 3 });
   });
+  it("guides Desktop users to connect their own local AI CLI in setup checklists", () => {
+    for (const stage of ["idea", "build", "customers"] as const) {
+      const steps = planFor(stage, { ...empty, surfaces: [editor] }, editor, undefined, {
+        desktop: true,
+        aiConnected: false,
+      });
+      const aiStep = steps.find((step) => step.key === "ai_cli");
+      expect(aiStep).toBeDefined();
+      expect(aiStep?.done).toBe(false);
+      expect(aiStep?.optional).toBe(true);
+      expect(aiStep?.primary.href).toBe("/settings/ai?setup=agent");
+      expect(aiStep?.detail).toMatch(/Antigravity.*Claude Code.*Codex CLI.*Gemini CLI.*Cursor/);
+    }
+
+    const connectedSteps = planFor("build", { ...empty, surfaces: [editor] }, editor, undefined, {
+      desktop: true,
+      aiConnected: true,
+      aiLabel: "Claude Code",
+    });
+    const doneAi = connectedSteps.find((step) => step.key === "ai_cli");
+    expect(doneAi?.done).toBe(true);
+    expect(doneAi?.summary).toBe("Claude Code connected for Ask expert");
+    expect(doneAi?.primary.href).toBe("/settings/ai");
+  });
 });

@@ -119,6 +119,112 @@ export function isLocalCliConnection(
   return c.bridge_mode === "desktop_local_cli" || (isDesktop && c.connection_kind === "cli_agent_bridge");
 }
 
+export function setupKindOrder(agent: boolean, isDesktop = false): Array<keyof typeof kinds> {
+  if (agent) return ["cli_agent_bridge"];
+  if (isDesktop) return ["cli_agent_bridge", "byok_api", "local_openai_compat"];
+  return ["local_openai_compat", "byok_api"];
+}
+
+export function sortCliProviders(detected?: LocalCliAgent[]): Array<[string, string]> {
+  const entries = Object.entries(providers.cli_agent_bridge);
+  if (!detected?.length) return entries;
+  const installed = new Set(detected.filter((item) => item.installed).map((item) => item.agent));
+  if (!installed.size) return entries;
+  return [...entries.filter(([id]) => installed.has(id)), ...entries.filter(([id]) => !installed.has(id))];
+}
+
+export function activeAssistantConnection(
+  connections?: Connection[],
+  isDesktop = false,
+): Connection | undefined {
+  const ready = (connections ?? []).filter(
+    (c) =>
+      c.status === "connected" &&
+      c.enabled !== false &&
+      c.model_priced !== false &&
+      c.connection_kind !== "mcp_external_client",
+  );
+  if (!ready.length) return undefined;
+  if (isDesktop) {
+    return ready.find((c) => isLocalCliConnection(c, true)) ?? ready[0];
+  }
+  return (
+    ready.find((c) => c.connection_kind === "local_openai_compat" || c.connection_kind === "byok_api") ??
+    ready[0]
+  );
+}
+
+export type CopilotConnectionState = {
+  active?: Connection;
+  needsLocalCliSetup: boolean;
+  setupModel: boolean;
+  isLocalCli: boolean;
+  label: string;
+  title: string;
+  href: string;
+};
+
+export function copilotConnectionState(
+  connections: Connection[] | undefined,
+  options: { isDesktop: boolean; role: string; readOnly?: boolean },
+): CopilotConnectionState {
+  const active = activeAssistantConnection(connections, options.isDesktop);
+  if (active) {
+    const name = connectionLabel(active);
+    const localCli = isLocalCliConnection(active, options.isDesktop);
+    return {
+      active,
+      needsLocalCliSetup: false,
+      setupModel: false,
+      isLocalCli: localCli,
+      label: name,
+      title: localCli
+        ? name + " · Local CLI powers Ask expert on this computer. Open AI connections to manage."
+        : name + " · Active for Ask expert. Open AI connections to manage.",
+      href: "/settings/ai",
+    };
+  }
+  const canAdd = !options.readOnly && options.role !== "viewer";
+  if (options.isDesktop && connections !== undefined && canAdd) {
+    return {
+      active: undefined,
+      needsLocalCliSetup: true,
+      setupModel: false,
+      isLocalCli: false,
+      label: "Connect local CLI",
+      title:
+        "Connect your local CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI, or Cursor) to power Ask expert.",
+      href: "/settings/ai?setup=assistant&returnTo=connections",
+    };
+  }
+  const setupModel =
+    !options.isDesktop &&
+    !!connections &&
+    !connections.length &&
+    options.role === "owner" &&
+    !options.readOnly;
+  if (setupModel) {
+    return {
+      active: undefined,
+      needsLocalCliSetup: false,
+      setupModel: true,
+      isLocalCli: false,
+      label: "Connect model",
+      title: "Set up a model for AI replies. Local analysis works without one.",
+      href: "/settings/ai?setup=assistant&returnTo=connections",
+    };
+  }
+  return {
+    active: undefined,
+    needsLocalCliSetup: false,
+    setupModel: false,
+    isLocalCli: false,
+    label: "AI connections",
+    title: "Open AI connections",
+    href: "/settings/ai",
+  };
+}
+
 // The service can assign an identifier as a default name. Keep it intact in
 // the edit form and the revocation confirmation, out of everyday choices.
 export function connectionLabel(c: Connection): string {
@@ -129,6 +235,11 @@ export function connectionLabel(c: Connection): string {
     return c.name;
   const provider = providers[c.connection_kind]?.[c.provider_or_agent] ?? kinds[c.connection_kind];
   return c.default_model_id ? provider + " · " + c.default_model_id : provider;
+}
+
+export function modelDisplayName(model?: string): string | undefined {
+  if (!model || model === "assistant-profile" || model === "deterministic") return undefined;
+  return providers.cli_agent_bridge[model] ?? model;
 }
 
 export function connectionError(message: string, isDesktop = false): string {

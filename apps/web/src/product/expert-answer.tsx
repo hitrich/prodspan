@@ -28,11 +28,13 @@ import {
   Lightbulb,
   CircleHelp,
   FlaskConical,
+  Terminal,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { money, num, useApp } from "../shared";
 import { answerText } from "./answer-text";
 import { AnswerScrubber, Comparison } from "./answer-controls";
+import { modelDisplayName } from "./connection-forms";
 import { OpenAnswer } from "./open-answer";
 import { stepReading } from "./step-reading";
 import { Reservation } from "./cards";
@@ -684,6 +686,7 @@ export function ExpertAnswer({
   model,
   blocked,
   unverified,
+  needsLocalCliSetup,
 }: {
   text: string;
   cards: Row[];
@@ -693,6 +696,7 @@ export function ExpertAnswer({
   model?: string;
   blocked?: boolean;
   unverified?: boolean;
+  needsLocalCliSetup?: boolean;
 }) {
   const { go } = useApp();
   const body = answerText(text);
@@ -736,11 +740,7 @@ export function ExpertAnswer({
     ? "I couldn’t confirm this recommendation against the workspace rules. Check the original reports before making a change."
     : "The sources disagree or leave a key question open. Check the underlying reports before making a decision.";
   const evidence = (
-    <Evidence
-      reader
-      citations={sources}
-      attribution={!local && model && model !== "assistant-profile" ? model : undefined}
-    />
+    <Evidence reader citations={sources} attribution={!local ? modelDisplayName(model) : undefined} />
   );
   return (
     <section aria-label="Completed analysis" className="ps-answer">
@@ -787,8 +787,24 @@ export function ExpertAnswer({
       )}
       {local && cards.some((card) => card.modelFallback) && (
         <small className="ps-local-answer">
-          <ShieldAlert size={15} aria-hidden /> The model couldn’t provide a verified reply. This analysis
-          uses workspace data.
+          <ShieldAlert size={15} aria-hidden /> The connected AI couldn’t provide a verified reply. This
+          analysis uses workspace data.
+        </small>
+      )}
+      {local && !cards.some((card) => card.modelFallback) && needsLocalCliSetup && (
+        <small className="ps-local-answer">
+          <Terminal size={15} aria-hidden />
+          <span>
+            Answered from workspace evidence.{" "}
+            <button
+              type="button"
+              className="ps-link"
+              onClick={() => go("/settings/ai?setup=assistant&returnTo=connections", { copilot: null })}
+            >
+              Connect your local CLI
+            </button>{" "}
+            for AI answers.
+          </span>
         </small>
       )}
       {rejected && evidence}
