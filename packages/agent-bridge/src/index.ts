@@ -130,3 +130,28 @@ export function serverOrigin(raw: string) {
     throw new Error("Use an HTTPS origin or loopback HTTP for development");
   return url.origin;
 }
+
+export {
+  buildLocalCliPath,
+  buildLocalCliSearchDirs,
+  buildSafeChildEnv,
+  commands,
+  detectLocalClis,
+  LOCAL_CLI_PLAN_PREFIX,
+  localCliAgents,
+  localCliSpecs,
+  LocalCliValidationError,
+  MAX_LOCAL_CLI_OUTPUT_CHARS,
+  MAX_LOCAL_CLI_STDERR_CHARS,
+  resolveLocalCliBinary,
+  runLocalCliTask,
+  validateLocalCliCwd,
+  type LocalCliAgent,
+  type LocalCliDetection,
+  type LocalCliErrorCode,
+  type LocalCliPathOptions,
+  type LocalCliRunOptions,
+  type LocalCliRunResult,
+  type LocalCliSpec,
+  type ValidateCwdOptions,
+} from "./local-cli.js";

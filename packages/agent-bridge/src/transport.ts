@@ -2,47 +2,7 @@ import { WebSocket } from "ws";
 import { request as plainRequest } from "node:http";
 import { request as tlsRequest } from "node:https";
 import { protocol, serverOrigin, type Ticket } from "./index.js";
-
-/** Explicit argument arrays only. All product text goes to stdin after local consent. */
-export const commands = {
-  claude_code: [
-    "claude",
-    "--print",
-    "--permission-mode",
-    "plan",
-    "--tools",
-    "",
-    "--strict-mcp-config",
-    "--disable-slash-commands",
-    "--no-session-persistence",
-    "--output-format",
-    "text",
-  ],
-  codex_cli: [
-    "codex",
-    "exec",
-    "--sandbox",
-    "read-only",
-    "--ephemeral",
-    "--ignore-user-config",
-    "--ignore-rules",
-    "-",
-  ],
-  antigravity: [
-    "agy",
-    "--mode",
-    "plan",
-    "--sandbox",
-    "--no-server",
-    "--disable-slash-commands",
-    "--output-format",
-    "text",
-    "--print",
-  ],
-  cursor: ["agent", "--print", "--mode", "ask"],
-  gemini_cli: ["gemini", "--approval-mode", "plan", "-p", "Analyze the provided input."],
-  custom_mcp: null,
-} as const;
+export { commands } from "./local-cli.js";
 
 export function openSession(base: string, ticket: Ticket, ca?: Buffer) {
   return new WebSocket(serverOrigin(base).replace(/^http/, "ws") + "/v1/ai/bridge/session", protocol, {

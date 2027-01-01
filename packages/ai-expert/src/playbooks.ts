@@ -12,7 +12,18 @@ import { launches, weeklyReport } from "./launch-read.js";
 import { charterFor, verifyDraft } from "./runtime/harness.js";
 import { Budget } from "./runtime/budget.js";
 import type { Router } from "./runtime/providers.js";
-import { actor, connection, fail, id, isBridge, one, type Row, routeId, rows } from "./runtime/store.js";
+import {
+  actor,
+  connection,
+  fail,
+  id,
+  isBridge,
+  isDesktopLocalCli,
+  one,
+  type Row,
+  routeId,
+  rows,
+} from "./runtime/store.js";
 import { GenerateDecisionPlaybookInputSchema, MutableEntityTypeSchema } from "./schemas.js";
 
 type Entity = z.infer<typeof MutableEntityTypeSchema>;
@@ -379,6 +390,7 @@ export async function savePlaybook(
           override,
           budget,
           (data) => z.string().trim().min(15).max(1000).parse(data.rationale),
+          { interactive: !a.api_key_id && !a.agent_id },
         );
   const rationale =
     answer && typeof answer.result.rationale === "string"
@@ -476,11 +488,46 @@ export function registerPlaybooks(app: FastifyInstance, router: Router) {
     one(
       actor(h, r).workspace_id,
       `SELECT handoff_external_ref->>'handoff_id' handoff_id,
-    handoff_status AS status,handoff_agent_id AS connection_id,handoff_external_ref->>'summary' AS summary
+    handoff_status AS status,handoff_agent_id AS connection_id,handoff_external_ref->>'summary' AS summary,
+    handoff_external_ref->>'error' AS error,handoff_external_ref->>'cwd' AS local_cwd
     FROM decision_playbooks WHERE handoff_external_ref->>'handoff_id'=$1 AND deleted_at IS NULL`,
       [routeId(r)],
     ),
   );
+  app.post("/v1/ai/handoff/:id/cancel", async (r) => {
+    const a = actor(h, r, "engineer");
+    if (a.api_key_id || a.agent_id) fail("SESSION_REQUIRED", 403);
+    const handoffId = routeId(r);
+    const book = await one(
+      a.workspace_id,
+      `SELECT id,handoff_status,handoff_agent_id FROM decision_playbooks
+       WHERE handoff_external_ref->>'handoff_id'=$1 AND deleted_at IS NULL`,
+      [handoffId],
+    );
+    if (book.handoff_agent_id) {
+      const c = await connection(a.workspace_id, String(book.handoff_agent_id));
+      if (c.created_by !== a.user_id && a.role !== "owner") fail("AGENT_OWNER_REQUIRED", 403);
+    }
+    if (!["queued", "dispatched", "in_progress"].includes(String(book.handoff_status))) {
+      fail("HANDOFF_NOT_ACTIVE", 409);
+    }
+    router.bridge.cancelRun(handoffId, book.handoff_agent_id ? String(book.handoff_agent_id) : undefined);
+    await rows(
+      a.workspace_id,
+      `UPDATE decision_playbooks SET handoff_status='cancelled'::handoff_status,handoff_completed_at=now()
+       WHERE id=$1 AND handoff_external_ref->>'handoff_id'=$2 AND handoff_status IN ('queued','dispatched','in_progress')`,
+      [book.id, handoffId],
+    );
+    await h.audit(
+      { ...a, ...(book.handoff_agent_id ? { agent_id: String(book.handoff_agent_id) } : {}) },
+      "ai.handoff.cancelled",
+      "decision_playbook",
+      String(book.id),
+      { handoff_id: handoffId },
+    );
+    await router.bridge.handoffChanged(a.workspace_id);
+    return { handoff_id: handoffId, status: "cancelled" as const };
+  });
   app.post("/v1/ai/handoff", async (r, reply) => {
     const a = actor(h, r, "engineer");
     const b = z
@@ -499,11 +546,23 @@ export function registerPlaybooks(app: FastifyInstance, router: Router) {
       })
       .parse(r.body);
     const c = await connection(a.workspace_id, b.connection_id);
-    if (!isBridge(c) || !router.bridge.connected(c.id) || c.revoked_at) fail("BRIDGE_DISCONNECTED", 503);
+    const localCli = isDesktopLocalCli(c);
+    if (localCli) {
+      if (a.api_key_id || a.agent_id) fail("SESSION_REQUIRED", 403);
+      if (c.revoked_at) fail("BRIDGE_DISCONNECTED", 503);
+    } else if (!isBridge(c) || !router.bridge.connected(c.id) || c.revoked_at) {
+      fail("BRIDGE_DISCONNECTED", 503);
+    }
     if (b.target_agent && b.target_agent !== c.provider_or_agent) fail("AGENT_MISMATCH", 422);
     if (c.created_by !== a.user_id && a.role !== "owner") fail("AGENT_OWNER_REQUIRED", 403);
     if ([b.playbook_id, b.spec_id, b.issue_id].filter(Boolean).length !== 1)
       fail("HANDOFF_SUBJECT_REQUIRED", 422);
+    const localInfo = localCli
+      ? (() => {
+          router.bridge.assertLocalCapacity(c.id);
+          return router.bridge.probeLocal(c);
+        })()
+      : null;
     if (b.spec_id)
       await one(
         a.workspace_id,
@@ -552,69 +611,80 @@ export function registerPlaybooks(app: FastifyInstance, router: Router) {
       ].filter(Boolean),
     });
     const handoff_id = randomUUID();
-    const initial = router.bridge.polling(c.id) ? "queued" : "dispatched";
+    const initial = localCli ? "dispatched" : router.bridge.polling(c.id) ? "queued" : "dispatched";
+    const externalRef = {
+      handoff_id,
+      branch_name: guard.branch,
+      ...(localInfo ? { transport: "desktop_local_cli", cwd: localInfo.cwd } : {}),
+    };
     const updated = await rows(
       a.workspace_id,
       `UPDATE decision_playbooks SET handoff_status=$4::handoff_status,handoff_dispatched_at=now(),handoff_completed_at=NULL,
       handoff_agent_id=$2,handoff_external_ref=$3 WHERE id=$1 AND deleted_at IS NULL AND (handoff_status NOT IN ('queued','dispatched','in_progress') OR handoff_dispatched_at<now()-interval '3 minutes') RETURNING id`,
-      [book.id, c.id, { handoff_id, branch_name: guard.branch }, initial],
+      [book.id, c.id, externalRef, initial],
     );
     if (!updated.length) fail("HANDOFF_IN_PROGRESS", 409);
     const sponsor = { ...a, agent_id: c.id };
-    const save = async (status: string, text: string) => {
-      await rows(
+    const save = async (status: string, text: string, errorReason?: string) => {
+      const patch: Record<string, unknown> = {
+        summary: injected(text) ? "Reply withheld after instruction check." : sanitize(text).slice(0, 5000),
+      };
+      if (errorReason) patch.error = sanitize(errorReason).slice(0, 300);
+      const changed = await rows(
         a.workspace_id,
         `UPDATE decision_playbooks SET handoff_status=$2::handoff_status,handoff_completed_at=CASE WHEN $2::text IN ('dispatched','in_progress') THEN NULL ELSE now() END,
-        handoff_external_ref=handoff_external_ref || $3::jsonb WHERE id=$1 AND handoff_external_ref->>'handoff_id'=$4 AND handoff_status IN ('queued','dispatched','in_progress')`,
-        [
-          book.id,
-          status,
-          {
-            summary: injected(text)
-              ? "Reply withheld after instruction check."
-              : sanitize(text).slice(0, 5000),
-          },
-          handoff_id,
-        ],
+        handoff_external_ref=handoff_external_ref || $3::jsonb WHERE id=$1 AND handoff_external_ref->>'handoff_id'=$4 AND handoff_status IN ('queued','dispatched','in_progress') RETURNING id`,
+        [book.id, status, patch, handoff_id],
       );
-      await h.audit(sponsor, "ai.handoff." + status, "decision_playbook", String(book.id), { handoff_id });
-      await router.bridge.handoffChanged(a.workspace_id);
+      if (changed.length) {
+        await h.audit(sponsor, "ai.handoff." + status, "decision_playbook", String(book.id), { handoff_id });
+        await router.bridge.handoffChanged(a.workspace_id);
+      }
+    };
+    const taskPayload = {
+      kind: "handoff" as const,
+      runId: handoff_id,
+      capability: "code_aware_spec" as const,
+      executionMode: guard.execution_mode,
+      handoffFirewallPassed: true as const,
+      timeoutMs: 120000,
+      prompt: [
+        guard.ordered_engineering_prompt,
+        ...(["market_opportunity", "gtm_launch_blueprint", "pivot_analysis"].includes(
+          String(book.target_entity_type),
+        ) && book.verdict !== "kill"
+          ? [growthPrompt]
+          : []),
+        ...guard.evidence,
+      ].join("\n"),
     };
     let receipt = Promise.resolve();
     try {
       await h.audit(sponsor, "ai.handoff." + initial, "decision_playbook", String(book.id), { handoff_id });
       await router.bridge.handoffChanged(a.workspace_id);
-      router.bridge.dispatch(
-        c.id,
-        {
-          kind: "handoff",
-          runId: handoff_id,
-          capability: "code_aware_spec",
-          executionMode: guard.execution_mode,
-          handoffFirewallPassed: true,
-          timeoutMs: 120000,
-          prompt: [
-            guard.ordered_engineering_prompt,
-            ...(["market_opportunity", "gtm_launch_blueprint", "pivot_analysis"].includes(
-              String(book.target_entity_type),
-            ) && book.verdict !== "kill"
-              ? [growthPrompt]
-              : []),
-            ...guard.evidence,
-          ].join("\n"),
-        },
-        (result) => {
+      if (localCli) {
+        router.bridge.dispatchLocal(c, taskPayload, (result, errorReason) => {
           receipt = receipt
-            .then(() => save(result.status, result.text))
+            .then(() => save(result.status, result.text, errorReason))
             .catch(() => app.log.error("Unable to persist handoff receipt"));
-        },
-        async () => {
-          receipt = receipt.then(() => save("dispatched", ""));
-          await receipt;
-        },
-      );
+        });
+      } else {
+        router.bridge.dispatch(
+          c.id,
+          taskPayload,
+          (result) => {
+            receipt = receipt
+              .then(() => save(result.status, result.text))
+              .catch(() => app.log.error("Unable to persist handoff receipt"));
+          },
+          async () => {
+            receipt = receipt.then(() => save("dispatched", ""));
+            await receipt;
+          },
+        );
+      }
     } catch (error) {
-      await save("failed", "");
+      await save("failed", "", error instanceof Error ? error.message : undefined);
       throw error;
     }
     return reply.code(202).send({
@@ -622,6 +692,7 @@ export function registerPlaybooks(app: FastifyInstance, router: Router) {
       connection_id: c.id,
       status: initial,
       stream_url: "/v1/ai/handoff/" + handoff_id,
+      ...(localInfo ? { execution_mode: localInfo.execution_mode, local_cwd: localInfo.cwd } : {}),
     });
   });
 }

@@ -1,14 +1,41 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import fastifyWebsocket from "@fastify/websocket";
-import { agents, protocol, seal, task, ticket, unseal, type Result, type Task } from "@prodspan/agent-bridge";
+import {
+  agents,
+  localCliAgents,
+  localCliSpecs,
+  LocalCliValidationError,
+  protocol,
+  resolveLocalCliBinary,
+  runLocalCliTask,
+  seal,
+  task,
+  ticket,
+  unseal,
+  validateLocalCliCwd,
+  type LocalCliAgent,
+  type Result,
+  type Task,
+} from "@prodspan/agent-bridge";
 import type { ApiHooks, Principal } from "@prodspan/domain";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { Redis } from "ioredis";
 import type { WebSocket } from "ws";
 import { z } from "zod";
 import { digest } from "../calculators/duration-model.js";
-import { actor, connection, fail, id, masked, one, rows, type Connection } from "./store.js";
+import {
+  actor,
+  connection,
+  desktopLocalCliCwd,
+  fail,
+  id,
+  isDesktopLocalCli,
+  masked,
+  one,
+  rows,
+  type Connection,
+} from "./store.js";
 
 const pairPrefix = "prodspan:pair:";
 const runKey = (runId: string) => "prodspan:bridge:run:" + runId;
@@ -88,9 +115,17 @@ type ReplyHandler = {
   connId: string;
   receive: (r: Result) => void;
 };
+export type LocalCliProbeInfo = {
+  command: string;
+  binary_path: string;
+  cwd: string;
+  execution_mode: "plan_first_human_confirmed";
+};
+const MAX_CONCURRENT_LOCAL_RUNS = 2;
 export class Bridge {
   private sessions = new Map<string, Session>();
   private pending = new Map<string, ReplyHandler>();
+  private localRuns = new Map<string, { connId: string; controller: AbortController }>();
   private redis = new Redis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379", {
     maxRetriesPerRequest: 1,
     lazyConnect: true,
@@ -156,9 +191,106 @@ export class Bridge {
         p.receive({ kind: "result", runId, status: "cancelled", text: "" });
         this.pending.delete(runId);
       }
+    for (const [runId, run] of this.localRuns)
+      if (run.connId === connId) {
+        this.localRuns.delete(runId);
+        run.controller.abort();
+      }
   }
   connected(connId: string) {
     return this.sessions.has(connId);
+  }
+  probeLocal(c: Connection): LocalCliProbeInfo {
+    if (!isDesktopLocalCli(c) || c.revoked_at) fail("BRIDGE_DISCONNECTED", 503);
+    const agent = localCliAgents.parse(c.provider_or_agent);
+    const cwd = validateLocalCliCwd(desktopLocalCliCwd(c) ?? "");
+    const binaryPath = resolveLocalCliBinary(agent);
+    const spec = localCliSpecs[agent];
+    if (!binaryPath) {
+      throw new LocalCliValidationError(
+        "LOCAL_CLI_NOT_INSTALLED",
+        `CLI binary "${spec.command}" was not found in PATH.`,
+        503,
+      );
+    }
+    return {
+      command: spec.command,
+      binary_path: binaryPath,
+      cwd,
+      execution_mode: spec.executionMode,
+    };
+  }
+  available(c: Connection) {
+    if (isDesktopLocalCli(c)) {
+      if (c.revoked_at) return false;
+      try {
+        this.probeLocal(c);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return this.connected(c.id);
+  }
+  assertLocalCapacity(connId: string) {
+    for (const run of this.localRuns.values()) {
+      if (run.connId === connId) fail("HANDOFF_IN_PROGRESS", 409);
+    }
+    if (this.localRuns.size >= MAX_CONCURRENT_LOCAL_RUNS) fail("TOO_MANY_LOCAL_RUNS", 429);
+  }
+  cancelRun(runId: string, connId?: string): boolean {
+    const local = this.localRuns.get(runId);
+    if (local && (!connId || local.connId === connId)) {
+      this.localRuns.delete(runId);
+      local.controller.abort();
+      return true;
+    }
+    const pending = this.pending.get(runId);
+    if (pending && (!connId || pending.connId === connId)) {
+      this.pending.delete(runId);
+      const session = this.sessions.get(pending.connId);
+      if (session) session.queued = session.queued.filter((t) => t.runId !== runId);
+      pending.receive({ kind: "result", runId, status: "cancelled", text: "" });
+      return true;
+    }
+    return false;
+  }
+  dispatchLocal(
+    c: Connection,
+    t: Task,
+    receive: (r: Result, errorReason?: string) => void,
+  ): LocalCliProbeInfo {
+    if (!isDesktopLocalCli(c) || c.revoked_at) fail("BRIDGE_DISCONNECTED", 503);
+    const parsed = task.parse(t);
+    this.assertLocalCapacity(c.id);
+    const info = this.probeLocal(c);
+    const agent: LocalCliAgent = localCliAgents.parse(c.provider_or_agent);
+    const controller = new AbortController();
+    this.localRuns.set(parsed.runId, { connId: c.id, controller });
+    void runLocalCliTask({
+      agent,
+      cwd: info.cwd,
+      prompt: parsed.prompt,
+      timeoutMs: parsed.timeoutMs,
+      signal: controller.signal,
+      onStart: () => {
+        if (this.localRuns.has(parsed.runId)) {
+          receive({ kind: "result", runId: parsed.runId, status: "in_progress", text: "" });
+        }
+      },
+    })
+      .then((res) => {
+        this.localRuns.delete(parsed.runId);
+        receive({ kind: "result", runId: parsed.runId, status: res.status, text: res.text }, res.error);
+      })
+      .catch((error) => {
+        this.localRuns.delete(parsed.runId);
+        receive(
+          { kind: "result", runId: parsed.runId, status: "failed", text: "" },
+          error instanceof Error ? error.message : "Local CLI execution failed.",
+        );
+      });
+    return info;
   }
   async authenticateRun(token: string): Promise<Principal> {
     const invalid = (): never => fail("INVALID_RUN_TOKEN", 401);
@@ -227,7 +359,31 @@ export class Bridge {
     capability: Task["capability"],
     timeoutMs = 35000,
     promptPrefixHash?: string,
+    interactive = false,
   ) {
+    if (isDesktopLocalCli(c)) {
+      if (!interactive) fail("INTERACTIVE_SESSION_REQUIRED", 403);
+      if (c.revoked_at) fail("BRIDGE_DISCONNECTED", 503);
+      this.assertLocalCapacity(c.id);
+      const info = this.probeLocal(c);
+      const agent = localCliAgents.parse(c.provider_or_agent);
+      const runId = randomUUID();
+      const controller = new AbortController();
+      this.localRuns.set(runId, { connId: c.id, controller });
+      try {
+        const res = await runLocalCliTask({
+          agent,
+          cwd: info.cwd,
+          prompt,
+          timeoutMs: Math.min(Math.max(timeoutMs, 5000), 120000),
+          signal: controller.signal,
+        });
+        if (res.status === "completed" && res.text.trim()) return res.text;
+        throw new Error(res.error || "Local CLI declined or unavailable");
+      } finally {
+        this.localRuns.delete(runId);
+      }
+    }
     const runId = randomUUID(),
       key = randomBytes(32).toString("base64url");
     const iat = Math.floor(Date.now() / 1000);
@@ -350,6 +506,10 @@ export class Bridge {
     app.addHook("onClose", async () => {
       clearInterval(this.timer);
       for (const k of this.sessions.keys()) this.revoke(k);
+      for (const [runId, run] of this.localRuns) {
+        this.localRuns.delete(runId);
+        run.controller.abort();
+      }
       this.redis.disconnect();
       this.updates.disconnect();
     });
