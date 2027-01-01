@@ -15,6 +15,7 @@ import {
   FileText,
   GitCompareArrows,
   GitPullRequest,
+  Globe,
   LayoutGrid,
   type LucideIcon,
   MessageSquareQuote,
@@ -30,16 +31,16 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import { useEffect, useId, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useId, useState } from "react";
 import "./playbook.css";
 import { PlanningReading } from "./planning-reading";
 import "./evidence-reader.css";
-import { groupSources, SourceFilters, SourceSummary } from "./expert-sources";
-import { answerText } from "./answer-text";
-import { nextPlanStep, planSteps, readableSources, roles } from "./playbook-model";
 import { api, useApp, useData } from "../shared";
+import { answerText } from "./answer-text";
 import type { Connection } from "./connections";
+import { groupSources, SourceFilters, SourceSummary } from "./expert-sources";
+import { nextPlanStep, planSteps, readableSources, roles } from "./playbook-model";
 import {
   array,
   byName,
@@ -51,10 +52,10 @@ import {
   Load,
   type Row,
   rec,
-  safePath,
   Select,
   Status,
   Submit,
+  safePath,
   str,
   useTask,
 } from "./ui";
@@ -299,6 +300,7 @@ const sourceIcons = new Map<string, LucideIcon>([
   ["Launch plan", Rocket],
   ["AI performance", BrainCircuit],
   ["Project files", CodeXml],
+  ["Product website", Globe],
   ["Product surface", LayoutGrid],
 ]);
 

@@ -1,83 +1,129 @@
 "use client";
 
 import {
+  type AnswerPart,
   answerLayouts,
   answerSourceIds,
-  type AnswerPart,
   chooseLayout,
   specialist,
 } from "@prodspan/domain/answer-layout";
 import {
+  ArrowRight,
+  ArrowUpRight,
+  BellRing,
+  BookOpen,
+  CalendarRange,
+  ChartNoAxesColumn,
+  ChartNoAxesCombined,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  MessageSquareQuote,
-  BellRing,
   CircleCheck,
-  UserRound,
-  ArrowUpRight,
-  ArrowRight,
-  FileText,
-  ShieldAlert,
-  UsersRound,
-  MessagesSquare,
-  ChartNoAxesCombined,
-  ScanSearch,
-  CalendarRange,
-  BookOpen,
-  Lightbulb,
   CircleHelp,
+  FileText,
   FlaskConical,
+  FolderGit2,
+  Globe,
+  Layers,
+  Lightbulb,
+  MessageSquareQuote,
+  MessagesSquare,
+  ScanSearch,
+  ShieldAlert,
   Terminal,
+  UserRound,
+  UsersRound,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { money, num, useApp } from "../shared";
-import { answerText } from "./answer-text";
 import { AnswerScrubber, Comparison } from "./answer-controls";
-import { modelDisplayName } from "./connection-forms";
-import { OpenAnswer } from "./open-answer";
-import { stepReading } from "./step-reading";
+import { answerText } from "./answer-text";
 import { Reservation } from "./cards";
+import { modelDisplayName } from "./connection-forms";
+import { CompletedLookups, type Lookup } from "./copilot-activity";
+import {
+  buildContextChips,
+  type ContextChip,
+  type ContextSource,
+  type GroundingBasis,
+  hasStructuredMarkdown,
+  isRenderableCard,
+} from "./expert-context";
+import { ExpertMarkdown } from "./expert-markdown";
+import { OpenAnswer } from "./open-answer";
 import { Evidence, usePlanProgress } from "./playbook";
-import { planSteps } from "./playbook-model";
-import { array, CopyButton, Detail, rec, type Row, safePath, str } from "./ui";
+import { planSteps, readableSources } from "./playbook-model";
+import { stepReading } from "./step-reading";
+import { array, CopyButton, Detail, type Row, rec, safePath, str } from "./ui";
 
-// The expert returns plain text, sometimes with short Markdown lists. Preserve
-// its hierarchy without interpreting HTML, links or embedded components.
-function Prose({ text }: { text: string }) {
-  const blocks: { kind: "p" | "ol" | "ul" | "h4"; lines: string[] }[] = [];
-  for (const line of text.split("\n")) {
-    const match = /^(?:(#{1,4})|([-*•])|(\d{1,3}[.)]))\s+(.+)$/.exec(line.trim());
-    const kind = match?.[1] ? "h4" : match?.[2] ? "ul" : match?.[3] ? "ol" : "p";
-    const value = match?.[4] ?? line.trim();
-    if (!value) continue;
-    const last = blocks.at(-1);
-    if (last?.kind === kind && (kind === "ul" || kind === "ol")) last.lines.push(value);
-    else blocks.push({ kind, lines: [value] });
-  }
-  const inline = (line: string) =>
-    line
-      .split(/(\*\*[^*]+\*\*)/g)
-      .map((part, i) =>
-        part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
-      );
+const contextChipIcons = {
+  customer_reports: MessageSquareQuote,
+  posthog_analytics: ChartNoAxesColumn,
+  product_website: Globe,
+  local_codebase: FolderGit2,
+  workspace_plan: Layers,
+  advisory: FlaskConical,
+} as const;
+
+function ContextChips({
+  chips,
+  modelName,
+  showModel,
+}: {
+  chips: ContextChip[];
+  modelName?: string;
+  showModel: boolean;
+}) {
+  if (!chips.length && !showModel) return null;
   return (
-    <div className="ps-prose">
-      {blocks.map(({ kind: Tag, lines }, i) => (
-        <Tag key={i}>
-          {Tag === "ol" || Tag === "ul"
-            ? lines.map((line, j) => <li key={j}>{inline(line)}</li>)
-            : inline(lines[0]!)}
-        </Tag>
-      ))}
+    <div className="ps-context-chips" role="list" aria-label="Answer grounding context">
+      {chips.map((chip) => {
+        const Icon = contextChipIcons[chip.key];
+        return (
+          <span key={chip.key} role="listitem" className="ps-context-chip" data-tone={chip.tone}>
+            <Icon size={12} aria-hidden="true" />
+            <span>{chip.label}</span>
+          </span>
+        );
+      })}
+      {showModel && modelName && (
+        <span role="listitem" className="ps-context-chip ps-context-model">
+          <span>{modelName}</span>
+        </span>
+      )}
     </div>
   );
 }
 
-// Keep the model's observation next to the selected visual. Separate a
-// clearly labelled suggestion so the reader can tell advice from a finding.
-function Insight({ text, compact, interview }: { text: string; compact: boolean; interview: boolean }) {
+// Keep the model's observation next to the selected visual. For standalone
+// structured Markdown answers (no specialist card), preserve full formatting
+// without clipping behind a short summary toggle.
+function Insight({
+  text,
+  refs,
+  compact,
+  hasCard,
+  interview,
+}: {
+  text: string;
+  refs?: Row;
+  compact: boolean;
+  hasCard: boolean;
+  interview: boolean;
+}) {
+  const { go } = useApp();
   const [expanded, expand] = useState(false);
+  const navigate = (href: string) => go(href, { copilot: null });
+  const richStructured = !hasCard || hasStructuredMarkdown(text);
+
+  if (richStructured) {
+    return (
+      <div className="ps-response ps-response-rich">
+        <ExpertMarkdown text={text} refs={refs} onNavigate={navigate} />
+      </div>
+    );
+  }
+
   const note = /(?:^|\s)(Recommendation|Question|Hypothesis)\s*[:—-]\s+([\s\S]+)$/i.exec(text);
   const observation = note ? text.slice(0, note.index).trim() : text;
   const advice = note?.[2]?.trim();
@@ -102,7 +148,11 @@ function Insight({ text, compact, interview }: { text: string; compact: boolean;
   return (
     <div className="ps-response">
       {!!observation && !tuck && (
-        <Prose text={long && !expanded && observation.length > limit ? first : observation} />
+        <ExpertMarkdown
+          text={long && !expanded && observation.length > limit ? first : observation}
+          refs={refs}
+          onNavigate={navigate}
+        />
       )}
       {advice && (!long || expanded || !observation) && (
         <div className="ps-insight-action">
@@ -138,12 +188,16 @@ function Insight({ text, compact, interview }: { text: string; compact: boolean;
               </div>
             </dl>
           ) : (
-            <Prose text={long && !expanded ? advice.slice(0, limit).trimEnd() + "…" : advice} />
+            <ExpertMarkdown
+              text={long && !expanded ? advice.slice(0, limit).trimEnd() + "…" : advice}
+              refs={refs}
+              onNavigate={navigate}
+            />
           )}
-          <CopyButton text={advice} label={"Copy " + label.toLowerCase()} />
+          <CopyButton text={answerText(advice)} label={"Copy " + label.toLowerCase()} />
           {tuck && expanded && (
             <div className="ps-insight-detail">
-              <Prose text={observation} />
+              <ExpertMarkdown text={observation} refs={refs} onNavigate={navigate} />
             </div>
           )}
         </div>
@@ -687,6 +741,9 @@ export function ExpertAnswer({
   blocked,
   unverified,
   needsLocalCliSetup,
+  groundingBasis,
+  contextSources = [],
+  lookups,
 }: {
   text: string;
   cards: Row[];
@@ -697,18 +754,22 @@ export function ExpertAnswer({
   blocked?: boolean;
   unverified?: boolean;
   needsLocalCliSetup?: boolean;
+  groundingBasis?: GroundingBasis;
+  contextSources?: ContextSource[];
+  lookups?: Lookup[];
 }) {
   const { go } = useApp();
+  const renderableCards = cards.filter(isRenderableCard);
   const body = answerText(text);
-  const sources = selectedSources(text, cards, refs);
-  const rejected = blocked || cards.some((c) => rec(c.payload).title === "Review required");
+  const sources = selectedSources(text, renderableCards, refs);
+  const rejected = blocked || renderableCards.some((c) => rec(c.payload).title === "Review required");
   const uncertain = unverified || /\[[^\]]*Unverified[^\]]*\]/i.test(body);
-  const prose = body.replace(
-    /\s*\[(?:Projected Target — Unverified Hypothesis|Hypothesis — Unverified)\]/g,
-    "",
-  );
-  const showProse = !!prose && (!local || !cards.length || uncertain);
-  const card = cards[0];
+  const stripHypothesisTag = (value: string) =>
+    value.replace(/\s*\[(?:Projected Target — Unverified Hypothesis|Hypothesis — Unverified)\]/g, "").trim();
+  const prose = stripHypothesisTag(body);
+  const markdownText = stripHypothesisTag(text);
+  const showProse = !!prose && (!local || !renderableCards.length || uncertain);
+  const card = renderableCards[0];
   // If the helper repeats a report verbatim, keep the original quote in
   // the reader and let Why reveal the full model observation on demand.
   const repeatsQuote =
@@ -727,8 +788,10 @@ export function ExpertAnswer({
     card?.verified === true && !uncertain && (repeatsQuote || str(card.ui).endsWith("Insight()])"));
   const insight = showProse ? (
     <Insight
-      text={prose}
+      text={markdownText}
+      refs={sources}
       compact={compact}
+      hasCard={renderableCards.length > 0}
       interview={
         card?.helperId === "bloom" &&
         rec(card.payload).cardType === "ost_diagnostic" &&
@@ -739,9 +802,10 @@ export function ExpertAnswer({
   const reason = body.match(/IRON-\d+|instructions\b/i)
     ? "I couldn’t confirm this recommendation against the workspace rules. Check the original reports before making a change."
     : "The sources disagree or leave a key question open. Check the underlying reports before making a decision.";
-  const evidence = (
-    <Evidence reader citations={sources} attribution={!local ? modelDisplayName(model) : undefined} />
-  );
+  const modelName = !local ? modelDisplayName(model) : undefined;
+  const hasReadableEvidence = readableSources(sources, safePath).length > 0;
+  const contextChips = buildContextChips(groundingBasis, contextSources);
+  const evidence = <Evidence reader citations={sources} attribution={modelName} />;
   return (
     <section aria-label="Completed analysis" className="ps-answer">
       {rejected ? (
@@ -758,7 +822,12 @@ export function ExpertAnswer({
         </div>
       ) : (
         <>
-          {!prose && !cards.length && !actions.length && (
+          <ContextChips
+            chips={contextChips}
+            modelName={modelName}
+            showModel={!hasReadableEvidence && !!modelName}
+          />
+          {!prose && !renderableCards.length && !actions.length && (
             <p className="ps-prose">
               I couldn’t find a matching report. Try naming a product area or a specific problem.
             </p>
@@ -768,9 +837,10 @@ export function ExpertAnswer({
               <ShieldAlert size={16} /> I couldn’t confirm every detail. Check the sources before acting.
             </p>
           )}
+          {!!lookups?.length && <CompletedLookups lookups={lookups} />}
           {evidence}
-          {!cards.length && insight}
-          {cards.map((card, i) => (
+          {!renderableCards.length && insight}
+          {renderableCards.map((card, i) => (
             <AnswerCard
               key={str(card.cardId, String(i))}
               card={card}
@@ -785,13 +855,13 @@ export function ExpertAnswer({
           ))}
         </>
       )}
-      {local && cards.some((card) => card.modelFallback) && (
+      {local && renderableCards.some((card) => card.modelFallback) && (
         <small className="ps-local-answer">
           <ShieldAlert size={15} aria-hidden /> The connected AI couldn’t provide a verified reply. This
           analysis uses workspace data.
         </small>
       )}
-      {local && !cards.some((card) => card.modelFallback) && needsLocalCliSetup && (
+      {local && !renderableCards.some((card) => card.modelFallback) && needsLocalCliSetup && (
         <small className="ps-local-answer">
           <Terminal size={15} aria-hidden />
           <span>

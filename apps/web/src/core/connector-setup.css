@@ -743,3 +743,34 @@
     justify-self: start;
   }
 }
+
+.ps-posthog-advanced {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+.ps-posthog-advanced > summary {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.ps-posthog-advanced-body {
+  margin-top: 10px;
+  gap: 10px;
+}
+.ps-posthog-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.ps-posthog-checkbox span {
+  color: var(--text-primary);
+  font-weight: 480;
+}
+.ps-detected-origin-dd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+}

@@ -3,29 +3,35 @@
 import { Skeleton } from "@loreanai/chrome-ui";
 import {
   Calculator,
-  PencilLine,
+  ChartNoAxesColumn,
   Check,
-  RotateCcw,
   ChevronLeft,
   ChevronRight,
+  CloudUpload,
   FlaskConical,
+  Globe,
   ListChecks,
   MessageSquareQuote,
   MessagesSquare,
-  ShieldAlert,
-  UsersRound,
+  PencilLine,
+  RotateCcw,
   ScanSearch,
+  ShieldAlert,
   Target,
+  Terminal,
+  UsersRound,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { api, money, num } from "../shared";
-import { AnswerScrubber, Recommendation, Comparison, Open } from "./answer-controls";
+import { desktop } from "../desktop";
+import { api, money, num, useApp } from "../shared";
+import { AnswerScrubber, Comparison, Open, Recommendation } from "./answer-controls";
 import { answerText } from "./answer-text";
 import { GtmLaunchBlueprintCard, TractionCard, UnicornOpportunityCard } from "./cards-growth";
 import { MarginFigure, OutcomeFigure, ScenarioGrid } from "./decision-charts";
-import { PlaybookCard } from "./playbook";
-import { Risks, Competition } from "./decision-risk";
 import { Specification, verifiedNumber } from "./decision-release";
+import { Competition, Risks } from "./decision-risk";
+import { zeroEvidenceGuidance } from "./expert-context";
+import { PlaybookCard } from "./playbook";
 import { array, CopyButton, Detail, Field, human, type Row, rec, Segments, Submit, str, useTask } from "./ui";
 import "./specialist-cards.css";
 
@@ -890,9 +896,11 @@ const missingSuggestions = new Map([
 ]);
 
 function NeedMore({ p }: { p: Row }) {
+  const { go } = useApp();
   const path = str(p.href);
   const reason = answerText(p.reason, "There isn’t enough information to recommend a change yet.");
   const staleCompetitor = reason === "Refresh the competitor snapshot before choosing a response.";
+  const zeroView = zeroEvidenceGuidance(p, reason, desktop);
   const [heading, detail] = missingSuggestions.get(reason) ?? [];
   const target = staleCompetitor
     ? "/competitors"
@@ -908,6 +916,38 @@ function NeedMore({ p }: { p: Row }) {
         : target === "/radar"
           ? "Open Idea Radar"
           : "Review signals";
+
+  if (zeroView) {
+    const actionIcons = {
+      website: Globe,
+      posthog: ChartNoAxesColumn,
+      ai_cli: Terminal,
+      import: CloudUpload,
+    };
+    return (
+      <>
+        <Recommendation title={zeroView.title}>
+          <p>{zeroView.description}</p>
+        </Recommendation>
+        <div className="ps-zero-evidence-actions" role="group" aria-label="Recommended setup actions">
+          {zeroView.actions.map((act) => {
+            const Icon = actionIcons[act.id];
+            return (
+              <button
+                key={act.id}
+                type="button"
+                className={act.primary ? "btn primary" : "btn"}
+                onClick={() => go(act.path, act.patch)}
+              >
+                <Icon size={14} aria-hidden="true" /> {act.label}
+              </button>
+            );
+          })}
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <Recommendation title={heading ?? "Check the missing information first"}>

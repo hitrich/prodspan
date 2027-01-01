@@ -1,8 +1,46 @@
+export type SiteIndexPageKind = "home" | "pricing" | "features" | "docs" | "auth" | "about" | "other";
+
+export type IndexedSitePage = {
+  url: string;
+  path: string;
+  kind: SiteIndexPageKind;
+  title: string;
+  meta_description: string;
+  headings: string[];
+  ctas: string[];
+  pricing_cues: string[];
+  text_excerpt: string;
+  status: number;
+  content_sha256: string;
+};
+
+export type ProductWebsiteSnapshot = {
+  schema_version: "site_index/v1";
+  origin: string;
+  entry_url: string;
+  crawled_at: string;
+  site_title: string;
+  meta_description: string;
+  value_proposition: string;
+  headings: string[];
+  ctas: string[];
+  pricing_cues: string[];
+  key_routes: Array<{ path: string; label: string; kind: SiteIndexPageKind }>;
+  summary_excerpt: string;
+  pages_crawled: number;
+  pages_skipped: number;
+  injection_patterns_stripped: number;
+  pages: IndexedSitePage[];
+};
+
 export type Surface = {
   id: string;
   name: string;
   slug: string;
   description?: string;
+  website_url?: string | null;
+  website_snapshot?: ProductWebsiteSnapshot | null;
+  website_crawled_at?: string | null;
   health_score: number;
   is_ai_powered?: boolean;
   intelligence_tier?: string;

@@ -1,4 +1,5 @@
 import { answerText } from "./answer-text";
+
 type Row = Record<string, unknown>;
 const rec = (v: unknown): Row => (v && typeof v === "object" && !Array.isArray(v) ? (v as Row) : {});
 const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
@@ -49,6 +50,7 @@ const sourceLabels: Record<string, string> = {
   pivot_analysis: "Product traction",
   gtm_launch_blueprint: "Launch plan",
   repo_code_span: "Project files",
+  product_website: "Product website",
 };
 const paths: Record<string, string> = {
   signal: "/signals?drawer=signal:",

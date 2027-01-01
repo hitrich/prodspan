@@ -1,39 +1,45 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { Button, SegmentedControl, Spinner } from "@prodspan/ui";
 import {
   ArrowRight,
-  Github,
   ChartNoAxesColumnIncreasing,
-  CircleDashed,
-  CreditCard,
-  MessagesSquare,
-  Slack,
-  Headset,
-  Webhook,
-  Plug,
-  Radio,
   Check,
   CircleAlert,
   CircleCheck,
+  CircleDashed,
   Clipboard,
   Clock3,
+  CreditCard,
   ExternalLink,
+  Github,
+  Headset,
   KeyRound,
   Lock,
+  MessagesSquare,
+  Plug,
+  Radio,
   RefreshCw,
   Search,
+  Slack,
+  Webhook,
   X,
 } from "lucide-react";
-import { Button, SegmentedControl, Spinner } from "@prodspan/ui";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import useSWR from "swr";
-import { api, ApiError, Dialog, num, State, timeAgo, useApp } from "../shared";
-import { desktop, TeamAccess } from "../desktop";
 import { SpanMascot } from "../brand";
-import { SurfacePicker, type SurfaceList } from "./source-import";
+import { desktop, TeamAccess } from "../desktop";
+import { ApiError, api, Dialog, num, State, timeAgo, useApp } from "../shared";
 import {
   type Connector,
   type ConnectorDetail,
+  ConnectorInputError,
+  connectorPayload,
+  defaultConnectorName,
+  getDesktopWorkspace,
+  isProvider,
+  isValidZendeskSubdomain,
+  needsActivation,
   type OAuthDevicePollResponse,
   type OAuthDeviceStartResponse,
   type OAuthExchangeResult,
@@ -43,18 +49,13 @@ import {
   type OAuthResourcesResponse,
   type OAuthStartResponse,
   type Provider,
-  ConnectorInputError,
-  connectorPayload,
-  defaultConnectorName,
-  getDesktopWorkspace,
-  isProvider,
-  isValidZendeskSubdomain,
-  needsActivation,
   parseOAuthPopupMessage,
   preferredOAuthFlow,
   providers,
   syncFailureSummary,
 } from "./connector-model";
+import { type SurfaceList, SurfacePicker } from "./source-import";
+import { formatWebsiteHost, safeExternalHttpsUrl } from "./surface-website";
 import "./connector-setup.css";
 
 export type ConnectorEntry = { provider?: Provider; surface?: string; connectorId?: string };
@@ -343,6 +344,8 @@ function SourceFields({
   const [region, setRegion] = useState<"us" | "eu">(config?.region ?? "us");
   const [subdomain, setSubdomain] = useState(config?.subdomain ?? "");
   const [projectId, setProjectId] = useState(config?.project_id ?? "");
+  const [posthogEvents, setPosthogEvents] = useState(config?.events?.join(", ") ?? "");
+  const [includePageviews, setIncludePageviews] = useState(config?.include_pageviews !== false);
   const [selectedRepos, setSelectedRepos] = useState<string[]>(config?.repos ?? []);
   const [manualRepos, setManualRepos] = useState(config?.repos?.join(", ") ?? "");
   const [selectedChannels, setSelectedChannels] = useState<string[]>(config?.channels ?? []);
@@ -1089,6 +1092,43 @@ function SourceFields({
               />
             </>
           )}
+          <details
+            className="ps-posthog-advanced"
+            open={!!(config?.events?.length || config?.include_pageviews === false)}
+          >
+            <summary>Event filter &amp; page activity (optional)</summary>
+            <div className="ps-connection-section ps-posthog-advanced-body">
+              <small>
+                By default, ProdSpan syncs the last 30 days of $exception, custom product events, UX friction
+                ($rageclick, $deadclick, $web_vitals, funnel_dropoff), $survey sent, and sampled page
+                activity.
+              </small>
+              <input type="hidden" name="include_pageviews" value={includePageviews ? "true" : "false"} />
+              <label className="ps-posthog-checkbox">
+                <input
+                  type="checkbox"
+                  checked={includePageviews}
+                  onChange={(e) => setIncludePageviews(e.currentTarget.checked)}
+                />
+                <span>Include page activity ($pageview, capped per sync)</span>
+              </label>
+              <label>
+                Specific event names <span>(optional)</span>
+                <textarea
+                  className="field"
+                  name="posthog_events"
+                  rows={2}
+                  placeholder="signup_completed, checkout_started, $exception"
+                  value={posthogEvents}
+                  onChange={(e) => setPosthogEvents(e.currentTarget.value)}
+                />
+                <small>
+                  Leave blank to sync all default and custom product events. Separate up to 25 names with
+                  commas or new lines.
+                </small>
+              </label>
+            </div>
+          </details>
         </div>
       )}
 
@@ -1600,11 +1640,14 @@ function Status({
   record,
   queued,
   viewFailures,
+  onInspectSurface,
 }: {
   record: ConnectorDetail;
   queued: boolean;
   viewFailures?: () => void;
+  onInspectSurface?: (slug: string) => void;
 }) {
+  const detectedOrigin = safeExternalHttpsUrl(record.config?.detected_origin);
   const latest = record.runs[0];
   const failureDetail = syncFailureSummary(record);
   const running = latest?.status === "running" || record.status === "syncing" || queued;
@@ -1714,6 +1757,31 @@ function Status({
             </dd>
           </div>
         )}
+        {detectedOrigin && (
+          <div>
+            <dt>Detected app URL</dt>
+            <dd className="ps-detected-origin-dd">
+              <a
+                className="text-link"
+                href={detectedOrigin}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+              >
+                {formatWebsiteHost(detectedOrigin)}
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
+              {record.config.surface_slug && onInspectSurface && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => onInspectSurface(record.config.surface_slug!)}
+                >
+                  Scan surface <ArrowRight size={13} aria-hidden="true" />
+                </button>
+              )}
+            </dd>
+          </div>
+        )}
         {record.runs.slice(0, 3).map((run) => (
           <div key={run.id} className={run.error_summary ? "ps-run-with-error" : undefined}>
             <dt>
@@ -1761,7 +1829,7 @@ export function ConnectorSetup({
   reload: () => void;
   viewFailures: () => void;
 }) {
-  const { session, go } = useApp();
+  const { session, go, setParams } = useApp();
   const canManage = !session.read_only && ["owner", "product_lead"].includes(session.role);
   const [stage, setStage] = useState<Stage>(entry.connectorId ? "Status" : "Source");
   const [id, setId] = useState(entry.connectorId);
@@ -2045,7 +2113,9 @@ export function ConnectorSetup({
                         Import the last 30 days
                       </label>
                       <small>
-                        By default, sync from the last checkpoint or the past 24 hours for a new source.
+                        {valid === "posthog"
+                          ? "First PostHog sync imports the last 30 days automatically. Check this box to force a full 30-day re-import."
+                          : "By default, sync from the last checkpoint or the past 24 hours for a new source."}
                       </small>
                     </div>
                   )}
@@ -2136,6 +2206,11 @@ export function ConnectorSetup({
                 record={data}
                 queued={waiting}
                 viewFailures={session.role !== "viewer" ? viewFailures : undefined}
+                onInspectSurface={(slug) => {
+                  reload();
+                  close();
+                  setParams({ drawer: "surface:" + slug, tab: null });
+                }}
               />
               <div className="ps-connection-actions">
                 <button className="btn" disabled={busy} onClick={openDelivery}>

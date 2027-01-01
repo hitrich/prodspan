@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   type Connector,
   type ConnectorDetail,
-  type OAuthProviderCapability,
-  type Provider,
   connectorPayload,
   defaultConnectorName,
   isProvider,
+  isValidPosthogEventName,
   isValidZendeskSubdomain,
+  type OAuthProviderCapability,
+  type Provider,
   parseOAuthPopupMessage,
+  parsePosthogEvents,
   preferredOAuthFlow,
+  providers,
   syncFailureSummary,
 } from "./connector-model";
 
@@ -308,5 +311,68 @@ describe("connector setup", () => {
     expect(isValidZendeskSubdomain("acme.zendesk.com")).toBe(false);
     expect(isValidZendeskSubdomain("-bad")).toBe(false);
     expect(isValidZendeskSubdomain("")).toBe(false);
+  });
+
+  it("supports PostHog custom event filtering, pageview toggle, and never sends detected_origin", () => {
+    expect(providers.posthog.poll).toMatch(/30 days/i);
+    expect(providers.posthog.poll).toMatch(/\$exception/);
+    expect(parsePosthogEvents(" $exception, $survey sent\ncheckout_started , $exception ")).toEqual([
+      "$exception",
+      "$survey sent",
+      "checkout_started",
+    ]);
+
+    const payload = connectorPayload("posthog", {
+      name: "PostHog Prod",
+      project_id: "99",
+      region: "us",
+      posthog_events: "$exception, $survey sent\nsignup_completed",
+      include_pageviews: "false",
+      detected_origin: "https://spoofed.example",
+    });
+    expect(payload.config).toEqual({
+      surface_slug: undefined,
+      project_id: "99",
+      region: "us",
+      events: ["$exception", "$survey sent", "signup_completed"],
+      include_pageviews: false,
+    });
+    expect("detected_origin" in payload.config).toBe(false);
+
+    // Reject SQLi / invalid characters / >25 events
+    expect(() =>
+      connectorPayload("posthog", {
+        name: "PostHog",
+        project_id: "99",
+        region: "us",
+        posthog_events: "$exception'; DROP TABLE events; --",
+      }),
+    ).toThrow(/PostHog event names/i);
+    expect(() =>
+      connectorPayload("posthog", {
+        name: "PostHog",
+        project_id: "99",
+        region: "us",
+        posthog_events: "bad--event",
+      }),
+    ).toThrow(/PostHog event names/i);
+    expect(isValidPosthogEventName("checkout/start")).toBe(true);
+    expect(isValidPosthogEventName("bad//event")).toBe(false);
+    expect(() =>
+      connectorPayload("posthog", {
+        name: "PostHog",
+        project_id: "99",
+        region: "us",
+        posthog_events: "bad//event",
+      }),
+    ).toThrow(/PostHog event names/i);
+    expect(() =>
+      connectorPayload("posthog", {
+        name: "PostHog",
+        project_id: "99",
+        region: "us",
+        posthog_events: Array.from({ length: 26 }, (_, i) => `event_${i}`).join(", "),
+      }),
+    ).toThrow(/25/);
   });
 });

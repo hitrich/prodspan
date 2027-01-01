@@ -1,11 +1,9 @@
 "use client";
-import { type Insight, useInsight } from "../helpers/insights";
-import { Lineage, SurfaceEconomics } from "./lineage";
-import { IntervalRuler, probeStyle } from "./interval-ruler";
 import { Button, Checkbox, KeyHint, SeverityPill, Spinner } from "@prodspan/ui";
 import {
   ArrowLeft,
   ArrowRight,
+  Banknote,
   BookOpenCheck,
   Boxes,
   ChartNoAxesColumn,
@@ -19,6 +17,7 @@ import {
   FileText,
   Flag,
   FlaskConical,
+  Gauge,
   GitBranch,
   GitPullRequest,
   GripVertical,
@@ -29,13 +28,11 @@ import {
   MessageSquare,
   PanelRight,
   RadioTower,
-  UsersRound,
-  Banknote,
-  Gauge,
   RotateCcw,
   Search,
   Split,
   TrendingUp,
+  UsersRound,
   X,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -50,19 +47,25 @@ import {
   useRef,
   useState,
 } from "react";
+import { desktop } from "../desktop";
 import { Guidance } from "../guidance";
+import { type Insight, useInsight } from "../helpers/insights";
 import { answerText } from "../product/answer-text";
-import { issueAction, sourceLabel } from "./review-guidance";
 import { DiffChip, type Mutation } from "../product/inbox";
-import { TracePanel, Calibration } from "./traces";
 import { Playbook, PlaybookContent, usePlaybook } from "../product/playbook";
 import { human, Segments } from "../product/ui";
 import { api, Dialog, money, num, refreshData, State, useApp, useData, useMedia } from "../shared";
-import { desktop } from "../desktop";
+import type { Connector } from "./connector-model";
+import { CountAxis, countScale, seriesLabel, TimeAxis } from "./histogram";
+import { IntervalRuler, probeStyle } from "./interval-ruler";
+import { Lineage, SurfaceEconomics } from "./lineage";
 import type { Bucket, Evidence, Issue, Signal, Surface } from "./models";
 import { SurfaceCard } from "./overview";
+import { issueAction, sourceLabel } from "./review-guidance";
 import { timestamp } from "./signals";
-import { countScale, CountAxis, seriesLabel, TimeAxis } from "./histogram";
+import { detectedOriginForSurface } from "./surface-website";
+import { SurfaceWebsitePanel } from "./surface-website-panel";
+import { Calibration, TracePanel } from "./traces";
 import { allowLetters, epoch, expandedIssue, interval, quoteValue, returnLocation } from "./url";
 
 type Entry = Record<string, unknown>;
@@ -379,8 +382,9 @@ function SignalPanel({ id, openIssue }: { id: string; openIssue: (id: string) =>
 }
 function SurfacePanel({ slug, openIssue }: { slug: string; openIssue: (id: string) => void }) {
   const formula = useRef<HTMLDetailsElement>(null);
-  const { go, params } = useApp(),
+  const { go, params, session } = useApp(),
     surfaces = useData<Surface[]>("/v1/surfaces?" + interval(params));
+  const connectors = useData<Connector[]>(session.role !== "viewer" ? "/v1/connectors" : null);
   const id = surfaces.data?.find((s) => s.slug === slug || s.id === slug)?.id;
   const result = useData<
     Surface & {
@@ -395,6 +399,9 @@ function SurfacePanel({ slug, openIssue }: { slug: string; openIssue: (id: strin
     }
   >(id ? "/v1/surfaces/" + id + "?" + interval(params) : null);
   const s = result.data;
+  const detectedOrigin = s
+    ? detectedOriginForSurface(connectors.data, s.slug, surfaces.data?.length ?? 1)
+    : null;
   useInsight(
     !result.error && s?.is_ai_powered && s.ai_margin_pct != null
       ? {
@@ -468,6 +475,15 @@ function SurfacePanel({ slug, openIssue }: { slug: string; openIssue: (id: strin
           <ArrowRight />
         </button>
       </div>
+      <SurfaceWebsitePanel
+        surface={s}
+        detectedOrigin={detectedOrigin}
+        onUpdated={() => {
+          result.reload();
+          surfaces.reload();
+          void refreshData();
+        }}
+      />
       <h3>Active issues</h3>
       {s.issues.length ? (
         s.issues.map((i) => (
