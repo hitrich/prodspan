@@ -1,6 +1,6 @@
 # Set up ProdSpan
 
-Open **Product setup** in the account menu or visit `/get-started` on your ProdSpan server. A new workspace shows the choices on first launch. [ProdSpan Desktop](../desktop/README.md) starts with a personal workspace and an on-device AI Copilot. **File → Connect to a Team** opens the shared workspace that you use in a browser. The steps below cover team setup.
+Open **Product setup** in the account menu or visit `/get-started` on your ProdSpan server. A new workspace shows the choices on first launch. [ProdSpan Desktop](../desktop/README.md) starts with a personal workspace on your computer that connects directly to your own local AI CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI or Cursor), an API key or a local Ollama server. **File → Connect to a Team** opens the shared workspace that you use in a browser. The steps below cover team setup.
 
 Owners and product leads can configure these paths. Engineers can import reports and set up tracking with an authorized key. Viewers can explore existing data. Use a private, authenticated server for customer data and credentials. Sample workspaces contain fictional activity.
 
@@ -42,7 +42,7 @@ A completed sync can return zero matching records. A webhook receipt confirms th
 
 Expand **More integrations** to choose another source, an AI model or a coding agent. The [connector guide](../packages/connectors/README.md) covers supported event types and authentication.
 
-- **Ask expert** can use a local model or a cloud API. Select a provider, test the model, then explicitly choose its product strategy route. A workspace owner must configure cloud credentials. If a hosted model has no price configured, ask the server operator to check `PRODSPAN_MODEL_PRICES`.
+- **Ask expert** can use a local AI CLI on Desktop (Antigravity, Claude Code, Codex CLI, Gemini CLI or Cursor), a local OpenAI-compatible server such as Ollama, or a cloud API key. Select a provider, test the connection, then configure any custom routing if needed. A workspace owner must configure cloud credentials. If a hosted model has no price configured, ask the server operator to check `PRODSPAN_MODEL_PRICES`.
 - **Coding agents** pair with a device code. Run the generated command on the machine with the repository. Enter the code, confirm the selected agent, wait for its heartbeat and review each handoff. The [agent bridge guide](../packages/agent-bridge/README.md) covers installation and transport.
 
 ## Pause, resume or switch paths

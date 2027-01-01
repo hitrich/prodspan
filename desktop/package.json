@@ -2,7 +2,7 @@
   "name": "prodspan-desktop",
   "productName": "ProdSpan",
   "version": "0.3.0",
-  "description": "ProdSpan with the full product workspace and an on-device AI Copilot",
+  "description": "ProdSpan desktop with the full product workspace and local AI CLI support",
   "author": "ProdSpan contributors",
   "license": "Apache-2.0",
   "private": true,
@@ -18,10 +18,9 @@
     "test:workspace": "node tests/workspace.cjs",
     "package:mac": "node scripts/package.mjs darwin",
     "package:win": "node scripts/package.mjs win32",
-    "build:desktop": "npm run build:api && npm run build:web && npm run build:copilot",
+    "build:desktop": "npm run build:api && npm run build:web",
     "build:api": "node scripts/build-api.mjs",
     "build:web": "node embedded/web/build.mjs",
-    "build:copilot": "node scripts/build-copilot.mjs",
     "test:full": "node tests/full.cjs"
   },
   "devDependencies": {

@@ -21,9 +21,9 @@ const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf
 const out = path.join(root, "dist");
 const runtime = path.join(root, "runtime");
 if (arch !== process.arch || platform !== process.platform) {
-  throw Error("Package on the target operating system and processor to include the correct model libraries.");
+  throw Error("Package on the target operating system and processor to include the correct native libraries.");
 }
-for (const file of ["web/static/app.js", "api/engine/index.mjs", "copilot/qwen.gguf", "worker.cjs"]) {
+for (const file of ["web/static/app.js", "api/engine/index.mjs", "worker.cjs"]) {
   if (!(await stat(path.join(runtime, file))).size) throw Error("Run npm run build:desktop first.");
 }
 const name = manifest.productName;
@@ -54,7 +54,7 @@ const [folder] = await packager({
   extraResource: [runtime],
   overwrite: true,
   prune: false,
-  // Native libraries and model weights must stay outside app.asar.
+  // Native libraries and runtime assets must stay outside app.asar.
   // Keep source trees, tests and profiles out of the packaged shell.
   ignore: (name) =>
     Boolean(name) &&
@@ -83,7 +83,7 @@ if (mac) {
   execFileSync("codesign", ["--verify", "--deep", "--strict", binary]);
   await createDiskImage({ root, binary, arch, fuses, signing, version: manifest.version });
 }
-// Hosted builds publish the DMG or the Inno installer. Avoid compressing a second copy of the model.
+// Hosted builds publish the DMG or the Inno installer. Avoid compressing an extra ZIP archive.
 if (process.env.PRODSPAN_INSTALLER_ONLY === "1") {
   console.log("Prepared installer contents", folder);
 } else if (mac) {

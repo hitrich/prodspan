@@ -10,7 +10,7 @@ ProdSpan starts with four workspace links. Choose **Core pulse** in the sidebar 
 
 ## Use the desktop app
 
-[ProdSpan desktop](../desktop/README.md) runs on macOS and Windows. It opens your own product workspace with a built-in AI Copilot. The [offline checkout example](../README.md#why-cant-customers-finish-checkout) needs no setup. To follow this **Acme team demo** in the desktop app, select **Connect to a team** and enter `http://localhost:3000` after starting the demo. Return to your own products with **File → Open Local Workspace**.
+[ProdSpan desktop](../desktop/README.md) runs on macOS and Windows. It opens your own product workspace on your computer and connects directly to your own local AI CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI or Cursor), an API key or a local Ollama server. The [offline checkout example](../README.md#why-cant-customers-finish-checkout) needs no server setup. To follow this **Acme team demo** in the desktop app, select **Connect to a team** and enter `http://localhost:3000` after starting the demo. Return to your own products with **File → Open Local Workspace**.
 
 On first connection, owners and product leads can choose a setup path. Choose **Ink** or **Satin** and select **Continue** to tour the workspace and meet the helpers. Viewers can explore reports, surfaces and briefings.
 

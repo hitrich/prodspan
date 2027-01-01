@@ -39,7 +39,7 @@ WizardReady=Install ProdSpan
 ReadyLabel1=ProdSpan will be installed for your Windows account.
 ReadyLabel2b=Choose Install to add ProdSpan to your Start menu and desktop.
 FinishedHeadingLabel=ProdSpan is ready
-FinishedLabel=Start with an idea or bring in customer feedback. Your workspace and AI Copilot run on this computer.%n%nYou can start offline without an account.
+FinishedLabel=Start with an idea or bring in customer feedback. Your workspace stays on this computer and connects to your local AI CLI or model.%n%nYou can start offline without an account.
 
 [Files]
 Source: "..\dist\ProdSpan-win32-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
