@@ -17,6 +17,22 @@ export const GroundingVerdictSchema = z.enum([
   "conflicting_evidence",
 ]);
 
+export const GroundingBasisSchema = z.enum([
+  "workspace_evidence",
+  "product_and_site_context",
+  "general_advisory",
+]);
+export type GroundingBasis = z.infer<typeof GroundingBasisSchema>;
+
+export const ContextSourceSchema = z.enum([
+  "customer_reports",
+  "posthog_analytics",
+  "product_website",
+  "local_codebase",
+  "workspace_plan",
+]);
+export type ContextSource = z.infer<typeof ContextSourceSchema>;
+
 // Aligned 1-to-1 with EXPERT_LENSES in `03` & CopilotLensId in `08` (plus outcome_auditor sub-lens)
 export const ExpertLensSchema = z.enum([
   "cpo_skeptic",
@@ -47,6 +63,7 @@ export const EvidenceCitationSchema = z.object({
     "pivot_analysis",
     "gtm_launch_blueprint",
     "repo_code_span",
+    "product_website",
   ]),
   sourceId: z.string(),
   sourceUri: z.string(), // Deep link into ProdSpan view (/signals?q=..., /competitors/diffs/...) or repo URL
@@ -102,7 +119,57 @@ export const AbstentionCardSchema = z.object({
   previousInterval: z.string().optional(),
   requiredObservations: z.number().int().nonnegative().nullish(),
   citationIds: z.array(z.string()),
+  emptyWorkspace: z.boolean().optional(),
+  hasWebsite: z.boolean().optional(),
 });
+
+export const ProductWebsitePageSchema = z
+  .object({
+    url: z.string().optional(),
+    path: z.string().default("/"),
+    kind: z.string().default("other"),
+    title: z.string().default(""),
+    meta_description: z.string().default(""),
+    headings: z.array(z.string()).default([]),
+    ctas: z.array(z.string()).default([]),
+    pricing_cues: z.array(z.string()).default([]),
+    text_excerpt: z.string().default(""),
+    status: z.number().int().optional(),
+    content_sha256: z.string().optional(),
+  })
+  .passthrough();
+
+export const ProductWebsiteSnapshotSchema = z
+  .object({
+    schema_version: z.string().optional(),
+    origin: z.string().default(""),
+    entry_url: z.string().default(""),
+    crawled_at: z.string().optional(),
+    site_title: z.string().default(""),
+    meta_description: z.string().default(""),
+    value_proposition: z.string().default(""),
+    headings: z.array(z.string()).default([]),
+    ctas: z.array(z.string()).default([]),
+    pricing_cues: z.array(z.string()).default([]),
+    key_routes: z
+      .array(
+        z
+          .object({
+            path: z.string().default("/"),
+            label: z.string().default(""),
+            kind: z.string().default("other"),
+          })
+          .passthrough(),
+      )
+      .default([]),
+    summary_excerpt: z.string().default(""),
+    pages_crawled: z.number().int().nonnegative().default(0),
+    pages_skipped: z.number().int().nonnegative().default(0),
+    injection_patterns_stripped: z.number().int().nonnegative().default(0),
+    pages: z.array(ProductWebsitePageSchema).default([]),
+  })
+  .passthrough();
+export type ProductWebsiteSnapshot = z.infer<typeof ProductWebsiteSnapshotSchema>;
 export const OpportunityDiagnosticSchema = z.object({
   cardType: z.literal("ost_diagnostic"),
   subjectTitle: z.string(),

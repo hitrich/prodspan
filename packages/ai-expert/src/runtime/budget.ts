@@ -61,6 +61,9 @@ export class Budget {
   get maxInput() {
     return this.limits.input;
   }
+  get remainingSteps() {
+    return Math.max(0, this.limits.steps - this.steps);
+  }
   remaining(routeMs: number = this.limits.ms) {
     return Math.min(routeMs, this.limits.ms) - (Date.now() - this.started);
   }

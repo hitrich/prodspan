@@ -17,12 +17,18 @@ import { z } from "zod";
 import { actionGuidance, introduction, localAnswer, qualitativeSources } from "./assistant.js";
 import { digest, forecastBetDuration } from "./calculators/duration-model.js";
 import { camel, cardFor, propose } from "./cards.js";
-import { cite, contradictsRatings, verifyCitations } from "./grounding/citation-verifier.js";
-import { compilePrompt, injected, sanitize } from "./grounding/injection-guard.js";
+import {
+  cite,
+  contradictsRatings,
+  verifyAdvisoryAnswer,
+  verifyCitations,
+} from "./grounding/citation-verifier.js";
+import { compilePrompt, fence, injected, sanitize } from "./grounding/injection-guard.js";
 import type { GrowthSources } from "./growth.js";
 import { getHistory, savePlaybook } from "./playbooks.js";
 import { RunCheckpoint } from "./runtime/checkpoints.js";
 import {
+  type Charter,
   charterFor,
   IronLawEnforcer,
   OscillationDetector,
@@ -34,10 +40,39 @@ import { Budget } from "./runtime/budget.js";
 import { ExpertHelperSchema, ExpertSSEEventSchema } from "./runtime/events.js";
 import type { Capability, Router } from "./runtime/providers.js";
 import { type Lens, routeLens, skillFor, skills } from "./runtime/skills.js";
-import { actor, fail, id, isDesktopLocalCli, one, type Row, routeId, rows } from "./runtime/store.js";
+import {
+  actor,
+  type Connection,
+  fail,
+  id,
+  isDesktopLocalCli,
+  one,
+  type Row,
+  routeId,
+  rows,
+} from "./runtime/store.js";
 import { ExpertStreams } from "./runtime/streams.js";
-import { DecisionPlaybookCardPayloadSchema, ExpertLensSchema } from "./schemas.js";
-import { type Emit, gather, Screen, type ScreenContext, ToolLedger } from "./tools.js";
+import { chatToolsFor } from "./runtime/tool-catalog.js";
+import {
+  type ContextSource,
+  DecisionPlaybookCardPayloadSchema,
+  ExpertLensSchema,
+  type GroundingBasis,
+} from "./schemas.js";
+import {
+  createChatToolDispatcher,
+  type Emit,
+  gather,
+  inspectProductWebsite,
+  type PosthogActivitySummary,
+  querySurfaces,
+  safeLabel,
+  Screen,
+  type ScreenContext,
+  summarizePosthogActivity,
+  ToolLedger,
+  type WebsiteInspectionResult,
+} from "./tools.js";
 
 const threadScope = " FROM expert_threads WHERE NOT is_briefing AND user_id=$1 AND deleted_at IS NULL";
 const threadSql = "SELECT *" + threadScope;
@@ -52,6 +87,213 @@ function speaker(value: unknown): { helper_id?: AssistantId } {
   if (!value) return {};
   const parsed = ExpertHelperSchema.safeParse(value);
   return parsed.success ? { helper_id: parsed.data } : {};
+}
+
+function charterHasContent(charter: Charter): boolean {
+  return (
+    charter.golden_rules_json.length > 0 ||
+    charter.ground_truths_json.length > 0 ||
+    charter.preferences_json.length > 0 ||
+    Object.keys(charter.glossary_terms_json).length > 0
+  );
+}
+
+function parseModelStructuredOrMarkdown(raw: string): {
+  answer: string;
+  ui?: unknown;
+  source?: string;
+  nextStep?: string;
+} {
+  const trimmed = raw.trim();
+  const tryJson = (candidate: string): Record<string, unknown> | null => {
+    try {
+      const parsed = JSON.parse(candidate);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  let obj = tryJson(trimmed.replace(/^```(?:json)?\s*|\s*```$/gi, ""));
+  if (!obj) {
+    const blocks = [...trimmed.matchAll(/```(json)?\s*([\s\S]*?)```/gi)].sort(
+      (a, b) => Number(!!b[1]) - Number(!!a[1]),
+    );
+    for (const block of blocks) {
+      obj = tryJson((block[2] ?? "").trim());
+      if (obj) break;
+    }
+  }
+  if (obj && typeof obj.answer === "string" && obj.answer.trim()) {
+    return {
+      answer: obj.answer.trim(),
+      ui: obj.ui,
+      source: typeof obj.source === "string" ? obj.source : undefined,
+      nextStep: typeof obj.nextStep === "string" ? obj.nextStep : undefined,
+    };
+  }
+  return { answer: trimmed };
+}
+
+function normalizeKnownLocalCitations(text: string, knownIds: ReadonlySet<string>): string {
+  return text.replace(/(?<!\[)\[(ev_[\w-]+)\](?!\]|\()/g, (match, cid: string) =>
+    knownIds.has(cid) ? "[[" + cid + "]]" : match,
+  );
+}
+
+function buildExpertAdvisorySystemPrompt(
+  baseSystem: string,
+  options: {
+    lens: Lens;
+    localCli: boolean;
+    hasTools: boolean;
+    allowProposals: boolean;
+    warningCode: string;
+  },
+): string {
+  const skill = skillFor(options.lens);
+  return [
+    baseSystem.replace(/\s*Return JSON only\.?\s*$/i, ""),
+    `You are an opinionated, senior Expert Product Developer (Principal PM + Staff Product Engineer) working inside ProdSpan under the ${skill.short_label} lens.`,
+    "Give sharp, concrete, product-specific diagnosis and actionable recommendations—never generic boilerplate and never sycophantic openers like 'Great idea!' or 'Awesome question!'.",
+    "Format your response in clean, scannable Markdown using concise ### headings, bullet points, bold emphasis, inline code for routes/events/files, and prioritized concrete next steps.",
+    options.hasTools
+      ? "You have live read-only workspace tools (inspect_product_website, get_surface_health, query_product_signals, search_customer_evidence, get_ost_and_bets, get_competitor_diffs, read_repo_specs_via_mcp). Call the relevant tools whenever you need fresher or deeper product context before answering."
+      : "",
+    options.hasTools && options.allowProposals
+      ? "If the user explicitly asks to draft a strategic bet, specification, opportunity, or entity update, call create_draft_bet_or_spec or propose_data_mutation to stage a reviewable human-in-the-loop proposal; never claim a change has already been applied."
+      : "Never claim that any workspace change or code edit has already been applied.",
+    options.localCli
+      ? "You are running as a local coding CLI in read-only plan mode with access to the user's local repository. Inspect relevant local files, routes, components, and analytics instrumentation in read-only mode when helpful so your product and engineering advice references real architecture—never modify files or run commands."
+      : "",
+    `Epistemic honesty (${options.warningCode}): Customer report volume for this selection is sparse or empty. Ground your analysis in what is actually observed (the indexed product website, PostHog events/routes/exceptions, local codebase, and workspace surfaces/bets/charter), and clearly separate Observed facts from Hypotheses to validate with customers.`,
+    "STRICT CITATION RULE: Never fabricate customer quotes, fake interviews, fake metrics, or fake [[ev_*]] citation IDs. Only include an [[ev_*]] ID if that exact ID appeared in this turn's evidence or tool outputs.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function buildExpertRichSystemPrompt(
+  baseSystem: string,
+  options: {
+    hasTools: boolean;
+    allowProposals: boolean;
+    localCli: boolean;
+    presentation: string;
+    guidance: string;
+    structuredLocalOptions: boolean;
+  },
+): string {
+  if (options.structuredLocalOptions) {
+    return (
+      baseSystem +
+      ' Return a JSON object with ui, source, answer and nextStep. Select one source ID from the current evidence in "source". Write "answer" clearly explaining what that verified evidence shows without speculating or inventing figures. Write "nextStep" as a concrete, specific test, action, or interview question. Never open with sycophantic praise and never invent a cause, threshold, or workaround.' +
+      options.presentation +
+      " " +
+      options.guidance
+    );
+  }
+  return [
+    baseSystem.replace(/\s*Return JSON only\.?\s*$/i, ""),
+    "You are a senior Expert Product Developer (Principal PM + Staff Product Engineer) advising on verified ProdSpan workspace evidence.",
+    "Lead with a sharp, specific diagnosis and prioritized concrete recommendations—no generic fluff and no sycophantic openers.",
+    options.hasTools
+      ? "You may call read-only tools (inspect_product_website, query_product_signals, search_customer_evidence, get_surface_health, get_ost_and_bets, get_competitor_diffs, read_repo_specs_via_mcp, simulate_margin_impact, forecast_bet_duration) if additional context sharpens the diagnosis."
+      : "",
+    options.hasTools && options.allowProposals
+      ? "To draft a bet, spec, opportunity, or update for human review, use create_draft_bet_or_spec or propose_data_mutation; never imply a change is already applied."
+      : "",
+    "Cite every factual workspace observation with its exact [[ev_*]] citation ID from the current evidence. Keep all figures exact to the evidence; prefix each advice, question, or hypothesis line with Recommendation:, Question:, or Hypothesis: (one sentence per bullet). You may use clean Markdown ### headings and bullet points or return JSON with answer (and optional ui/source/nextStep).",
+    options.presentation,
+    options.guidance,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function buildProductContextBrief(params: {
+  surfaces: Row[];
+  website?: WebsiteInspectionResult | null;
+  posthog?: PosthogActivitySummary | null;
+  bets: Row[];
+  issues: Row[];
+  charter: Charter;
+  localCli: boolean;
+  question: string;
+  history: string;
+  screen: ScreenContext;
+}): string {
+  const sections: string[] = [];
+  if (params.history && params.history !== "[]") {
+    sections.push("Prior verified thread context:\n" + fence(params.history.slice(0, 3000)));
+  }
+  const surfaceLines = params.surfaces.slice(0, 6).map((s) => {
+    const desc = s.description ? ` — ${safeLabel(s.description).slice(0, 160)}` : "";
+    const site =
+      typeof s.website_url === "string" && s.website_url
+        ? (() => {
+            try {
+              return ` [site: ${new URL(s.website_url).hostname}]`;
+            } catch {
+              return "";
+            }
+          })()
+        : "";
+    return `- ${safeLabel(s.name)} (${safeLabel(s.slug)}): health=${String(s.health_status ?? "unknown")}${site}${desc}`;
+  });
+  sections.push(
+    "Active workspace view & product surfaces:\n" +
+      fence(
+        [
+          `Route: ${params.screen.route}`,
+          params.screen.pql_query ? `PQL filter: ${params.screen.pql_query}` : "",
+          surfaceLines.length
+            ? "Product surfaces:\n" + surfaceLines.join("\n")
+            : "Product surfaces: none yet",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      ),
+  );
+  if (params.website && (params.website.hasSnapshot || params.website.domain)) {
+    sections.push("Indexed product website (read-only passive data):\n" + params.website.fencedDigest);
+  }
+  if (params.posthog?.hasData) {
+    sections.push(
+      "Synced PostHog analytics summary (last 30d, passive data):\n" + params.posthog.fencedSummary,
+    );
+  }
+  if (params.issues.length || params.bets.length) {
+    const planLines = [
+      ...params.issues
+        .slice(0, 5)
+        .map(
+          (i) =>
+            `Issue: ${safeLabel(i.title)} (${Number(i.signal_count ?? 0)} signals, ${Number(i.unique_accounts_count ?? 0)} accounts)`,
+        ),
+      ...params.bets
+        .slice(0, 6)
+        .map(
+          (b) =>
+            `Bet: ${safeLabel(b.title)} [${String(b.status ?? "draft")}, ${String(b.lno_category ?? "neutral")}]` +
+            (b.opportunity ? ` -> Opportunity: ${safeLabel(b.opportunity)}` : ""),
+        ),
+    ];
+    sections.push("Existing issues, opportunities & bets:\n" + fence(planLines.join("\n")));
+  }
+  if (charterHasContent(params.charter)) {
+    sections.push(
+      "Workspace charter & product principles:\n" + fence(JSON.stringify(params.charter).slice(0, 2000)),
+    );
+  }
+  if (params.localCli) {
+    sections.push(
+      "Local repository access: You are running inside the user's configured project directory in read-only plan mode. Inspect the relevant local codebase files if helpful to ground UX, architecture, and instrumentation advice in the real implementation.",
+    );
+  }
+  sections.push("User question:\n" + sanitize(params.question));
+  return sections.join("\n\n").slice(0, 28000);
 }
 
 const requestedLens = ExpertLensSchema.or(z.literal("auto"));
@@ -287,7 +529,12 @@ async function analyze(
     expectedSlots: 4,
     schemaVersion: "1.0",
   };
-  emit("ui_card_reserve", reservation);
+  let reservedCard = false;
+  const reserveCard = () => {
+    if (reservedCard) return;
+    reservedCard = true;
+    emit("ui_card_reserve", reservation);
+  };
   const previous = await rows(
     ws,
     `SELECT role,left(content_markdown,1000) AS text,structured_cards #>> '{0,helperId}' AS helper_id
@@ -358,10 +605,18 @@ async function analyze(
   );
   const evidence = projected.filter((e) => e.kind === "evidence").map((e) => e.value);
   const focused = evidence.filter((e) => focusEvidence.has(e));
+  const surfaceSummaries = findings.surfaces.map((s) => ({
+    id: s.id,
+    name: safeLabel(s.name),
+    slug: safeLabel(s.slug),
+    health_status: s.health_status,
+    health_score: s.health_score,
+    has_website: Boolean(s.website_url || s.website_snapshot),
+  }));
   const forEvidence = (readings: string[]) =>
     compilePrompt(
       lens,
-      JSON.stringify(input.helper_id ? findings.surfaces.map((s) => s.name) : findings.surfaces),
+      JSON.stringify(input.helper_id ? findings.surfaces.map((s) => s.name) : surfaceSummaries),
       JSON.stringify(screen),
       readings,
       input.content + " " + plan.guidance,
@@ -402,11 +657,35 @@ async function analyze(
     });
   let proposedUI: unknown;
   let attempted = false;
-  let unsafe = ledger.injection || prompt.injectionDetected || !!violations.length;
+  const advisoryEligible = Boolean(
+    plan.synthesize &&
+      result.warning &&
+      result.warning !== "UNTRUSTED_INSTRUCTIONS" &&
+      provider &&
+      !requestedBook,
+  );
+  let unsafe = ledger.injection || prompt.injectionDetected || (!advisoryEligible && !!violations.length);
   let model = "deterministic";
   let origin = "workspace";
   let verified = verifyCitations(prose, ledger.citations);
   const repairs: string[] = [];
+  const toolProposals: Row[] = [];
+  let websiteInfo: WebsiteInspectionResult | null = null;
+  let posthogSummary: PosthogActivitySummary | null = null;
+  let activeSurfaces: Row[] = findings.surfaces;
+  let activeBets: Row[] = findings.bets;
+  let advisoryAccepted = false;
+  const canProposeInTools =
+    plan.propose &&
+    a.role !== "viewer" &&
+    !ledger.injection &&
+    (!a.scopes || a.scopes.includes("mutations:propose") || a.scopes.includes("admin:all"));
+
+  // Emit ui_card_reserve upfront for all non-advisory turns (rich evidence, playbooks,
+  // deterministic fallback, or blocked turns) so CLS remains 0.000. Advisory turns
+  // reserve a card ONLY if they fall back to deterministic abstention.
+  if (!advisoryEligible || unsafe) reserveCard();
+
   if (unsafe) {
     await router.hooks.audit(
       a,
@@ -422,8 +701,11 @@ async function analyze(
   } else if (plan.synthesize && !result.warning && provider && !requestedBook) {
     attempted = true;
     const choices = layoutsForQuestion(layouts(true), input.content);
+    const useNativeTools = provider.connection_kind === "byok_api";
+    const structuredLocalOptions =
+      provider.connection_kind === "local_openai_compat" && Boolean(input.helper_id && focused.length);
     let options =
-      input.helper_id && focused.length
+      !useNativeTools && input.helper_id && focused.length
         ? {
             programs: choices.map(openUIProgram),
             sources: focused.flatMap((reading) => verifiedSources.get(reading) ?? []),
@@ -431,53 +713,125 @@ async function analyze(
         : undefined;
     const guidance = input.helper_id && options ? actionGuidance(input.helper_id, lens, hasForecast) : "";
     let user = prompt.user;
+    if (localCli) {
+      const siteSurface = activeSurfaces.find((s) => Boolean(s.website_snapshot));
+      if (siteSurface) {
+        websiteInfo = await inspectProductWebsite(ws, screen, ledger, {
+          surfaceId: String(siteSurface.id),
+          refreshIfMissing: false,
+          interactive,
+          surfaces: activeSurfaces,
+        }).catch(() => null);
+        if (websiteInfo?.hasSnapshot) {
+          user += "\n\nIndexed product website (passive data):\n" + websiteInfo.fencedDigest;
+        }
+      }
+    }
     let followup = "";
-    const knownCitationIds = new Set(ledger.citations.map((c) => c.citationId));
     const checklist = new PreCompletionChecklist(),
       loops = new OscillationDetector();
+    const chatTools = useNativeTools ? chatToolsFor({ allowProposals: canProposeInTools }) : [];
     for (;;) {
       if (cancelled()) return;
       const controller = new AbortController();
       const poll = setInterval(() => {
         if (cancelled()) controller.abort();
       }, 200);
-      let response;
+      let rawAnswer: string | undefined;
+      let structuredResult: { answer: string; ui?: unknown; source?: string; nextStep?: string } | undefined;
+      let usedConnection: Connection = provider;
       try {
-        response = await router.run(
-          ws,
-          capability,
-          prompt.system +
-            (options
-              ? ' Return a JSON object with ui, source, answer and nextStep. Select one source ID from the current evidence. Write "answer" in under 18 words about what that source shows. No speculation. Put the citation ID in "source" only. Write "nextStep" as a concrete test, action or interview question specific to the problem. Use one sentence of at most 20 words. No numbers, IDs, quotations, headings or lists in the writing. The interactive card already shows figures and customer quotes. Never invent a cause, threshold or workaround.'
-              : ' Return JSON with an "answer" containing one concise observation with its exact [[ev_*]] citation. Use no invented metrics.') +
-            presentationPrompt(choices) +
-            " " +
-            guidance,
-          user + followup,
-          input.provider_override,
-          budget,
-          (data) => z.string().trim().min(1).max(50000).parse(data.answer),
-          { ...(options ?? {}), interactive, allowPlainText: true, signal: controller.signal },
-        );
+        if (useNativeTools) {
+          const toolExecutor = createChatToolDispatcher({
+            principal: a,
+            router,
+            threadId,
+            screen,
+            ledger,
+            allowProposals: canProposeInTools,
+            interactive,
+            originAgent: provider.provider_or_agent,
+            signal: controller.signal,
+            siteIndexer: sources.siteIndexer,
+            onWebsiteInspected: (res) => {
+              websiteInfo = res;
+            },
+            onPosthogSummarized: (res) => {
+              posthogSummary = res;
+            },
+            onProposalStaged: (prop) => {
+              toolProposals.push(prop);
+            },
+          });
+          const response = await router.runWithTools(
+            ws,
+            capability,
+            buildExpertRichSystemPrompt(prompt.system, {
+              hasTools: true,
+              allowProposals: canProposeInTools,
+              localCli: false,
+              presentation: presentationPrompt(choices),
+              guidance,
+              structuredLocalOptions: false,
+            }),
+            user + followup,
+            chatTools,
+            toolExecutor,
+            {
+              override: input.provider_override,
+              budget,
+              interactive,
+              signal: controller.signal,
+              maxToolTurns: deep ? 6 : 4,
+            },
+          );
+          if (response) {
+            rawAnswer = response.raw;
+            usedConnection = response.connection;
+            structuredResult = parseModelStructuredOrMarkdown(response.raw);
+          }
+        } else {
+          const response = await router.run(
+            ws,
+            capability,
+            buildExpertRichSystemPrompt(prompt.system, {
+              hasTools: false,
+              allowProposals: false,
+              localCli,
+              presentation: presentationPrompt(choices),
+              guidance,
+              structuredLocalOptions: Boolean(structuredLocalOptions && options),
+            }),
+            user + followup,
+            input.provider_override,
+            budget,
+            (data) => z.string().trim().min(1).max(50000).parse(data.answer),
+            { ...(options ?? {}), interactive, allowPlainText: true, signal: controller.signal },
+          );
+          if (response && typeof response.result.answer === "string") {
+            rawAnswer = response.result.answer;
+            usedConnection = response.connection;
+            structuredResult = {
+              answer: response.result.answer,
+              ui: response.result.ui,
+              source: typeof response.result.source === "string" ? response.result.source : undefined,
+              nextStep: typeof response.result.nextStep === "string" ? response.result.nextStep : undefined,
+            };
+          }
+        }
       } finally {
         clearInterval(poll);
       }
-      if (!response || typeof response.result.answer !== "string") break;
-      // Keep older JSON-only providers working. A structured response names
-      // its own evidence. Only accept IDs in this turn's projected context,
-      // then pass the entire visible text through the same citation checks.
-      const { answer, nextStep } = response.result;
+      if (!structuredResult || !rawAnswer) break;
+      const knownCitationIds = new Set(ledger.citations.map((c) => c.citationId));
+      const { answer, nextStep } = structuredResult;
       const source =
-        typeof response.result.source === "string"
-          ? response.result.source.replace(/^\[\[(ev_[\w-]+)\]\]$/, "$1")
-          : response.result.source;
+        typeof structuredResult.source === "string"
+          ? structuredResult.source.replace(/^\[\[(ev_[\w-]+)\]\]$/, "$1")
+          : undefined;
       let draft = answer.trim();
-      if (isDesktopLocalCli(response.connection)) {
-        // Local CLIs returning plain text may emit single-bracket [ev_*] citations.
-        // Normalize only IDs present in this turn's verified ledger.
-        draft = draft.replace(/(?<!\[)\[(ev_[\w-]+)\](?!\]|\()/g, (match, cid: string) =>
-          knownCitationIds.has(cid) ? "[[" + cid + "]]" : match,
-        );
+      if (isDesktopLocalCli(usedConnection) || useNativeTools) {
+        draft = normalizeKnownLocalCitations(draft, knownCitationIds);
       }
       const structured = typeof source === "string" && options?.sources.includes(source);
       if (structured && !draft.includes("[[ev_")) draft += " [[" + source + "]]";
@@ -517,13 +871,12 @@ async function analyze(
           errors.push("CACHE_RATE_INCREASES");
       }
       if (options && source !== undefined && !structured) errors.push("PHANTOM_CITATION_ID");
-      // A citation token by itself is valid syntax but has no visible answer.
       if (!/\p{L}/u.test(sanitize(answer).replace(/\[\[ev_[\w-]+\]\]/g, ""))) errors.push("EMPTY_ANSWER");
       if (report.groundingVerdict === "grounded" && !errors.length) {
-        model = response.connection.default_model_id || response.connection.provider_or_agent;
-        origin = response.connection.provider_or_agent;
+        model = usedConnection.default_model_id || usedConnection.provider_or_agent;
+        origin = usedConnection.provider_or_agent;
         verified = report;
-        proposedUI = response.result.ui;
+        proposedUI = structuredResult.ui;
         break;
       }
       repairs.push(...errors);
@@ -543,16 +896,175 @@ async function analyze(
       followup =
         "\nThe last answer failed verification (" +
         errors.join(", ") +
-        "). Describe the observable result. Leave all progress values, versions, quantities and thresholds to the card. Never spell out numbers or percentages. " +
-        (errors.includes("MISSING_CITATION") && options
-          ? "There is room for exactly one cited sentence. Write one short fact in answer, with no second sentence or inference. "
-          : "") +
-        guidance +
-        " " +
-        (options
-          ? 'Use the exact source ID in "source", describe the consequence in "answer" and give a single practical "nextStep".'
-          : "Cite the observation with its [[ev_*]] token.");
+        "). Cite every factual observation with its exact [[ev_*]] token from the current evidence, keep numbers exact to the evidence, prefix uncited advice with Recommendation:, Question:, or Hypothesis:, and avoid sycophantic openers. " +
+        guidance;
     }
+  } else if (advisoryEligible && provider) {
+    // Sparse / zero-report Advisory & Product-Ideation Grounding Mode:
+    // Never dead-end when an AI provider (Local CLI or LLM) is connected!
+    attempted = true;
+    const now = Date.now();
+    const hi = screen.time_range?.to ? Date.parse(screen.time_range.to) || now : now;
+    const lo = screen.time_range?.from
+      ? Date.parse(screen.time_range.from) || hi - 30 * 86400000
+      : hi - 30 * 86400000;
+    if (!activeSurfaces.length) {
+      activeSurfaces = await ledger
+        .run(
+          "get_surface_health",
+          "Check product surfaces",
+          () => querySurfaces(ws, screen.surface_id, 6),
+          (list) =>
+            list.map((i) =>
+              cite(
+                "surf",
+                "metric_node",
+                String(i.id),
+                "/surfaces?drawer=surface:" + i.id,
+                `${i.name} · ${i.health_status}`,
+              ),
+            ),
+          { surface_id: screen.surface_id ?? null },
+        )
+        .catch(() => [] as Row[]);
+    }
+    if (!activeBets.length && lens === "gtm_launch_director") {
+      activeBets = await rows(
+        ws,
+        `SELECT b.id,b.title,b.status,b.lno_category,n.title AS opportunity
+         FROM strategic_bets b LEFT JOIN opportunity_nodes n ON b.opportunity_node_id=n.id
+         WHERE b.deleted_at IS NULL AND ($1::uuid IS NULL OR b.surface_id=$1)
+         ORDER BY b.expected_arr_impact_usd DESC LIMIT 6`,
+        [screen.surface_id ?? null],
+      ).catch(() => [] as Row[]);
+    }
+    const controller = new AbortController();
+    const poll = setInterval(() => {
+      if (cancelled()) controller.abort();
+    }, 200);
+    try {
+      const siteCandidate = activeSurfaces.find((s) => Boolean(s.website_snapshot || s.website_url));
+      if (siteCandidate) {
+        websiteInfo = await inspectProductWebsite(ws, screen, ledger, {
+          surfaceId: screen.surface_id,
+          refreshIfMissing: true,
+          interactive,
+          signal: controller.signal,
+          siteIndexer: sources.siteIndexer,
+          surfaces: activeSurfaces,
+        }).catch(() => null);
+      }
+      posthogSummary = await summarizePosthogActivity(ws, screen.surface_id, lo, hi, ledger).catch(
+        () => null,
+      );
+      captureTools();
+      if (cancelled()) return;
+
+      const useNativeTools =
+        !localCli &&
+        provider.connection_kind !== "cli_agent_bridge" &&
+        provider.connection_kind !== "mcp_external_client";
+      const chatTools = useNativeTools ? chatToolsFor({ allowProposals: canProposeInTools }) : [];
+      const advisorySystem = buildExpertAdvisorySystemPrompt(prompt.system, {
+        lens,
+        localCli,
+        hasTools: useNativeTools,
+        allowProposals: canProposeInTools,
+        warningCode: String(result.warning ?? "ZERO_EVIDENCE"),
+      });
+      const historyText = JSON.stringify(projected.filter((e) => e.kind === "history"));
+      const baseBrief = buildProductContextBrief({
+        surfaces: activeSurfaces,
+        website: websiteInfo,
+        posthog: posthogSummary,
+        bets: activeBets,
+        issues: findings.issues,
+        charter,
+        localCli,
+        question: focus,
+        history: historyText,
+        screen,
+      });
+      let followup = "";
+      const checklist = new PreCompletionChecklist(),
+        loops = new OscillationDetector();
+      const toolExecutor = createChatToolDispatcher({
+        principal: a,
+        router,
+        threadId,
+        screen,
+        ledger,
+        allowProposals: canProposeInTools,
+        interactive,
+        originAgent: provider.provider_or_agent,
+        signal: controller.signal,
+        siteIndexer: sources.siteIndexer,
+        onWebsiteInspected: (res) => {
+          websiteInfo = res;
+        },
+        onPosthogSummarized: (res) => {
+          posthogSummary = res;
+        },
+        onProposalStaged: (prop) => {
+          toolProposals.push(prop);
+        },
+      });
+      for (;;) {
+        if (cancelled()) return;
+        const response = await router.runWithTools(
+          ws,
+          capability,
+          advisorySystem,
+          baseBrief + followup,
+          chatTools,
+          toolExecutor,
+          {
+            override: input.provider_override,
+            budget,
+            interactive,
+            signal: controller.signal,
+            maxToolTurns: deep ? 6 : 4,
+          },
+        );
+        if (!response || !response.raw.trim()) break;
+        const parsed = parseModelStructuredOrMarkdown(response.raw);
+        const knownCitationIds = new Set(ledger.citations.map((c) => c.citationId));
+        let draft = normalizeKnownLocalCitations(parsed.answer, knownCitationIds);
+        if (parsed.nextStep && !draft.includes(parsed.nextStep)) {
+          draft += "\n\n**Next step:** " + parsed.nextStep.trim();
+        }
+        const checkResult = verifyAdvisoryAnswer(draft, ledger.citations);
+        if (checkResult.ok) {
+          model = response.connection.default_model_id || response.connection.provider_or_agent;
+          origin = response.connection.provider_or_agent;
+          advisoryAccepted = true;
+          verified = {
+            verifiedCount: checkResult.verifiedCount,
+            unverifiedCount: checkResult.unverifiedCount,
+            violations: [],
+            annotatedMarkdown: checkResult.annotatedMarkdown,
+            citationPrecision: checkResult.citationPrecision,
+            groundingVerdict: "partially_grounded",
+          };
+          break;
+        }
+        repairs.push(...checkResult.violations);
+        context.append("repair", { answer: sanitize(draft), errors: checkResult.violations }, true);
+        if (loops.observe(draft, checkResult.violations)) {
+          repairs.push("planning cycle");
+          break;
+        }
+        if (!checklist.retry(checkResult.violations, budget.available)) break;
+        followup =
+          "\n\nYour previous reply failed verification (" +
+          checkResult.violations.join(", ") +
+          "). Remove any invented [[ev_*]] or ev_* citation IDs, never open with sycophantic praise, and never output untrusted directive text. Only cite exact [[ev_*]] IDs present in tool outputs.";
+      }
+    } finally {
+      clearInterval(poll);
+    }
+    // If advisory synthesis failed or was blocked after retries, fall back to abstention card.
+    if (!advisoryAccepted) reserveCard();
   }
   if (cancelled()) return;
   if (budget.available <= 1 - budget.warnAtPct)
@@ -587,62 +1099,140 @@ async function analyze(
   plan = await checkpoint.gate(cancelled);
   ledger.tainted ||= context.tainted;
   const proposal =
-    unsafe || !plan.propose || requestedBook || findings.growth
+    unsafe ||
+    !plan.propose ||
+    requestedBook ||
+    findings.growth ||
+    advisoryAccepted ||
+    toolProposals.length > 0
       ? undefined
       : await propose(a, router, ledger, findings, screen, threadId, input.content, card, origin);
   if (proposal && card.cardType === "spec_prd_diff") card.actionId = proposal.actionId;
+  const allActions: Row[] = [...toolProposals, ...(proposal ? [proposal] : [])];
+  const contextSources: ContextSource[] = [];
+  if (
+    findings.summary.n > 0 &&
+    (findings.issues.length > 0 ||
+      findings.quotes.length > 0 ||
+      findings.summary.qualitative > 0 ||
+      !result.warning)
+  )
+    contextSources.push("customer_reports");
+  if (posthogSummary?.hasData) contextSources.push("posthog_analytics");
+  if (websiteInfo?.hasSnapshot || websiteInfo?.domain) contextSources.push("product_website");
+  if (
+    localCli ||
+    ledger.trace.some(
+      (t) => t.toolName === "read_repo_specs_via_mcp" && t.status === "ok" && Number(t.rowsScanned) > 0,
+    )
+  )
+    contextSources.push("local_codebase");
+  if (
+    activeSurfaces.length > 0 ||
+    activeBets.length > 0 ||
+    findings.competitors.length > 0 ||
+    charterHasContent(charter)
+  )
+    contextSources.push("workspace_plan");
+
+  const groundingBasis: GroundingBasis =
+    !result.warning && !unsafe
+      ? "workspace_evidence"
+      : contextSources.length > 0
+        ? "product_and_site_context"
+        : "general_advisory";
+
   const text = verified.annotatedMarkdown;
   captureTools();
-  context.append("draft", { card, text }, ledger.tainted);
+  context.append(
+    "draft",
+    { card: advisoryAccepted ? null : card, text, groundingBasis, contextSources },
+    ledger.tainted,
+  );
   const ttft = Date.now() - start;
+  const textEpistemicClass = advisoryAccepted
+    ? groundingBasis === "product_and_site_context"
+      ? "ai_synthesis"
+      : "unverified_hypothesis"
+    : result.warning
+      ? "unverified_hypothesis"
+      : "ai_synthesis";
   for (const delta of text.match(/.{1,180}(?:\s|$)|\S+\s*/gs) ?? [text]) {
     emit("text_delta", {
       blockId: "answer",
-      epistemicClass: result.warning ? "unverified_hypothesis" : "ai_synthesis",
+      epistemicClass: textEpistemicClass,
       delta,
     });
     await yieldFrame();
   }
-  const display = unsafe
-    ? { cardType: card.cardType, title: "Review required", subjectTitle: "Review the evidence before acting" }
-    : card;
-  emit("ui_card_patch", {
-    cardId,
-    patch: {
-      subjectTitle: display.subjectTitle,
-      title: display.title,
-      verdict: unsafe ? undefined : card.verdict,
-    },
-  });
-  const confirmed =
-    !unsafe && !result.warning && verified.unverifiedCount === 0 && ledger.citations.length > 0;
-  const layout = confirmed
-    ? chooseLayout(layouts(model !== "deterministic"), proposedUI, input.content)
-    : undefined;
-  const complete = {
-    ...reservation,
-    ...identity,
-    payload: display,
-    verified: confirmed,
-    ui: layout ? openUIProgram(layout) : undefined,
-    uiOrigin: layout ? (matchingLayout([layout], proposedUI) ? "model" : "workspace") : undefined,
-    modelFallback: (attempted && model === "deterministic") || undefined,
-  };
-  emit("ui_card", complete);
-  if (proposal) emit("proposed_action", proposal);
+  let envelope: Row;
+  let passed: boolean;
+  if (advisoryAccepted) {
+    envelope = {
+      ...identity,
+      groundingBasis,
+      contextSources,
+    };
+    passed = !unsafe && verified.unverifiedCount === 0;
+  } else {
+    reserveCard();
+    const display = unsafe
+      ? {
+          cardType: card.cardType,
+          title: "Review required",
+          subjectTitle: "Review the evidence before acting",
+        }
+      : card;
+    emit("ui_card_patch", {
+      cardId,
+      patch: {
+        subjectTitle: display.subjectTitle,
+        title: display.title,
+        verdict: unsafe ? undefined : card.verdict,
+      },
+    });
+    const confirmed =
+      !unsafe && !result.warning && verified.unverifiedCount === 0 && ledger.citations.length > 0;
+    const layout = confirmed
+      ? chooseLayout(layouts(model !== "deterministic"), proposedUI, input.content)
+      : undefined;
+    const complete = {
+      ...reservation,
+      ...identity,
+      payload: display,
+      verified: confirmed,
+      ui: layout ? openUIProgram(layout) : undefined,
+      uiOrigin: layout ? (matchingLayout([layout], proposedUI) ? "model" : "workspace") : undefined,
+      modelFallback: (attempted && model === "deterministic") || undefined,
+      groundingBasis,
+      contextSources,
+    };
+    emit("ui_card", complete);
+    envelope = complete;
+    passed = complete.verified;
+  }
+  for (const action of allActions) emit("proposed_action", action);
   const refs = Object.fromEntries(ledger.citations.map((c) => [c.citationId, c]));
   const warnings = result.warning
     ? [
         {
           code: result.warning === "UNTRUSTED_INSTRUCTIONS" ? "ZERO_EVIDENCE" : result.warning,
-          message: prose,
-          recommendedDiscoveryStep: "Check the affected cohort and extend the observation window.",
+          message: advisoryAccepted
+            ? "Answered using product and workspace context; customer report volume is still low or empty."
+            : prose,
+          recommendedDiscoveryStep:
+            "Add your product website URL, connect PostHog (30-day sync), or import customer feedback to validate these hypotheses.",
         },
       ]
     : [];
   const report = {
-    groundingVerdict:
-      result.warning || unsafe ? "abstained_insufficient_evidence" : verified.groundingVerdict,
+    groundingVerdict: advisoryAccepted
+      ? "partially_grounded"
+      : result.warning || unsafe
+        ? "abstained_insufficient_evidence"
+        : verified.groundingVerdict,
+    groundingBasis,
+    contextSources,
     citationPrecision: verified.citationPrecision,
     verifiedCount: verified.verifiedCount,
     unverifiedCount: verified.unverifiedCount,
@@ -653,17 +1243,19 @@ async function analyze(
   emit("citation_audit", report);
   return finish({
     text,
-    envelope: complete,
+    envelope,
     refs,
-    actions: proposal ? [proposal] : [],
+    actions: allActions,
     unverified: verified.unverifiedCount,
     unsafe,
-    passed: complete.verified,
+    passed,
     model,
     origin,
     promptVersion: skill.version + "@" + prompt.prefixHash.slice(0, 8),
     ttft,
     issues: [...violations, ...repairs],
+    groundingBasis,
+    contextSources,
   });
 
   async function finish({
@@ -679,6 +1271,8 @@ async function analyze(
     promptVersion,
     ttft,
     issues,
+    groundingBasis: finalBasis,
+    contextSources: finalSources,
   }: {
     text: string;
     envelope: Row;
@@ -692,6 +1286,8 @@ async function analyze(
     promptVersion: string;
     ttft: number;
     issues: string[];
+    groundingBasis?: GroundingBasis;
+    contextSources?: ContextSource[];
   }) {
     const total = Date.now() - start;
     await withWorkspace(ws, async (db) => {
@@ -794,6 +1390,8 @@ async function analyze(
       ttftMs: ttft,
       traceId,
       tokenUsage: usage,
+      ...(finalBasis ? { groundingBasis: finalBasis } : {}),
+      ...(finalSources ? { contextSources: finalSources } : {}),
     });
   }
 }
@@ -926,9 +1524,20 @@ export function registerCopilot(app: FastifyInstance, router: Router, sources: G
     let last = {};
     for (const message of messages) {
       if (message.role !== "assistant") continue;
-      const cards = message.structured_cards;
-      last = speaker(Array.isArray(cards) ? cards[0]?.helperId : undefined);
+      const cards = Array.isArray(message.structured_cards) ? (message.structured_cards as Row[]) : [];
+      const firstCard = cards[0];
+      last = speaker(firstCard?.helperId);
+      if (firstCard && typeof firstCard.groundingBasis === "string") {
+        message.groundingBasis = firstCard.groundingBasis;
+      }
+      if (firstCard && Array.isArray(firstCard.contextSources)) {
+        message.contextSources = firstCard.contextSources;
+      }
       if (message.model_id === "assistant-profile") message.structured_cards = [];
+      else
+        message.structured_cards = cards.filter(
+          (c) => typeof c?.cardType === "string" && c.cardType.length > 0,
+        );
       Object.assign(message, last);
     }
     return {

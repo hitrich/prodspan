@@ -17,7 +17,8 @@ import {
   type Connection,
 } from "./store.js";
 import type { Bridge } from "./bridge.js";
-import { Budget, modelPrice, zeroUsage } from "./budget.js";
+import { Budget, modelPrice, type Usage, zeroUsage } from "./budget.js";
+import { OscillationDetector } from "./harness.js";
 import {
   filterAndSortProviderModels,
   normalizeModelId,
@@ -25,6 +26,7 @@ import {
   type ModelListResult,
   type RawProviderModel,
 } from "./model-catalog.js";
+import { canonical, geminiParameters } from "./tool-catalog.js";
 
 export const Route = z
   .object({
@@ -181,6 +183,42 @@ type AnswerOptions = {
   allowPlainText?: boolean;
   signal?: AbortSignal;
 };
+
+export type ToolSpec = {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+};
+
+export type ToolCallRequest = {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+};
+
+export type ToolCallOutput = {
+  output: string;
+  isError?: boolean;
+};
+
+export type ToolExecutor = (call: ToolCallRequest) => Promise<ToolCallOutput>;
+
+export type ToolRunOptions = {
+  override?: string;
+  budget?: Budget;
+  interactive?: boolean;
+  signal?: AbortSignal;
+  maxToolTurns?: number;
+  maxCallsPerTurn?: number;
+  jsonMode?: boolean;
+};
+
+export type ToolRunResult = {
+  raw: string;
+  tokenUsage: Usage;
+  connection: Connection;
+  toolTurns: number;
+};
 function answerFormat({ programs, sources }: { programs: string[]; sources: string[] }) {
   return {
     type: "json_schema",
@@ -208,15 +246,25 @@ async function request(
   body?: unknown,
   remaining = 18000,
   maxBytes = 1_000_000,
+  signal?: AbortSignal,
 ) {
+  if (signal?.aborted) fail("ABORTED", 499);
   if (remaining < 100) fail("BUDGET_EXCEEDED", 429);
-  const response = await fetch(url, {
-    headers,
-    redirect: "error",
-    method: body ? "POST" : "GET",
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(body ? remaining : Math.min(remaining, 6000)),
-  });
+  const timeoutSignal = AbortSignal.timeout(body ? remaining : Math.min(remaining, 6000));
+  const combinedSignal = signal ? AbortSignal.any([timeoutSignal, signal]) : timeoutSignal;
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers,
+      redirect: "error",
+      method: body ? "POST" : "GET",
+      body: body ? JSON.stringify(body) : undefined,
+      signal: combinedSignal,
+    });
+  } catch (error) {
+    if (signal?.aborted) fail("ABORTED", 499);
+    throw error;
+  }
   if (!response.ok || !response.body) {
     await response.body?.cancel();
     throw new ProviderRejection(response.status);
@@ -224,14 +272,23 @@ async function request(
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    if ((length += value.length) > maxBytes) {
-      await reader.cancel();
-      throw new Error("Provider result too large");
+  try {
+    for (;;) {
+      if (signal?.aborted) {
+        await reader.cancel();
+        fail("ABORTED", 499);
+      }
+      const { value, done } = await reader.read();
+      if (done) break;
+      if ((length += value.length) > maxBytes) {
+        await reader.cancel();
+        throw new Error("Provider result too large");
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } catch (error) {
+    if (signal?.aborted) fail("ABORTED", 499);
+    throw error;
   }
   return z.record(z.unknown()).parse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
 }
@@ -634,6 +691,8 @@ export class Router {
         h,
         body,
         Math.min(budget.remaining(routeMs), !hosted && routeMs ? routeMs : 18000),
+        1_000_000,
+        options?.signal,
       );
     const h = headers(c, this.hooks);
     let raw: string,
@@ -731,6 +790,515 @@ export class Router {
         costMicrosUsd,
       },
     };
+  }
+  async runWithTools(
+    ws: string,
+    capability: Capability,
+    system: string,
+    user: string,
+    tools: readonly ToolSpec[],
+    executor: ToolExecutor,
+    options?: ToolRunOptions,
+  ): Promise<ToolRunResult | undefined> {
+    const budget = options?.budget ?? new Budget();
+    const chain = await this.chain(ws, capability, options?.override, options?.interactive ?? false);
+    for (const c of chain.slice(0, 4)) {
+      if (options?.signal?.aborted) return undefined;
+      if (localOnly() && c.connection_kind === "byok_api") continue;
+      try {
+        const result = await this.completeWithTools(
+          c,
+          capability,
+          system,
+          user,
+          tools,
+          executor,
+          budget,
+          c.routeMs,
+          options,
+        );
+        if (c.status !== "connected")
+          await rows(
+            ws,
+            "UPDATE ai_connections SET status='connected',last_error=NULL WHERE id=$1 AND revoked_at IS NULL",
+            [c.id],
+          );
+        return { ...result, connection: c };
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (options?.signal?.aborted || code === "ABORTED") return undefined;
+        if (code === "BUDGET_EXCEEDED" || code === "HANDOFF_IN_PROGRESS" || code === "TOO_MANY_LOCAL_RUNS")
+          continue;
+        const localUnavailable = isDesktopLocalCli(c) && error instanceof LocalCliValidationError;
+        await rows(
+          ws,
+          `UPDATE ai_connections SET status=$2,last_error=$3 WHERE id=$1 AND revoked_at IS NULL`,
+          [
+            c.id,
+            localUnavailable ? "disconnected" : "degraded",
+            code === "MODEL_PRICE_REQUIRED"
+              ? process.env.PRODSPAN_DESKTOP === "true"
+                ? "Enter estimated rates in the model’s connection settings."
+                : "Set PRODSPAN_MODEL_PRICES for this hosted model"
+              : localUnavailable
+                ? error.message
+                : "Invocation failed or returned an invalid response",
+          ],
+        );
+      }
+    }
+    return undefined;
+  }
+  private async completeWithTools(
+    c: Connection,
+    capability: Capability,
+    system: string,
+    user: string,
+    tools: readonly ToolSpec[],
+    executor: ToolExecutor,
+    budget: Budget,
+    routeMs?: number,
+    options?: ToolRunOptions,
+  ): Promise<{ raw: string; tokenUsage: Usage; toolTurns: number }> {
+    const signal = options?.signal;
+    if (signal?.aborted) fail("ABORTED", 499);
+    if (isBridge(c)) {
+      const prompt = system + "\n" + user;
+      budget.plan(prompt);
+      const remaining = budget.remaining(routeMs);
+      if (remaining < 5000) fail("BUDGET_EXCEEDED", 429);
+      const raw = await this.bridge.invoke(
+        c,
+        prompt,
+        capability,
+        remaining,
+        digest(system),
+        options?.interactive ?? false,
+        signal,
+      );
+      return { raw, tokenUsage: zeroUsage, toolTurns: 0 };
+    }
+    const p = c.provider_or_agent,
+      base = endpoint(p, c.endpoint_url);
+    const model =
+      c.default_model_id || (await this.probe(c, budget.remaining(routeMs)))[0] || fail("MISSING_MODEL");
+    const hosted = c.connection_kind === "byok_api";
+    const estimate = hosted ? c.estimated_prices : undefined;
+    const price = modelPrice(model, estimate);
+    if (hosted && !price) fail("MODEL_PRICE_REQUIRED", 422);
+    const h = headers(c, this.hooks);
+    const post = (suffix: string, body: unknown) =>
+      request(
+        base + suffix,
+        h,
+        body,
+        Math.min(budget.remaining(routeMs), !hosted && routeMs ? routeMs : 18000),
+        1_000_000,
+        signal,
+      );
+    const maxToolTurns = Math.min(Math.max(options?.maxToolTurns ?? 4, 0), 6);
+    const maxCallsPerTurn = Math.min(Math.max(options?.maxCallsPerTurn ?? 6, 1), 6);
+    const totalUsage: Usage = { ...zeroUsage };
+    const loops = new OscillationDetector();
+    let toolTurns = 0;
+
+    const chargeTurn = (
+      input: number,
+      cachedInput: number,
+      output: number,
+      writes: number,
+      limit: number,
+    ) => {
+      if (hosted && (!input || !output || output > limit)) fail("MISSING_USAGE", 502);
+      const clampedCached = Math.min(cachedInput, input);
+      const costMicrosUsd = price
+        ? Math.round(
+            (input - clampedCached + 0.25 * writes) * price[0] + clampedCached * price[1] + output * price[2],
+          )
+        : 0;
+      const turnUsage: Usage = {
+        input,
+        cachedInput: clampedCached,
+        cacheHitRate: input ? Math.min(1, clampedCached / input) : 0,
+        output,
+        costMicrosUsd,
+      };
+      budget.charge(turnUsage);
+      totalUsage.input += turnUsage.input;
+      totalUsage.output += turnUsage.output;
+      totalUsage.cachedInput += turnUsage.cachedInput;
+      totalUsage.cacheHitRate = totalUsage.input ? Math.min(1, totalUsage.cachedInput / totalUsage.input) : 0;
+      totalUsage.costMicrosUsd += turnUsage.costMicrosUsd;
+    };
+
+    const reserveOnError = (promptText: string, limit: number) => {
+      if (price && hosted) {
+        const maxInput = Buffer.byteLength(promptText) + 512;
+        budget.charge({
+          ...zeroUsage,
+          input: maxInput,
+          output: limit,
+          costMicrosUsd: Math.ceil(maxInput * Math.max(1.25 * price[0], price[1]) + limit * price[2]),
+        });
+      }
+    };
+
+    const parseToolArgs = (
+      rawArgs: unknown,
+    ): { ok: true; args: Record<string, unknown> } | { ok: false; error: string } => {
+      if (rawArgs === undefined || rawArgs === null || rawArgs === "") return { ok: true, args: {} };
+      if (typeof rawArgs === "string") {
+        try {
+          const parsed = JSON.parse(rawArgs);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            return { ok: false, error: "Tool arguments must be a JSON object." };
+          }
+          return { ok: true, args: parsed as Record<string, unknown> };
+        } catch {
+          return { ok: false, error: "Malformed JSON in tool arguments." };
+        }
+      }
+      if (typeof rawArgs === "object" && !Array.isArray(rawArgs)) {
+        return { ok: true, args: rawArgs as Record<string, unknown> };
+      }
+      return { ok: false, error: "Tool arguments must be an object." };
+    };
+
+    const executeBatch = async (
+      calls: Array<{ id: string; name: string; rawArgs: unknown }>,
+    ): Promise<{
+      results: Array<{ id: string; name: string; output: string; isError: boolean }>;
+      oscillating: boolean;
+    }> => {
+      toolTurns++;
+      const results: Array<{ id: string; name: string; output: string; isError: boolean }> = [];
+      const actionTrace: unknown[] = [];
+      const stateTrace: unknown[] = [];
+      for (let i = 0; i < calls.length; i++) {
+        if (signal?.aborted) fail("ABORTED", 499);
+        const call = calls[i]!;
+        if (i >= maxCallsPerTurn) {
+          const output = JSON.stringify({
+            ok: false,
+            error: "CALL_CAP_EXCEEDED",
+            message: "Maximum tool calls per turn exceeded. Summarize with the results gathered so far.",
+          });
+          results.push({ id: call.id, name: call.name, output, isError: true });
+          actionTrace.push({ name: call.name, capped: true });
+          stateTrace.push({ name: call.name, error: "CALL_CAP_EXCEEDED" });
+          continue;
+        }
+        const parsed = parseToolArgs(call.rawArgs);
+        if (!parsed.ok) {
+          const output = JSON.stringify({
+            ok: false,
+            error: "INVALID_TOOL_ARGS",
+            message: parsed.error,
+          });
+          results.push({ id: call.id, name: call.name, output, isError: true });
+          actionTrace.push({ name: call.name, parseError: parsed.error });
+          stateTrace.push({ name: call.name, error: "INVALID_TOOL_ARGS" });
+          continue;
+        }
+        actionTrace.push({ name: call.name, args: canonical(parsed.args) });
+        try {
+          const executed = await executor({ id: call.id, name: call.name, args: parsed.args });
+          if (signal?.aborted) fail("ABORTED", 499);
+          const boundedOutput = executed.output.slice(0, 16000);
+          results.push({
+            id: call.id,
+            name: call.name,
+            output: boundedOutput,
+            isError: !!executed.isError,
+          });
+          stateTrace.push({
+            name: call.name,
+            isError: !!executed.isError,
+            hash: digest(boundedOutput.slice(0, 2000)),
+          });
+        } catch (error) {
+          if (signal?.aborted || (error as { code?: string }).code === "ABORTED") fail("ABORTED", 499);
+          const output = JSON.stringify({
+            ok: false,
+            error: "TOOL_ERROR",
+            message:
+              error instanceof Error && error.message === "BUDGET_EXCEEDED"
+                ? "Tool step budget reached. Synthesize the final answer now."
+                : "Tool execution failed.",
+          });
+          results.push({ id: call.id, name: call.name, output, isError: true });
+          stateTrace.push({ name: call.name, error: "TOOL_ERROR" });
+        }
+      }
+      const oscillating = loops.observe(actionTrace, stateTrace);
+      return { results, oscillating };
+    };
+
+    let forceFinal = false;
+
+    if (p === "anthropic") {
+      const anthropicTools = tools.map((t) => ({
+        name: t.name,
+        description: t.description,
+        input_schema: t.parameters,
+      }));
+      const messages: Array<Record<string, unknown>> = [{ role: "user", content: user }];
+      for (let turn = 0; turn <= maxToolTurns; turn++) {
+        if (signal?.aborted) fail("ABORTED", 499);
+        const allowTools =
+          turn < maxToolTurns && anthropicTools.length > 0 && !forceFinal && budget.remainingSteps > 1;
+        const promptSnapshot = system + "\n" + JSON.stringify(messages);
+        const limit = budget.plan(promptSnapshot, model, estimate);
+        let r: Record<string, unknown>;
+        try {
+          r = await post("/messages", {
+            model,
+            max_tokens: limit,
+            system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+            messages,
+            ...(allowTools ? { tools: anthropicTools } : {}),
+          });
+          const u = usage.parse(r.usage ?? {});
+          const writes = asCount(u.cache_creation_input_tokens);
+          const cachedInput = asCount(u.cache_read_input_tokens);
+          const input = asCount(u.input_tokens) + cachedInput + writes;
+          const output = asCount(u.output_tokens);
+          chargeTurn(input, cachedInput, output, writes, limit);
+        } catch (error) {
+          if ((error as { code?: string }).code !== "ABORTED") reserveOnError(promptSnapshot, limit);
+          throw error;
+        }
+        const blocks = z.array(z.record(z.unknown())).min(1).parse(r.content);
+        const toolUses = blocks.filter(
+          (b) => b.type === "tool_use" && typeof b.id === "string" && typeof b.name === "string",
+        );
+        if (toolUses.length > 0 && allowTools) {
+          messages.push({ role: "assistant", content: blocks });
+          const { results, oscillating } = await executeBatch(
+            toolUses.map((b) => ({ id: String(b.id), name: String(b.name), rawArgs: b.input })),
+          );
+          const userContent: Array<Record<string, unknown>> = results.map((res) => ({
+            type: "tool_result",
+            tool_use_id: res.id,
+            content: res.output,
+            ...(res.isError ? { is_error: true } : {}),
+          }));
+          if (oscillating) {
+            forceFinal = true;
+            userContent.push({
+              type: "text",
+              text: "Repeated tool calls detected. Provide your final answer now using the tool results already gathered.",
+            });
+          }
+          messages.push({ role: "user", content: userContent });
+          continue;
+        }
+        return { raw: extractAnthropicText(r.content), tokenUsage: totalUsage, toolTurns };
+      }
+      throw new Error("Tool loop did not converge");
+    }
+
+    if (p === "google_gemini") {
+      const geminiModel = normalizeModelId(p, model);
+      const geminiTools = tools.length
+        ? [
+            {
+              functionDeclarations: tools.map((t) => ({
+                name: t.name,
+                description: t.description,
+                parameters: geminiParameters(t.parameters),
+              })),
+            },
+          ]
+        : undefined;
+      const contents: Array<Record<string, unknown>> = [{ role: "user", parts: [{ text: user }] }];
+      for (let turn = 0; turn <= maxToolTurns; turn++) {
+        if (signal?.aborted) fail("ABORTED", 499);
+        const allowTools = turn < maxToolTurns && !!geminiTools && !forceFinal && budget.remainingSteps > 1;
+        const promptSnapshot = system + "\n" + JSON.stringify(contents);
+        const limit = budget.plan(promptSnapshot, model, estimate);
+        let r: Record<string, unknown>;
+        try {
+          r = await post("/models/" + encodeURIComponent(geminiModel) + ":generateContent", {
+            systemInstruction: { parts: [{ text: system }] },
+            contents,
+            ...(allowTools ? { tools: geminiTools } : {}),
+            generationConfig: {
+              maxOutputTokens: limit,
+              ...(!allowTools && options?.jsonMode ? { responseMimeType: "application/json" } : {}),
+            },
+          });
+          const u = usage.parse(r.usageMetadata ?? {});
+          const input = asCount(u.promptTokenCount);
+          const cachedInput = asCount(u.cachedContentTokenCount);
+          budget.recordThinking(asCount(u.thoughtsTokenCount));
+          const output = asCount(u.candidatesTokenCount) + asCount(u.thoughtsTokenCount);
+          chargeTurn(input, cachedInput, output, 0, limit);
+        } catch (error) {
+          if ((error as { code?: string }).code !== "ABORTED") reserveOnError(promptSnapshot, limit);
+          throw error;
+        }
+        const candidates = z
+          .array(z.object({ content: z.object({ parts: z.array(z.record(z.unknown())).min(1) }) }))
+          .min(1)
+          .parse(r.candidates);
+        const modelParts = candidates[0]!.content.parts;
+        const fnCalls = modelParts.filter(
+          (part) =>
+            part.functionCall &&
+            typeof part.functionCall === "object" &&
+            !Array.isArray(part.functionCall) &&
+            typeof (part.functionCall as Record<string, unknown>).name === "string",
+        );
+        if (fnCalls.length > 0 && allowTools) {
+          // Preserve all raw model parts verbatim (including thoughtSignature).
+          contents.push({ role: "model", parts: modelParts });
+          const { results, oscillating } = await executeBatch(
+            fnCalls.map((part, idx) => {
+              const fc = part.functionCall as Record<string, unknown>;
+              return {
+                id: `gemini_call_${turn}_${idx}`,
+                name: String(fc.name),
+                rawArgs: fc.args ?? {},
+              };
+            }),
+          );
+          const responseParts: Array<Record<string, unknown>> = results.map((res) => ({
+            functionResponse: {
+              name: res.name,
+              response: { result: res.output, ...(res.isError ? { error: true } : {}) },
+            },
+          }));
+          if (oscillating) {
+            forceFinal = true;
+            responseParts.push({
+              text: "Repeated tool calls detected. Provide your final answer now using the tool results already gathered.",
+            });
+          }
+          contents.push({ role: "user", parts: responseParts });
+          continue;
+        }
+        return { raw: extractGeminiText(r.candidates), tokenUsage: totalUsage, toolTurns };
+      }
+      throw new Error("Tool loop did not converge");
+    }
+
+    // OpenAI, OpenRouter, and OpenAI-compatible local servers
+    const openaiTools = tools.map((t) => ({
+      type: "function" as const,
+      function: { name: t.name, description: t.description, parameters: t.parameters },
+    }));
+    const messages: Array<Record<string, unknown>> = [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ];
+    let toolsDisabledByServer = false;
+    for (let turn = 0; turn <= maxToolTurns; turn++) {
+      if (signal?.aborted) fail("ABORTED", 499);
+      const allowTools =
+        turn < maxToolTurns &&
+        openaiTools.length > 0 &&
+        !forceFinal &&
+        !toolsDisabledByServer &&
+        budget.remainingSteps > 1;
+      const promptSnapshot = JSON.stringify(messages);
+      const limit = budget.plan(promptSnapshot, model, estimate);
+      const buildBody = (withTools: boolean) => ({
+        model,
+        messages,
+        ...(usesMaxCompletionTokens(p, model) ? { max_completion_tokens: limit } : { max_tokens: limit }),
+        ...(withTools ? { tools: openaiTools, tool_choice: "auto" } : {}),
+        ...(!withTools && options?.jsonMode ? { response_format: { type: "json_object" } } : {}),
+      });
+      let r: Record<string, unknown>;
+      try {
+        r = await post("/chat/completions", buildBody(allowTools)).catch((error) => {
+          if (
+            hosted ||
+            !allowTools ||
+            !(error instanceof ProviderRejection) ||
+            ![400, 422].includes(error.status)
+          )
+            throw error;
+          toolsDisabledByServer = true;
+          budget.plan(promptSnapshot, model, estimate);
+          return post("/chat/completions", buildBody(false));
+        });
+        const u = usage.parse(r.usage ?? {});
+        const input = asCount(u.prompt_tokens);
+        const cachedInput = asCount(usage.parse(u.prompt_tokens_details ?? {}).cached_tokens);
+        budget.recordThinking(asCount(usage.parse(u.completion_tokens_details ?? {}).reasoning_tokens));
+        const output = asCount(u.completion_tokens);
+        chargeTurn(input, cachedInput, output, 0, limit);
+      } catch (error) {
+        if ((error as { code?: string }).code !== "ABORTED") reserveOnError(promptSnapshot, limit);
+        throw error;
+      }
+      const choices = z
+        .array(
+          z.object({
+            message: z
+              .object({
+                content: z.string().max(50000).nullish(),
+                tool_calls: z
+                  .array(
+                    z
+                      .object({
+                        id: z.string().optional(),
+                        type: z.string().optional(),
+                        function: z
+                          .object({
+                            name: z.string(),
+                            arguments: z.unknown().optional(),
+                          })
+                          .passthrough(),
+                      })
+                      .passthrough(),
+                  )
+                  .optional(),
+              })
+              .passthrough(),
+          }),
+        )
+        .min(1)
+        .parse(r.choices);
+      const msg = choices[0]!.message;
+      const toolCalls = msg.tool_calls ?? [];
+      if (toolCalls.length > 0 && allowTools && !toolsDisabledByServer) {
+        messages.push({
+          role: "assistant",
+          content: msg.content ?? null,
+          tool_calls: toolCalls,
+        });
+        const { results, oscillating } = await executeBatch(
+          toolCalls.map((tc, idx) => ({
+            id: tc.id || `call_${turn}_${idx}`,
+            name: tc.function.name,
+            rawArgs: tc.function.arguments ?? "{}",
+          })),
+        );
+        for (const res of results) {
+          messages.push({
+            role: "tool",
+            tool_call_id: res.id,
+            content: res.output,
+          });
+        }
+        if (oscillating) {
+          forceFinal = true;
+          messages.push({
+            role: "user",
+            content:
+              "Repeated tool calls detected. Provide your final answer now using the tool results already gathered.",
+          });
+        }
+        continue;
+      }
+      const content = typeof msg.content === "string" ? msg.content : "";
+      if (!content.trim()) throw new Error("Provider returned empty content");
+      return { raw: content, tokenUsage: totalUsage, toolTurns };
+    }
+    throw new Error("Tool loop did not converge");
   }
 }
 export async function translate(router: Router, ws: string, text: string) {
