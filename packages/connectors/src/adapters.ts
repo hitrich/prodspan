@@ -1,8 +1,105 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import type { SignalInput } from "@prodspan/sdk";
+import { publicUrl } from "@prodspan/security/ssrf";
 import { parse } from "csv-parse/sync";
 import { sha } from "./scrubber.js";
 import { transcript } from "./transcript.js";
+
+const POSTHOG_SECRET_RE =
+  /AKIA[0-9A-Z]{16}|gh[pousr]_[\w]{24,}|ph[xc]_[\w-]{10,}|[rs]k_(?:live|test)_\w{16,}|sk-[\w-]{20,}|xox[baprs]-[\w-]{10,}|ps_(?:ing|qry|mcp|adm|brg)_[\w-]{12,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|Bearer\s+\S+|https?:\/\/[^\s/]{1,256}:[^\s/]{1,256}@|(?:password|passwd|api[_-]?key|token|secret|access_key|auth_code|code)\s*[=:]\s*\S+/gi;
+const POSTHOG_EMAIL_RE = /[\w.%+-]{1,128}@[\w.-]{1,253}\.[a-z]{2,64}\b/gi;
+const POSTHOG_SSN_RE = /\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b/g;
+const POSTHOG_PHONE_RE = /\+\d[\d ().-]{8,22}\d|\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g;
+const POSTHOG_IP_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b|(?<!\w)[a-f\d:]{2,45}(?!\w)/gi;
+const POSTHOG_HOST_RE = /^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$/i;
+
+export function scrubPostHogValue(raw: unknown, maxLen = 512): string {
+  const str = typeof raw === "string" ? raw : typeof raw === "number" ? String(raw) : "";
+  if (!str) return "";
+  return str
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(POSTHOG_SECRET_RE, "[REDACTED_SECRET]")
+    .replace(POSTHOG_EMAIL_RE, "[REDACTED_EMAIL]")
+    .replace(POSTHOG_SSN_RE, "[REDACTED_SSN]")
+    .replace(POSTHOG_PHONE_RE, "[REDACTED_PHONE]")
+    .replace(POSTHOG_IP_RE, (v) => (isIP(v) ? "[REDACTED_IP]" : v))
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function cleanPostHogPathname(rawPath: unknown): string {
+  if (typeof rawPath !== "string" || !rawPath.trim()) return "";
+  // Strip any raw query string or fragment before decoding segments.
+  const withoutQueryOrHash = rawPath.trim().split(/[?#]/, 1)[0] ?? "";
+  if (!withoutQueryOrHash) return "";
+  // Decode percent-encoding safely so encoded ?query, #hash, emails, or tokens cannot slip through.
+  let decoded = withoutQueryOrHash;
+  try {
+    decoded = decodeURIComponent(withoutQueryOrHash);
+  } catch {
+    /* Keep original string if malformed percent-encoding. */
+  }
+  const strippedAgain = (decoded.split(/[?#]/, 1)[0] ?? "").trim();
+  if (!strippedAgain) return "";
+  const normalized = strippedAgain.startsWith("/") ? strippedAgain : "/" + strippedAgain;
+  const cleaned = normalized
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(POSTHOG_SECRET_RE, "[REDACTED_SECRET]")
+    .replace(POSTHOG_EMAIL_RE, "[REDACTED_EMAIL]")
+    .replace(POSTHOG_SSN_RE, "[REDACTED_SSN]")
+    .slice(0, 512);
+  return cleaned.startsWith("/") ? cleaned : "/" + cleaned;
+}
+
+/**
+ * Extract a validated public HTTPS origin from PostHog $current_url or $host.
+ * Rejects HTTP, localhost, private/internal IPs, non-standard ports, and userinfo.
+ */
+export function extractSafePostHogOrigin(rawUrl: unknown, rawHost?: unknown): string | null {
+  if (typeof rawUrl === "string" && rawUrl.trim()) {
+    try {
+      const parsed = publicUrl(rawUrl.trim());
+      if (parsed.protocol === "https:") return parsed.origin;
+    } catch {
+      /* Fall back to $host if $current_url is malformed or non-public. */
+    }
+  }
+  if (typeof rawHost === "string") {
+    const host = rawHost.trim().replace(/\.$/, "");
+    if (host && POSTHOG_HOST_RE.test(host)) {
+      try {
+        const parsed = publicUrl("https://" + host);
+        if (parsed.protocol === "https:") return parsed.origin;
+      } catch {
+        /* Host is not a public domain. */
+      }
+    }
+  }
+  return null;
+}
+
+export function extractSafePostHogUrl(
+  rawUrl: unknown,
+  rawHost?: unknown,
+  rawPathname?: unknown,
+): { origin: string | null; url: string | null; pathname: string } {
+  const origin = extractSafePostHogOrigin(rawUrl, rawHost);
+  let rawPathFromUrl = "";
+  if (typeof rawUrl === "string" && rawUrl.trim()) {
+    try {
+      rawPathFromUrl = new URL(rawUrl.trim()).pathname;
+    } catch {
+      /* URL is optional. */
+    }
+  }
+  const pathname = cleanPostHogPathname(
+    typeof rawPathname === "string" && rawPathname.trim() ? rawPathname : rawPathFromUrl,
+  );
+  const url = origin ? (origin + (pathname || "/")).slice(0, 1024) : null;
+  return { origin, url, pathname };
+}
 
 export type ObjectRow = Record<string, unknown>;
 export function object(value: unknown): ObjectRow {
@@ -260,49 +357,126 @@ export function normalizeWebhook(provider: string, raw: unknown): SignalInput[] 
       signal.attributes = { "slack.channel": string(event.channel) };
       break;
     case "posthog": {
-      const name = string(p.event ?? p.name);
-      let location = "";
-      try {
-        location = new URL(string(props.$current_url)).pathname;
-      } catch {
-        /* URL is optional. */
-      }
-      signal = base(name, location, "posthog", id);
-      signal.signal_category = "quantitative";
-      const rage = /rage.?click/i.test(name),
-        drop = /drop.?off/i.test(name),
-        vital = name === "$web_vitals";
-      if (name === "$pageview" && !props.funnel_step) return [];
-      const friction = rage || drop || /dead.?click|error/i.test(name);
-      signal.signal_type = rage
-        ? "rage_click"
-        : drop
-          ? "funnel_dropoff"
-          : vital
-            ? "latency_cls_spike"
-            : friction
-              ? "ux_friction"
-              : "feature_adoption";
-      signal.facet_type = vital ? "latency_cls" : friction ? "friction" : "adoption";
-      signal.attributes = { user_id: string(p.distinct_id) };
-      const route = string(props.$pathname ?? location).replace(
-        /\/(?:[0-9]{2,}|[0-9a-f-]{32,36})(?=\/|$)/gi,
-        "/:id",
+      const name = string(p.event ?? p.name).trim();
+      if (!name) return [];
+      const { origin, url: safeUrl, pathname } = extractSafePostHogUrl(
+        props.$current_url,
+        props.$host,
+        props.$pathname,
       );
+      const route = pathname.replace(/\/(?:[0-9]{2,}|[0-9a-f-]{32,36})(?=\/|$)/gi, "/:id");
+
+      const isException = name === "$exception";
+      const isSurvey = name === "$survey sent";
+      const isPageview = name === "$pageview";
+      const rage = /rage.?click/i.test(name);
+      const drop = /drop.?off/i.test(name);
+      const vital = name === "$web_vitals";
+      const friction =
+        isException || rage || drop || /dead.?click|error|crash|fail/i.test(name);
+
+      // Extract scrubbed exception metadata if present
+      const firstExc = Array.isArray(props.$exception_list) && props.$exception_list.length
+        ? object(props.$exception_list[0])
+        : undefined;
+      const excType = isException
+        ? scrubPostHogValue(props.$exception_type ?? firstExc?.type, 160)
+        : "";
+      const excMessage = isException
+        ? scrubPostHogValue(props.$exception_message ?? firstExc?.value, 512)
+        : "";
+
+      // Extract scrubbed survey response if present
+      let rawSurveyResp: unknown = props.$survey_response;
+      if (rawSurveyResp === undefined && isSurvey) {
+        const respKey = Object.keys(props).find((k) => /^\$survey_response_\d+$/.test(k));
+        if (respKey) rawSurveyResp = props[respKey];
+      }
+      const surveyRespStr = Array.isArray(rawSurveyResp)
+        ? rawSurveyResp.map((v) => string(v)).join(", ")
+        : rawSurveyResp;
+      const surveyResponse = isSurvey ? scrubPostHogValue(surveyRespStr, 512) : "";
+      const surveyName = isSurvey ? scrubPostHogValue(props.$survey_name, 120) : "";
+      const elText = scrubPostHogValue(props.$el_text, 256);
+
+      const title = isException
+        ? scrubPostHogValue([name, excType, excMessage].filter(Boolean).join(": "), 300) || "$exception"
+        : isSurvey
+          ? scrubPostHogValue(surveyName ? `${name}: ${surveyName}` : name, 300) || "$survey sent"
+          : isPageview
+            ? scrubPostHogValue(route ? `$pageview ${route}` : name, 300) || "$pageview"
+            : scrubPostHogValue(name, 300) || "posthog_event";
+
+      const bodyParts = isException
+        ? [excType, excMessage, safeUrl || route]
+        : isSurvey
+          ? [surveyResponse, safeUrl || route]
+          : isPageview
+            ? [safeUrl || route || "/"]
+            : [elText, safeUrl || route];
+      const bodyText = bodyParts.filter(Boolean).join(" — ");
+
+      signal = base(title, bodyText, "posthog", id);
+      signal.signal_category = isSurvey ? "qualitative" : "quantitative";
+      signal.signal_type = isSurvey
+        ? "nps_csat_feedback"
+        : rage
+          ? "rage_click"
+          : drop
+            ? "funnel_dropoff"
+            : vital
+              ? "latency_cls_spike"
+              : friction
+                ? "ux_friction"
+                : "feature_adoption";
+      signal.facet_type = isSurvey
+        ? "feedback"
+        : vital
+          ? "latency_cls"
+          : friction
+            ? "friction"
+            : "adoption";
+      if (isException) {
+        signal.severity = "high";
+        signal.classification = { friction_category: "bug_crash" };
+      } else if (rage || /dead.?click/i.test(name)) {
+        signal.severity = "medium";
+      } else if (isPageview) {
+        signal.severity = "info";
+      }
+
+      const attrs: Record<string, string> = {
+        user_id: string(p.distinct_id),
+        "posthog.event": scrubPostHogValue(name, 128),
+      };
+      if (origin) attrs["posthog.origin"] = origin;
+      if (safeUrl) attrs["posthog.url"] = safeUrl;
+      if (excType) attrs["posthog.exception_type"] = excType;
+      if (excMessage) attrs["posthog.exception_message"] = excMessage;
+      if (surveyResponse) attrs["posthog.survey_response"] = surveyResponse;
+      if (elText) attrs["posthog.el_text"] = elText;
+      signal.attributes = attrs;
+
+      const errorSig = isException ? (excType || excMessage || name).slice(0, 256) : undefined;
       signal.context = {
         route_template: route.slice(0, 256),
-        session_id: string(props.$session_id),
-        funnel_name: string(props.funnel_name),
-        funnel_step: string(props.funnel_step),
+        session_id: scrubPostHogValue(props.$session_id, 128),
+        funnel_name: scrubPostHogValue(props.funnel_name, 128),
+        funnel_step: scrubPostHogValue(props.funnel_step, 128),
+        ...(errorSig ? { error_signature: errorSig } : {}),
       };
-      if (vital)
+      if (vital) {
+        const cls = Number(props.$web_vitals_CLS_value ?? 0);
+        const inp = Number(props.$web_vitals_INP_value ?? props.$web_vitals_LCP_value ?? 0);
         signal.metrics = {
-          cls_score: Number(props.$web_vitals_CLS_value ?? 0),
-          latency_ms: Number(props.$web_vitals_INP_value ?? 0),
+          cls_score: Number.isFinite(cls) ? cls : 0,
+          latency_ms: Number.isFinite(inp) ? inp : 0,
         };
-      if (props.funnel_step)
+      }
+      if (props.funnel_step) {
         signal.metrics = { ...signal.metrics, funnel_completed: props.funnel_completed === true ? 1 : 0 };
-      signal.actor = { account_id: string(object(props.$groups).company) };
+      }
+      signal.actor = { account_id: scrubPostHogValue(object(props.$groups).company, 128) };
       break;
     }
     default:

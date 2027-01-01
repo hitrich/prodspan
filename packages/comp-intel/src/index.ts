@@ -14,6 +14,7 @@ import { diffLines } from "diff";
 import { z } from "zod";
 
 export * from "./crawler.js";
+export * from "./site-index.js";
 
 const hash = (v: Buffer | string) => createHash("sha256").update(v).digest("hex");
 function canonicalJson(value: unknown, depth = 0): unknown {

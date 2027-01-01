@@ -83,3 +83,125 @@ it("uses Unicode boundaries and overlap matching, preserving meaningful aliases"
   );
   expect([...matches("Flux. Workflow. Did not switch to Linear.")]).toEqual(["flow"]);
 });
+
+it("preserves scrubbed public HTTPS origin/url from PostHog and never stores query strings, secrets, or emails", () => {
+  const pageview = normalizeWebhook("posthog", {
+    id: "evt-pv-1",
+    event: "$pageview",
+    timestamp: "2027-01-01T10:00:00.000Z",
+    distinct_id: "user-42",
+    properties: {
+      $current_url:
+        "https://app.acme.com/billing/12345?token=secret_tok_999&email=victim@acme.com&code=123#frag",
+      $pathname: "/billing/12345?token=leak_in_path#bad",
+      $session_id: "sess-1",
+    },
+  });
+  expect(pageview).toHaveLength(1);
+  const pv = pageview[0]!;
+  expect(pv.signal_type).toBe("feature_adoption");
+  expect(pv.facet_type).toBe("adoption");
+  expect(pv.severity).toBe("info");
+  expect(pv.attributes?.["posthog.origin"]).toBe("https://app.acme.com");
+  expect(pv.attributes?.["posthog.url"]).toBe("https://app.acme.com/billing/12345");
+  expect(pv.attributes?.["posthog.event"]).toBe("$pageview");
+  expect(pv.context?.route_template).toBe("/billing/:id");
+  const serializedPv = JSON.stringify(pv);
+  expect(serializedPv).not.toContain("secret_tok_999");
+  expect(serializedPv).not.toContain("victim@acme.com");
+  expect(serializedPv).not.toContain("code=123");
+  expect(serializedPv).not.toContain("leak_in_path");
+  expect(serializedPv).not.toContain("#frag");
+  expect(serializedPv).not.toContain("#bad");
+  // Passes OpenProductSignalV1Schema & scrubber cleanly
+  const scrubbedPv = scrub(OpenProductSignalV1Schema.parse(pv), "ws-test");
+  expect(scrubbedPv.attributes["posthog.origin"]).toBe("https://app.acme.com");
+  expect(scrubbedPv.attributes["posthog.url"]).toBe("https://app.acme.com/billing/12345");
+
+  // Encoded secrets/emails in pathname are also scrubbed
+  const encodedPath = normalizeWebhook("posthog", {
+    id: "evt-pv-2",
+    event: "$pageview",
+    timestamp: "2027-01-01T10:01:00.000Z",
+    distinct_id: "user-43",
+    properties: {
+      $current_url: "https://app.acme.com/users/victim%40acme.com/reset%3Ftoken%3Dsecret123",
+    },
+  })[0]!;
+  expect(JSON.stringify(encodedPath)).not.toContain("victim@acme.com");
+  expect(JSON.stringify(encodedPath)).not.toContain("secret123");
+
+  // Non-public or HTTP origins are NOT stored as posthog.origin / posthog.url
+  const unsafeUrls = [
+    "http://localhost:3000/dashboard?token=abc",
+    "http://127.0.0.1/admin",
+    "https://169.254.169.254/latest/meta-data/",
+    "http://app.acme.com/login?token=abc",
+  ];
+  for (const [idx, unsafeUrl] of unsafeUrls.entries()) {
+    const res = normalizeWebhook("posthog", {
+      id: "evt-unsafe-" + idx,
+      event: "button_clicked",
+      timestamp: "2027-01-01T10:02:00.000Z",
+      distinct_id: "u",
+      properties: { $current_url: unsafeUrl },
+    })[0]!;
+    expect(res.attributes?.["posthog.origin"]).toBeUndefined();
+    expect(res.attributes?.["posthog.url"]).toBeUndefined();
+    expect(JSON.stringify(res)).not.toContain("token=abc");
+  }
+
+  // Fallback to public $host when $current_url is absent
+  const hostOnly = normalizeWebhook("posthog", {
+    id: "evt-host-1",
+    event: "checkout_started",
+    timestamp: "2027-01-01T10:03:00.000Z",
+    distinct_id: "u",
+    properties: { $host: "app.acme.com", $pathname: "/checkout", $el_text: "Pay now alice@acme.com" },
+  })[0]!;
+  expect(hostOnly.attributes?.["posthog.origin"]).toBe("https://app.acme.com");
+  expect(hostOnly.attributes?.["posthog.url"]).toBe("https://app.acme.com/checkout");
+  expect(hostOnly.attributes?.["posthog.el_text"]).toContain("Pay now");
+  expect(hostOnly.attributes?.["posthog.el_text"]).not.toContain("alice@acme.com");
+});
+
+it("normalizes PostHog $exception and $survey sent with scrubbing and proper severity/facet", () => {
+  const exc = normalizeWebhook("posthog", {
+    id: "evt-exc-1",
+    event: "$exception",
+    timestamp: "2027-01-01T10:05:00.000Z",
+    distinct_id: "u1",
+    properties: {
+      $current_url: "https://app.acme.com/checkout?token=secret",
+      $exception_type: "TypeError",
+      $exception_message: "Cannot read properties of undefined for Bearer phx_supersecret123 alice@acme.com",
+    },
+  })[0]!;
+  expect(exc.signal_type).toBe("ux_friction");
+  expect(exc.facet_type).toBe("friction");
+  expect(exc.severity).toBe("high");
+  expect(exc.classification?.friction_category).toBe("bug_crash");
+  expect(exc.context?.error_signature).toBe("TypeError");
+  expect(exc.attributes?.["posthog.exception_type"]).toBe("TypeError");
+  expect(exc.attributes?.["posthog.exception_message"]).not.toContain("phx_supersecret123");
+  expect(exc.attributes?.["posthog.exception_message"]).not.toContain("alice@acme.com");
+  expect(OpenProductSignalV1Schema.safeParse(exc).success).toBe(true);
+
+  const survey = normalizeWebhook("posthog", {
+    id: "evt-surv-1",
+    event: "$survey sent",
+    timestamp: "2027-01-01T10:06:00.000Z",
+    distinct_id: "u2",
+    properties: {
+      $current_url: "https://app.acme.com/settings",
+      $survey_name: "Onboarding NPS",
+      $survey_response: "Love it, contact bob@acme.com for SSO",
+    },
+  })[0]!;
+  expect(survey.signal_category).toBe("qualitative");
+  expect(survey.signal_type).toBe("nps_csat_feedback");
+  expect(survey.facet_type).toBe("feedback");
+  expect(survey.attributes?.["posthog.survey_response"]).toContain("Love it");
+  expect(survey.attributes?.["posthog.survey_response"]).not.toContain("bob@acme.com");
+  expect(OpenProductSignalV1Schema.safeParse(survey).success).toBe(true);
+});

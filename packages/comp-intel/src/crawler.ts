@@ -145,7 +145,7 @@ export async function crawl(input: CrawlInput): Promise<CrawlOutput> {
     for (const origin of active) locks.delete(origin);
   }
 }
-export async function crawlerRpc<T>(base: string | undefined, body: object): Promise<T> {
+export async function crawlerRpc<T>(base: string | undefined, body: object, signal?: AbortSignal): Promise<T> {
   // Personal workspaces run the same public-URL, redirect and robots checks in
   // the desktop utility process without opening an RPC listener.
   if (process.env.PRODSPAN_DESKTOP === "true" && base === "desktop:public-crawl") {
@@ -158,7 +158,7 @@ export async function crawlerRpc<T>(base: string | undefined, body: object): Pro
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + key },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(60000),
+    signal: signal ? AbortSignal.any([AbortSignal.timeout(60000), signal]) : AbortSignal.timeout(60000),
     redirect: "error",
   });
   if (!res.ok) throw Object.assign(new Error("Crawler rejected request"), { statusCode: res.status });

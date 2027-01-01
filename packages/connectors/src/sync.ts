@@ -2,7 +2,7 @@ import { withWorkspace } from "@prodspan/db";
 import { decrypt, encrypt } from "@prodspan/security";
 import { EgressError, safeRequest } from "@prodspan/security/ssrf";
 import { Queue, Worker } from "bullmq";
-import { normalizeWebhook, type ObjectRow, object } from "./adapters.js";
+import { extractSafePostHogOrigin, normalizeWebhook, type ObjectRow, object } from "./adapters.js";
 import {
   type HttpRequester,
   isValidGitHubRepo,
@@ -27,6 +27,9 @@ type Config = {
   region?: "eu" | "us";
   surface_slug?: string;
   poll_interval_sec?: number;
+  events?: string[];
+  include_pageviews?: boolean;
+  detected_origin?: string;
 };
 type Connector = {
   id: string;
@@ -71,6 +74,79 @@ export class ConnectorSyncError extends Error {
 const POSTHOG_UUID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
 const POSTHOG_TS_RE =
   /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:(Z)|([+-])(\d{2}):?(\d{2}))?$/;
+
+export const POSTHOG_DEFAULT_EVENTS = [
+  "$exception",
+  "$rageclick",
+  "$deadclick",
+  "$web_vitals",
+  "funnel_dropoff",
+  "$survey sent",
+] as const;
+export const POSTHOG_PAGEVIEW_CAP = 250;
+export const POSTHOG_MAX_CUSTOM_EVENTS = 25;
+export const POSTHOG_INITIAL_SYNC_DAYS = 30;
+export const POSTHOG_EVENT_NAME_RE = /^[$A-Za-z0-9][A-Za-z0-9 _.:/-]{0,127}$/;
+
+export function isValidPostHogEventName(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (value.trim() !== value || !POSTHOG_EVENT_NAME_RE.test(value)) return false;
+  if (value.includes("--") || value.includes("//")) return false;
+  return true;
+}
+
+export function validatePostHogEvents(events: unknown): string[] | undefined {
+  if (events === undefined || events === null) return undefined;
+  if (!Array.isArray(events)) {
+    throw new ConnectorSyncError("config", "PostHog events filter must be an array.");
+  }
+  if (events.length > POSTHOG_MAX_CUSTOM_EVENTS) {
+    throw new ConnectorSyncError(
+      "config",
+      `PostHog events filter supports at most ${POSTHOG_MAX_CUSTOM_EVENTS} event names.`,
+    );
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of events) {
+    if (!isValidPostHogEventName(item)) {
+      throw new ConnectorSyncError("config", "Invalid PostHog event name in connector configuration.");
+    }
+    if (!seen.has(item)) {
+      seen.add(item);
+      out.push(item);
+    }
+  }
+  return out.length ? out : undefined;
+}
+
+function sqlQuoteEventName(name: string): string {
+  if (!isValidPostHogEventName(name)) {
+    throw new ConnectorSyncError("config", "Invalid PostHog event name in connector configuration.");
+  }
+  return `'${name.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+}
+
+export function buildPostHogEventFilter(
+  config: Pick<Config, "events" | "include_pageviews">,
+  allowPageviewsNow: boolean,
+): string | null {
+  const customEvents = validatePostHogEvents(config.events);
+  if (customEvents) {
+    const nonPageviews = customEvents.filter((e) => e !== "$pageview");
+    const wantsPageview =
+      config.include_pageviews === true ||
+      (config.include_pageviews !== false && customEvents.includes("$pageview"));
+    const active = wantsPageview && allowPageviewsNow ? [...nonPageviews, "$pageview"] : nonPageviews;
+    if (!active.length) return null;
+    return `event IN (${active.map(sqlQuoteEventName).join(",")})`;
+  }
+  const wantsPageview = config.include_pageviews !== false && allowPageviewsNow;
+  const builtIns: string[] = wantsPageview
+    ? [...POSTHOG_DEFAULT_EVENTS, "$pageview"]
+    : [...POSTHOG_DEFAULT_EVENTS];
+  return `(event IN (${builtIns.map(sqlQuoteEventName).join(",")}) OR (NOT startsWith(event, '$') AND event != ''))`;
+}
 
 /**
  * Parse a PostHog/ClickHouse timestamp into canonical 6-digit UTC ISO string
@@ -584,12 +660,19 @@ export async function* pages(
       if (!isValidPostHogProjectId(c.project_id)) {
         throw new ConnectorSyncError("config", "Missing or invalid PostHog project ID.");
       }
+      // Validate custom event filter up front before making any network calls.
+      validatePostHogEvents(c.events);
       const startSec = Math.floor(start / 1000);
       const origin = "https://" + (c.region === "eu" ? "eu" : "us") + ".posthog.com";
       const pageSize = 250;
       let cursor: { utcLiteral: string; micros: bigint; uuid: string } | undefined;
+      let pageviewsEmitted = 0;
 
       for (let n = 0; n < 50; n++) {
+        const allowPageviews = pageviewsEmitted < POSTHOG_PAGEVIEW_CAP;
+        const eventFilter = buildPostHogEventFilter(c, allowPageviews);
+        if (!eventFilter) return;
+
         // Keyset pagination on (timestamp, toString(uuid)) with NO OFFSET clause
         // (PostHog validate_user_query rejects OFFSET on personal API keys).
         // Keep timestamp >= toDateTime(startSec) on every page for ClickHouse partition pruning.
@@ -598,7 +681,7 @@ export async function* pages(
           : "";
         const sql =
           `SELECT uuid, event, timestamp, distinct_id, properties FROM events WHERE timestamp >= toDateTime(${startSec})${keysetFilter}` +
-          ` AND event IN ('$rageclick','$deadclick','$web_vitals','funnel_dropoff') ORDER BY timestamp ASC, toString(uuid) ASC LIMIT ${pageSize}`;
+          ` AND ${eventFilter} ORDER BY timestamp ASC, toString(uuid) ASC LIMIT ${pageSize}`;
         const result = await query(origin + "/api/projects/" + c.project_id + "/query/", {
           query: { kind: "HogQLQuery", query: sql },
         });
@@ -606,13 +689,26 @@ export async function* pages(
           throw new ConnectorSyncError("server", "PostHog response missing query results.");
         }
         const rows = result.results as unknown[][];
-        yield rows.map(([id, event, timestamp, distinct_id, properties]) => ({
+        const mapped = rows.map(([id, event, timestamp, distinct_id, properties]) => ({
           id,
           event,
           timestamp,
           distinct_id,
           properties: safeJsonObject(properties),
         }));
+        const filtered: ObjectRow[] = [];
+        for (const row of mapped) {
+          if (row.event === "$pageview") {
+            if (c.include_pageviews === false || pageviewsEmitted >= POSTHOG_PAGEVIEW_CAP) {
+              continue;
+            }
+            pageviewsEmitted++;
+          }
+          filtered.push(row);
+        }
+        if (filtered.length || !mapped.length) {
+          yield filtered;
+        }
         if (rows.length < pageSize) return;
 
         const last = rows[rows.length - 1]!;
@@ -731,15 +827,17 @@ export async function runConnectorSync({ workspace: ws, id, backfill }: Task, de
   if (!source) return;
   const { row, run } = source;
   const cursor = { since: new Date(now() - 60000).toISOString() };
+  const initialWindowDays = row.provider === "posthog" ? POSTHOG_INITIAL_SYNC_DAYS : 1;
   const since =
     (backfill ? undefined : row.sync_cursor.since) ??
-    new Date(now() - (backfill ? 30 : 1) * 86400000).toISOString();
+    new Date(now() - (backfill ? 30 : initialWindowDays) * 86400000).toISOString();
   let accepted = 0,
     dedup = 0,
     rejected = 0;
   let failed = false;
   let errorSummary: string | null = null;
   let activeEncryptedCredentials = row.encrypted_credentials;
+  const originCounts = new Map<string, number>();
 
   try {
     const resolved = await resolveConnectorAccessToken({
@@ -777,6 +875,15 @@ export async function runConnectorSync({ workspace: ws, id, backfill }: Task, de
 
     for await (const page of pages(row.provider, row.config, resolved.accessToken, since, request)) {
       if (!page.length) continue;
+      if (row.provider === "posthog") {
+        for (const payload of page) {
+          const props = object((payload as ObjectRow).properties);
+          const origin = extractSafePostHogOrigin(props.$current_url, props.$host);
+          if (origin && (originCounts.has(origin) || originCounts.size < 200)) {
+            originCounts.set(origin, (originCounts.get(origin) ?? 0) + 1);
+          }
+        }
+      }
       const records = page
         .flatMap((payload: ObjectRow) => normalizeWebhook(row.provider, payload))
         .map((s) => ({
@@ -794,6 +901,11 @@ export async function runConnectorSync({ workspace: ws, id, backfill }: Task, de
   } catch (err) {
     failed = true;
     errorSummary = summarizeSyncError(row.provider, err);
+  }
+  let detectedOrigin: string | null = null;
+  if (!failed && row.provider === "posthog" && originCounts.size > 0) {
+    detectedOrigin =
+      [...originCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
   }
   await runInWorkspace(ws, async (db) => {
     await db.query(
@@ -813,11 +925,36 @@ export async function runConnectorSync({ workspace: ws, id, backfill }: Task, de
       `UPDATE connectors SET consecutive_failures=case when $2 then consecutive_failures+1 else 0 end,
       last_error=case when $2 then $6 else null end,
       status=case when $2 then 'degraded'::connector_status else 'active'::connector_status end,
-      last_synced_at=case when $2 then last_synced_at else now() end,sync_cursor=case when $2 then sync_cursor else $3 end
+      last_synced_at=case when $2 then last_synced_at else now() end,
+      sync_cursor=case when $2 then sync_cursor else $3 end,
+      config=case when not $2 and $7::text is not null then jsonb_set(config, '{detected_origin}', to_jsonb($7::text), true) else config end
       WHERE id=$1 AND deleted_at IS NULL AND status IN ('active','degraded')
-        AND encrypted_credentials=$4 AND config - 'poll_interval_sec' = $5::jsonb - 'poll_interval_sec'`,
-      [id, failed, cursor, activeEncryptedCredentials, row.config, errorSummary],
+        AND encrypted_credentials=$4
+        AND config - 'poll_interval_sec' - 'detected_origin' = $5::jsonb - 'poll_interval_sec' - 'detected_origin'`,
+      [id, failed, cursor, activeEncryptedCredentials, row.config, errorSummary, detectedOrigin],
     );
+    if (!failed && detectedOrigin) {
+      if (row.config.surface_slug) {
+        await db.query(
+          `UPDATE product_surfaces SET website_url=$2
+           WHERE slug=$1 AND deleted_at IS NULL AND website_url IS NULL`,
+          [row.config.surface_slug, detectedOrigin],
+        );
+      } else {
+        await db.query(
+          `UPDATE product_surfaces SET website_url=$1
+           WHERE id=(
+             SELECT id FROM product_surfaces
+             WHERE deleted_at IS NULL AND slug <> 'unassigned'
+             ORDER BY created_at ASC, id ASC
+             LIMIT 1
+           )
+           AND website_url IS NULL
+           AND (SELECT count(*) FROM product_surfaces WHERE deleted_at IS NULL AND slug <> 'unassigned') = 1`,
+          [detectedOrigin],
+        );
+      }
+    }
   });
   if (failed) throw new Error(errorSummary ?? "Sync failed");
 }

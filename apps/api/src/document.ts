@@ -50,9 +50,11 @@ const shape = (entity: Entity) =>
           ? array(uuid)
           : key.endsWith("_id")
             ? { oneOf: [uuid, { type: "null" }] }
-            : ["title", "name", "description", "summary", "status", "slug", "pql_definition"].includes(key)
-              ? text
-              : {};
+            : key === "website_url"
+              ? { oneOf: [{ ...text, format: "uri", maxLength: 2048 }, { type: "null" }] }
+              : ["title", "name", "description", "summary", "status", "slug", "pql_definition"].includes(key)
+                ? text
+                : {};
         return [key, schema];
       }),
     ),
@@ -174,6 +176,7 @@ const inputs: Record<string, Schema> = {
     },
     ["trace_id", "eval_suite_id", "verdict", "split_role"],
   ),
+  "surfaces/{id}/crawl": object({ url: { ...text, format: "uri", maxLength: 2048 } }),
   "workspaces/{id}": object({
     name: text,
     settings: { type: "object" },
