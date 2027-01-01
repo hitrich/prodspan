@@ -155,7 +155,7 @@ const SECRET_PATTERNS =
   /AKIA[0-9A-Z]{16}|gh[pousr]_[\w]{24,}|[rs]k_(?:live|test)_\w{16,}|sk-[\w-]{20,}|xox[baprs]-[\w-]{10,}|ps_(?:ing|qry|mcp|adm|brg)_[\w-]{12,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|Bearer\s+\S+/gi;
 
 const EMAIL_PATTERN = /\b[\w.%+-]{1,128}@[\w.-]{1,253}\.[a-z]{2,64}\b/gi;
-const FAKE_CITATION_PATTERN = /\[\[ev_[\w-]+\]\]/gi;
+const FAKE_CITATION_PATTERN = /\[\[ev_[\w-]+\]\]|\[ev_[\w-]+\]|\bev_[a-z0-9]+_[a-z0-9_-]{4,}\b/gi;
 
 /**
  * Sanitize untrusted web text: normalize Unicode, strip control/invisible chars,
@@ -226,14 +226,21 @@ export function sanitizeSiteText(raw: string, maxLen = 2000): { text: string; st
 function isHiddenStyle(style: string | undefined): boolean {
   if (!style) return false;
   const s = style.toLowerCase();
+  const zeroDim = /(?:^|;)\s*(?:max-)?(?:width|height)\s*:\s*0(?:px|em|rem|%)?(?:\s*!important)?\s*(?:;|$)/;
+  const zeroWidth = /(?:^|;)\s*(?:max-)?width\s*:\s*0(?:px|em|rem|%)?(?:\s*!important)?\s*(?:;|$)/;
+  const zeroHeight = /(?:^|;)\s*(?:max-)?height\s*:\s*0(?:px|em|rem|%)?(?:\s*!important)?\s*(?:;|$)/;
+  const overflowHidden = /(?:^|;)\s*overflow(?:-[xy])?\s*:\s*(?:hidden|clip)(?:\s*!important)?\s*(?:;|$)/;
   return (
-    /display\s*:\s*none/.test(s) ||
-    /visibility\s*:\s*hidden/.test(s) ||
-    /opacity\s*:\s*0(?:\.0+)?(?:\s*;|\s*$)/.test(s) ||
-    /font-size\s*:\s*0(?:px|em|rem|%)?(?:\s*;|\s*$)/.test(s) ||
-    /color\s*:\s*transparent/.test(s) ||
+    /(?:^|;)\s*display\s*:\s*none(?:\s*!important)?\s*(?:;|$)/.test(s) ||
+    /(?:^|;)\s*visibility\s*:\s*(?:hidden|collapse)(?:\s*!important)?\s*(?:;|$)/.test(s) ||
+    /(?:^|;)\s*opacity\s*:\s*0(?:\.0+)?(?:\s*!important)?\s*(?:;|$)/.test(s) ||
+    /(?:^|;)\s*font-size\s*:\s*0(?:px|em|rem|%)?(?:\s*!important)?\s*(?:;|$)/.test(s) ||
+    /(?:^|;)\s*color\s*:\s*transparent(?:\s*!important)?\s*(?:;|$)/.test(s) ||
     /clip-path\s*:\s*inset\(\s*100%/.test(s) ||
-    /(?:left|top)\s*:\s*-\d{3,}px/.test(s)
+    /clip\s*:\s*rect\(\s*0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?\s*\)/.test(s) ||
+    /(?:^|;)\s*(?:left|top|text-indent)\s*:\s*-\d{3,}px/.test(s) ||
+    (zeroWidth.test(s) && zeroHeight.test(s)) ||
+    (zeroDim.test(s) && overflowHidden.test(s))
   );
 }
 
@@ -699,9 +706,12 @@ export async function indexProductWebsite(
       if (target.protocol !== "https:") {
         throw new EgressError("Only public HTTPS URLs are allowed");
       }
+      const rpcSignal = options.signal
+        ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
+        : AbortSignal.timeout(timeoutMs);
       let out: CrawlOutput;
       try {
-        out = await crawlerRpc<CrawlOutput>(options.egressProxyUrl, { url: target.href }, options.signal);
+        out = await crawlerRpc<CrawlOutput>(options.egressProxyUrl, { url: target.href }, rpcSignal);
       } catch (err) {
         throw classifyFetchError(err);
       }

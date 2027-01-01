@@ -118,18 +118,24 @@ it("preserves scrubbed public HTTPS origin/url from PostHog and never stores que
   expect(scrubbedPv.attributes["posthog.origin"]).toBe("https://app.acme.com");
   expect(scrubbedPv.attributes["posthog.url"]).toBe("https://app.acme.com/billing/12345");
 
-  // Encoded secrets/emails in pathname are also scrubbed
+  // Double-encoded secrets/emails in pathname AND raw top-level p.url are scrubbed/never leaked
   const encodedPath = normalizeWebhook("posthog", {
     id: "evt-pv-2",
     event: "$pageview",
+    url: "https://app.acme.com/callback?token=webhook_top_secret&email=leak@acme.com&code=999",
     timestamp: "2027-01-01T10:01:00.000Z",
     distinct_id: "user-43",
     properties: {
-      $current_url: "https://app.acme.com/users/victim%40acme.com/reset%3Ftoken%3Dsecret123",
+      $current_url: "https://app.acme.com/users/victim%40acme.com/cb%253Ftoken%253Ddouble_secret%2526email%253Ddouble@acme.com",
+      $host: "app.acme.com",
     },
   })[0]!;
-  expect(JSON.stringify(encodedPath)).not.toContain("victim@acme.com");
-  expect(JSON.stringify(encodedPath)).not.toContain("secret123");
+  const serializedEncoded = JSON.stringify(encodedPath);
+  expect(serializedEncoded).not.toContain("victim@acme.com");
+  expect(serializedEncoded).not.toContain("double_secret");
+  expect(serializedEncoded).not.toContain("webhook_top_secret");
+  expect(serializedEncoded).not.toContain("leak@acme.com");
+  expect(encodedPath.provenance?.external_url).toBe("https://app.acme.com/users/[REDACTED_EMAIL]/cb");
 
   // Non-public or HTTP origins are NOT stored as posthog.origin / posthog.url
   const unsafeUrls = [

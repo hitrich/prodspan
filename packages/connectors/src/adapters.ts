@@ -31,17 +31,29 @@ export function scrubPostHogValue(raw: unknown, maxLen = 512): string {
 
 export function cleanPostHogPathname(rawPath: unknown): string {
   if (typeof rawPath !== "string" || !rawPath.trim()) return "";
-  // Strip any raw query string or fragment before decoding segments.
-  const withoutQueryOrHash = rawPath.trim().split(/[?#]/, 1)[0] ?? "";
-  if (!withoutQueryOrHash) return "";
-  // Decode percent-encoding safely so encoded ?query, #hash, emails, or tokens cannot slip through.
-  let decoded = withoutQueryOrHash;
-  try {
-    decoded = decodeURIComponent(withoutQueryOrHash);
-  } catch {
-    /* Keep original string if malformed percent-encoding. */
+  let current = rawPath.trim().split(/[?#]/, 1)[0] ?? "";
+  if (!current) return "";
+  // Iteratively decode percent-encoding (up to 3 passes until stable) so double/triple-encoded
+  // ?query, #hash, emails, or tokens cannot slip past stripping and scrubbing.
+  for (let i = 0; i < 3; i++) {
+    let next: string;
+    try {
+      next = decodeURIComponent(current);
+    } catch {
+      next = current.replace(/%[0-9a-fA-F]{2}/g, (m) => {
+        try {
+          return decodeURIComponent(m);
+        } catch {
+          return m;
+        }
+      });
+    }
+    const stripped = next.split(/[?#]/, 1)[0] ?? "";
+    if (stripped === current) break;
+    current = stripped;
+    if (!current) return "";
   }
-  const strippedAgain = (decoded.split(/[?#]/, 1)[0] ?? "").trim();
+  const strippedAgain = current.trim();
   if (!strippedAgain) return "";
   const normalized = strippedAgain.startsWith("/") ? strippedAgain : "/" + strippedAgain;
   const cleaned = normalized
@@ -254,6 +266,7 @@ export function normalizeWebhook(provider: string, raw: unknown): SignalInput[] 
                 : null;
   const id = sha(JSON.stringify(versioned || p));
   const link = string(issue.html_url ?? d.url ?? p.url);
+  let posthogExternalUrl: string | undefined;
   let signal: SignalInput;
   switch (provider) {
     case "github": {
@@ -364,6 +377,7 @@ export function normalizeWebhook(provider: string, raw: unknown): SignalInput[] 
         props.$host,
         props.$pathname,
       );
+      posthogExternalUrl = safeUrl || undefined;
       const route = pathname.replace(/\/(?:[0-9]{2,}|[0-9a-f-]{32,36})(?=\/|$)/gi, "/:id");
 
       const isException = name === "$exception";
@@ -484,7 +498,7 @@ export function normalizeWebhook(provider: string, raw: unknown): SignalInput[] 
   }
   signal.provenance = {
     external_id: string(issue.id ?? p.id ?? event.ts ?? d.id),
-    external_url: link || undefined,
+    external_url: (provider === "posthog" ? posthogExternalUrl : link) || undefined,
   };
   const observed =
     p.timestamp ??
