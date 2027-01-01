@@ -41,6 +41,7 @@ import {
   ConnectionFields,
   connectionLabel,
   isLocalCliConnection,
+  isProbeModelUnlisted,
   kindLabel,
   kinds,
   type LocalCliDiscovery,
@@ -1049,6 +1050,16 @@ function ConnectionRow({
               {desktop
                 ? "Edit this connection to add the model’s rates before sending requests."
                 : "Ask your administrator to add this model’s pricing before sending requests."}
+            </span>
+          )}
+          {result.reachable && !localCli && !bridge && isProbeModelUnlisted(result, c.default_model_id) && (
+            <span className="ps-probe-help">
+              Model <code>{c.default_model_id}</code> wasn’t listed among the provider’s available models.
+              {canManage && (
+                <button type="button" className="ps-link" aria-haspopup="dialog" onClick={edit}>
+                  Choose a latest model
+                </button>
+              )}
             </span>
           )}
           {!result.reachable && (
