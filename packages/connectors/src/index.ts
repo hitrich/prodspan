@@ -31,4 +31,5 @@ export function registerEngineRoutes(app: FastifyInstance, hooks: ApiHooks) {
 
 export * from "./deadletters.js";
 export { closeNotifications, notificationWorker } from "./dispatch.js";
+export * from "./oauth.js";
 export * from "./sync.js";

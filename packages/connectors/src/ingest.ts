@@ -5,6 +5,14 @@ import { SignalTypeSchema } from "@prodspan/sdk/signal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { connectors, importFile, object, otlp } from "./adapters.js";
+import {
+  deleteOAuthGrant,
+  inspectEncryptedCredentials,
+  isValidGitHubRepo,
+  readOAuthGrant,
+  registerOAuthRoutes,
+  serializeOAuthCredentials,
+} from "./oauth.js";
 import { binaryParsers, decodeExport, exportResponse } from "./otlp.js";
 import { closeQueues, enqueue, error, ingestQueue } from "./queue.js";
 import { sha } from "./scrubber.js";
@@ -22,7 +30,20 @@ const supported = z.enum([
   "custom_webhook",
 ]);
 const fields = `id,provider,name,status,config,last_synced_at,consecutive_failures,last_error,created_at,
-  last_webhook_at,last_webhook_accepted,encrypted_credentials IS NOT NULL AS has_credentials`;
+  last_webhook_at,last_webhook_accepted,encrypted_credentials,encrypted_credentials IS NOT NULL AS has_credentials`;
+export function presentConnector(
+  row: Record<string, unknown>,
+  workspaceId: string,
+  decryptFn: ApiHooks["decrypt"],
+) {
+  const { encrypted_credentials, ...safe } = row;
+  const meta = inspectEncryptedCredentials(
+    Buffer.isBuffer(encrypted_credentials) ? encrypted_credentials : null,
+    workspaceId,
+    decryptFn,
+  );
+  return { ...safe, ...meta };
+}
 export async function scopeSignals(actor: Principal, signals: unknown[]) {
   if (!actor.surface_allowlist?.length) return signals;
   const surfaces = await withWorkspace(
@@ -297,16 +318,15 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
       );
     });
   }
+  registerOAuthRoutes(app, hooks);
   app.get("/v1/connectors", async (req) => {
     const { workspace_id } = hooks.auth(req, "signals:read");
-    return withWorkspace(
-      workspace_id,
-      async (db) =>
-        (
-          await db.query(
-            "SELECT " + fields + " FROM connectors WHERE deleted_at IS NULL ORDER BY created_at DESC",
-          )
-        ).rows,
+    return withWorkspace(workspace_id, async (db) =>
+      (
+        await db.query(
+          "SELECT " + fields + " FROM connectors WHERE deleted_at IS NULL ORDER BY created_at DESC",
+        )
+      ).rows.map((row) => presentConnector(row, workspace_id, hooks.decrypt)),
     );
   });
   const owner = (req: FastifyRequest) => {
@@ -328,7 +348,7 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
           [id],
         )
       ).rows;
-      return { ...row, runs };
+      return { ...presentConnector(row, ws, hooks.decrypt), runs };
     });
   });
   const connector = z.object({
@@ -336,10 +356,7 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
     provider: supported,
     config: z
       .object({
-        repos: z
-          .array(z.string().regex(/^[\w.-]+\/[\w.-]+$/))
-          .max(10)
-          .optional(),
+        repos: z.array(z.string().refine(isValidGitHubRepo, "Invalid GitHub repository")).max(10).optional(),
         project_id: z.string().regex(/^\d+$/).optional(),
         subdomain: z
           .string()
@@ -361,11 +378,45 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
         z.object({ token: z.string().min(1).max(4096) }).transform((v) => v.token),
       ])
       .optional(),
+    oauth_grant_id: z
+      .string()
+      .min(16)
+      .max(256)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional(),
   });
   app.post("/v1/connectors", async (req, res) => {
     const actor = owner(req),
       ws = actor.workspace_id;
     const data = connector.parse(req.body);
+    if (data.credentials && data.oauth_grant_id) {
+      throw error(400, "Provide either credentials or oauth_grant_id, not both");
+    }
+    let encryptedCredentials: Buffer | null = data.credentials ? hooks.encrypt(data.credentials, ws) : null;
+    let grantKey: string | undefined;
+    if (data.oauth_grant_id) {
+      if (actor.api_key_id || actor.agent_id) {
+        throw error(403, "Use an interactive browser session for OAuth");
+      }
+      const grant = await readOAuthGrant(
+        data.oauth_grant_id,
+        actor,
+        {
+          provider: data.provider,
+          region: data.config.region,
+          subdomain: data.config.subdomain,
+        },
+        hooks.decrypt,
+      );
+      if (data.provider === "posthog" && grant.credentials.region && !data.config.region) {
+        data.config.region = grant.credentials.region;
+      }
+      if (data.provider === "zendesk" && grant.credentials.subdomain && !data.config.subdomain) {
+        data.config.subdomain = grant.credentials.subdomain;
+      }
+      encryptedCredentials = hooks.encrypt(serializeOAuthCredentials(grant.credentials), ws);
+      grantKey = grant.key;
+    }
     const secret = data.webhook_secret ?? randomBytes(32).toString("hex");
     const row = await withWorkspace(
       ws,
@@ -379,7 +430,7 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
               data.name,
               data.provider,
               data.config,
-              data.credentials ? hooks.encrypt(data.credentials, ws) : null,
+              encryptedCredentials,
               hooks.encrypt(secret, ws),
               process.env.PRODSPAN_VAULT_KEY_ID || "v1",
               actor.user_id,
@@ -387,9 +438,10 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
           )
         ).rows[0],
     );
+    if (grantKey) await deleteOAuthGrant(grantKey);
     await hooks.audit(actor, "connector.created", "connector", row.id);
     return res.code(201).send({
-      ...row,
+      ...presentConnector(row, ws, hooks.decrypt),
       webhook_url: "/v1/ingest/webhooks/" + row.provider + "/" + row.id + "?workspace_id=" + ws,
       ...(data.webhook_secret ? {} : { webhook_secret: secret }),
     });
@@ -404,10 +456,45 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
   app.patch("/v1/connectors/:id", async (req) => {
     const actor = owner(req),
       ws = actor.workspace_id;
+    const id = uuid.parse(object(req.params).id);
     const data = connector
       .partial()
       .extend({ status: z.enum(["active", "paused"]).optional() })
       .parse(req.body);
+    if (data.credentials && data.oauth_grant_id) {
+      throw error(400, "Provide either credentials or oauth_grant_id, not both");
+    }
+    let encryptedCredentials: Buffer | null = data.credentials ? hooks.encrypt(data.credentials, ws) : null;
+    let grantKey: string | undefined;
+    if (data.oauth_grant_id) {
+      if (actor.api_key_id || actor.agent_id) {
+        throw error(403, "Use an interactive browser session for OAuth");
+      }
+      const existing = await withWorkspace(
+        ws,
+        async (db) =>
+          (
+            await db.query<{ provider: string; config: Record<string, unknown> }>(
+              "SELECT provider, config FROM connectors WHERE id=$1 AND deleted_at IS NULL",
+              [id],
+            )
+          ).rows[0],
+      );
+      if (!existing) throw error(404, "Unknown connector");
+      const effectiveConfig = data.config ?? existing.config;
+      const grant = await readOAuthGrant(
+        data.oauth_grant_id,
+        actor,
+        {
+          provider: existing.provider as z.infer<typeof supported>,
+          region: (effectiveConfig.region as "us" | "eu" | undefined) ?? undefined,
+          subdomain: (effectiveConfig.subdomain as string | undefined) ?? undefined,
+        },
+        hooks.decrypt,
+      );
+      encryptedCredentials = hooks.encrypt(serializeOAuthCredentials(grant.credentials), ws);
+      grantKey = grant.key;
+    }
     // Rescheduling is independent from the data source. Changing a repository,
     // tenant, project, channel or surface invalidates proof for both transports.
     const sameTarget = "(config - 'poll_interval_sec') = (coalesce($4::jsonb,config) - 'poll_interval_sec')";
@@ -430,19 +517,20 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
              last_webhook_batch_id=CASE WHEN ${sameSigning} THEN last_webhook_batch_id END
              WHERE id=$1 AND deleted_at IS NULL RETURNING ` + fields,
             [
-              uuid.parse(object(req.params).id),
+              id,
               data.name,
               data.status,
               data.config,
-              data.credentials ? hooks.encrypt(data.credentials, ws) : null,
+              encryptedCredentials,
               data.webhook_secret ? hooks.encrypt(data.webhook_secret, ws) : null,
             ],
           )
         ).rows[0],
     );
     if (!row) throw error(404, "Unknown connector");
+    if (grantKey) await deleteOAuthGrant(grantKey);
     await hooks.audit(actor, "connector.updated", "connector", row.id);
-    return row;
+    return presentConnector(row, ws, hooks.decrypt);
   });
   app.delete("/v1/connectors/:id", async (req, res) => {
     const actor = owner(req),

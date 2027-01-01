@@ -5,7 +5,8 @@ import { evaluateOutcome } from "@prodspan/domain/outcomes";
 import { forecastBetDuration } from "@prodspan/ai-expert";
 import type { Principal } from "@prodspan/domain";
 import { compilePql } from "@prodspan/query-lang";
-import { decrypt } from "@prodspan/security";
+import { resolveConnectorAccessToken } from "@prodspan/connectors";
+import { decrypt, encrypt } from "@prodspan/security";
 import { auth } from "./auth";
 import { active, persist, snapshot, table, validateReferences, type Entity } from "./entities";
 import { issueRoutes } from "./issues";
@@ -22,6 +23,7 @@ import {
   problem,
   decodeCursor,
   cursorOf,
+  redis,
   type Row,
 } from "./http";
 import { invalidateOverview } from "./overview";
@@ -468,11 +470,11 @@ async function exportGithub(p: Principal, id: string, input: Row) {
         .default("SPEC.md"),
     })
     .parse(input);
-  const { spec, token } = await withWorkspace(p.workspace_id, async (db) => {
+  const { spec, encryptedCredentials } = await withWorkspace(p.workspace_id, async (db) => {
     const spec = await snapshot(db, "spec_document", id);
     const conn = found(
       (
-        await db.query(
+        await db.query<{ config: Row; encrypted_credentials: Buffer | null }>(
           "SELECT config,encrypted_credentials FROM connectors WHERE provider='github' AND status='active' AND id=$1 AND deleted_at IS NULL",
           [data.connector_id],
         )
@@ -482,7 +484,36 @@ async function exportGithub(p: Principal, id: string, input: Row) {
     const configured = conn.config.repos ?? (conn.config.repo ? [conn.config.repo] : []);
     if (!Array.isArray(configured) || !configured.includes(data.repo))
       problem(403, "Repository is not permitted", "FORBIDDEN_REPOSITORY");
-    return { spec, token: decrypt(conn.encrypted_credentials, p.workspace_id) };
+    return { spec, encryptedCredentials: conn.encrypted_credentials };
+  });
+  const { accessToken: token } = await resolveConnectorAccessToken({
+    workspaceId: p.workspace_id,
+    connectorId: data.connector_id,
+    provider: "github",
+    encryptedCredentials,
+    decryptFn: decrypt,
+    encryptFn: encrypt,
+    store: redis ?? null,
+    persist: async (nextBuf, prevBuf) => {
+      const updated = await withWorkspace(p.workspace_id, (db) =>
+        db.query(
+          "UPDATE connectors SET encrypted_credentials=$2, updated_at=now() WHERE id=$1 AND deleted_at IS NULL AND encrypted_credentials=$3",
+          [data.connector_id, nextBuf, prevBuf],
+        ),
+      );
+      return (updated.rowCount ?? 0) > 0;
+    },
+    reload: async () =>
+      withWorkspace(
+        p.workspace_id,
+        async (db) =>
+          (
+            await db.query<{ encrypted_credentials: Buffer | null }>(
+              "SELECT encrypted_credentials FROM connectors WHERE id=$1 AND deleted_at IS NULL",
+              [data.connector_id],
+            )
+          ).rows[0]?.encrypted_credentials ?? null,
+      ),
   });
   const github = async (path: string, body?: Row, method = "POST") => {
     const res = await fetch("https://api.github.com/repos/" + data.repo + path, {
