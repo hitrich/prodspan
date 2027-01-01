@@ -18,6 +18,13 @@ import {
 } from "./store.js";
 import type { Bridge } from "./bridge.js";
 import { Budget, modelPrice, zeroUsage } from "./budget.js";
+import {
+  filterAndSortProviderModels,
+  normalizeModelId,
+  parseRawProviderModels,
+  type ModelListResult,
+  type RawProviderModel,
+} from "./model-catalog.js";
 
 export const Route = z
   .object({
@@ -108,20 +115,63 @@ export function endpoint(p: string, url?: string | null) {
     fail("LOCAL_ENDPOINT_DISALLOWED", 403);
   return u.origin + "/v1";
 }
-function headers(c: Connection, hooks: ApiHooks) {
+function authHeaders(provider: string, apiKey?: string | null) {
   const h: Record<string, string> = { "Content-Type": "application/json" };
-  const key = c.encrypted_credentials ? hooks.decrypt(c.encrypted_credentials, c.workspace_id) : "";
-  if (c.provider_or_agent === "anthropic") {
+  const key = apiKey ?? "";
+  if (provider === "anthropic") {
     h["x-api-key"] = key;
     h["anthropic-version"] = "2023-06-01";
-  } else if (c.provider_or_agent === "google_gemini") h["x-goog-api-key"] = key;
+  } else if (provider === "google_gemini") h["x-goog-api-key"] = key;
   else if (key) h.Authorization = "Bearer " + key;
   return h;
 }
-class ProviderRejection extends Error {
+function headers(c: Connection, hooks: ApiHooks) {
+  const key = c.encrypted_credentials ? hooks.decrypt(c.encrypted_credentials, c.workspace_id) : "";
+  return authHeaders(c.provider_or_agent, key);
+}
+export class ProviderRejection extends Error {
   constructor(readonly status: number) {
     super("Provider request failed");
   }
+}
+
+export function usesMaxCompletionTokens(provider: string, model: string): boolean {
+  return provider === "openai" && /^(?:gpt-[5-9]|gpt-\d{2,}|o[1-9](?:$|[-.])|chatgpt-)/i.test(model);
+}
+
+const textBlock = z
+  .object({
+    type: z.string().optional(),
+    text: z.string().max(50000).optional(),
+  })
+  .passthrough();
+
+export function extractAnthropicText(contentPayload: unknown): string {
+  const blocks = z.array(textBlock).min(1).parse(contentPayload);
+  const texts = blocks
+    .filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking" && typeof b.text === "string")
+    .map((b) => b.text as string);
+  if (!texts.length) throw new Error("Provider returned no text content");
+  return texts.join("");
+}
+
+const geminiPart = z
+  .object({
+    text: z.string().max(50000).optional(),
+    thought: z.boolean().optional(),
+  })
+  .passthrough();
+
+export function extractGeminiText(candidatesPayload: unknown): string {
+  const candidates = z
+    .array(z.object({ content: z.object({ parts: z.array(geminiPart).min(1) }) }))
+    .min(1)
+    .parse(candidatesPayload);
+  const texts = candidates[0]!.content.parts
+    .filter((p) => p.thought !== true && typeof p.text === "string")
+    .map((p) => p.text as string);
+  if (!texts.length) throw new Error("Provider returned no text content");
+  return texts.join("");
 }
 
 type AnswerOptions = {
@@ -152,7 +202,13 @@ function answerFormat({ programs, sources }: { programs: string[]; sources: stri
   };
 }
 
-async function request(url: string, headers: Record<string, string>, body?: unknown, remaining = 18000) {
+async function request(
+  url: string,
+  headers: Record<string, string>,
+  body?: unknown,
+  remaining = 18000,
+  maxBytes = 1_000_000,
+) {
   if (remaining < 100) fail("BUDGET_EXCEEDED", 429);
   const response = await fetch(url, {
     headers,
@@ -171,7 +227,7 @@ async function request(url: string, headers: Record<string, string>, body?: unkn
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
-    if ((length += value.length) > 1_000_000) {
+    if ((length += value.length) > maxBytes) {
       await reader.cancel();
       throw new Error("Provider result too large");
     }
@@ -179,9 +235,8 @@ async function request(url: string, headers: Record<string, string>, body?: unkn
   }
   return z.record(z.unknown()).parse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
 }
-const content = z.object({ text: z.string().max(50000) });
-const messages = z.array(content).min(1);
-const localOnly = () => process.env.AI_LOCAL_ONLY === "true" || process.env.PRODSPAN_LOCAL_ONLY === "true";
+export const localOnly = () =>
+  process.env.AI_LOCAL_ONLY === "true" || process.env.PRODSPAN_LOCAL_ONLY === "true";
 const usage = z.record(z.unknown());
 export function parseAgentOutput(raw: string) {
   const stripped = raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
@@ -296,33 +351,114 @@ export async function offlineModels(ws: string, capability: Capability) {
     });
 }
 
+export type ModelListTarget = {
+  connection_kind: string;
+  provider_or_agent: string;
+  endpoint_url?: string | null;
+  api_key?: string | null;
+};
+
+export type ProbeDetails = {
+  models: string[];
+  allIds: Set<string>;
+  modelFound: boolean;
+};
+
+const MAX_MODEL_LIST_BYTES = 4_000_000;
+const MAX_MODEL_LIST_PAGES = 3;
+
 export class Router {
   constructor(
     readonly hooks: ApiHooks,
     readonly bridge: Bridge,
   ) {}
-  async probe(c: Connection, remaining?: number) {
+  async listModels(target: ModelListTarget, remaining = 12000): Promise<ModelListResult> {
+    if (localOnly() && target.connection_kind === "byok_api") fail("LOCAL_ONLY_MODE", 403);
+    const provider = target.provider_or_agent;
+    const base = endpoint(provider, target.endpoint_url);
+    const reqHeaders = authHeaders(provider, target.api_key);
+    const started = Date.now();
+    const raw: RawProviderModel[] = [];
+
+    if (provider === "anthropic") {
+      let afterId: string | undefined;
+      for (let page = 0; page < MAX_MODEL_LIST_PAGES; page++) {
+        const left = remaining - (Date.now() - started);
+        const query = afterId ? `?limit=100&after_id=${encodeURIComponent(afterId)}` : "?limit=100";
+        const result = await request(
+          base + "/models" + query,
+          reqHeaders,
+          undefined,
+          left,
+          MAX_MODEL_LIST_BYTES,
+        );
+        raw.push(...parseRawProviderModels(provider, result));
+        if (result.has_more === true && typeof result.last_id === "string" && result.last_id) {
+          afterId = result.last_id;
+          continue;
+        }
+        break;
+      }
+    } else if (provider === "google_gemini") {
+      let pageToken: string | undefined;
+      for (let page = 0; page < MAX_MODEL_LIST_PAGES; page++) {
+        const left = remaining - (Date.now() - started);
+        const query = pageToken
+          ? `?pageSize=1000&pageToken=${encodeURIComponent(pageToken)}`
+          : "?pageSize=1000";
+        const result = await request(
+          base + "/models" + query,
+          reqHeaders,
+          undefined,
+          left,
+          MAX_MODEL_LIST_BYTES,
+        );
+        raw.push(...parseRawProviderModels(provider, result));
+        if (typeof result.nextPageToken === "string" && result.nextPageToken) {
+          pageToken = result.nextPageToken;
+          continue;
+        }
+        break;
+      }
+    } else {
+      const result = await request(base + "/models", reqHeaders, undefined, remaining, MAX_MODEL_LIST_BYTES);
+      raw.push(...parseRawProviderModels(provider, result));
+    }
+
+    return filterAndSortProviderModels(provider, raw, 100);
+  }
+  async probeDetails(c: Connection, remaining?: number): Promise<ProbeDetails> {
     if (isDesktopLocalCli(c)) {
       this.bridge.probeLocal(c);
-      return [c.provider_or_agent];
+      return { models: [c.provider_or_agent], allIds: new Set([c.provider_or_agent]), modelFound: true };
     }
     if (isBridge(c)) {
       if (!this.bridge.connected(c.id)) fail("BRIDGE_DISCONNECTED", 503);
-      return [c.provider_or_agent];
+      return { models: [c.provider_or_agent], allIds: new Set([c.provider_or_agent]), modelFound: true };
     }
     if (localOnly() && c.connection_kind === "byok_api") fail("LOCAL_ONLY_MODE", 403);
-    const result = await request(
-      endpoint(c.provider_or_agent, c.endpoint_url) + "/models",
-      headers(c, this.hooks),
-      undefined,
+    const apiKey = c.encrypted_credentials
+      ? this.hooks.decrypt(c.encrypted_credentials, c.workspace_id)
+      : null;
+    const listed = await this.listModels(
+      {
+        connection_kind: c.connection_kind,
+        provider_or_agent: c.provider_or_agent,
+        endpoint_url: c.endpoint_url,
+        api_key: apiKey,
+      },
       remaining,
     );
-    return z
-      .array(z.object({ id: z.string().optional(), name: z.string().optional() }))
-      .parse(result.models ?? result.data)
-      .slice(0, 100)
-      .map((m) => (m.id ?? m.name ?? "").replace(/^models\//, ""))
-      .filter(Boolean);
+    const configured = c.default_model_id ? normalizeModelId(c.provider_or_agent, c.default_model_id) : "";
+    const modelFound = !configured || listed.allIds.has(configured);
+    return {
+      models: listed.models.map((m) => m.id),
+      allIds: listed.allIds,
+      modelFound,
+    };
+  }
+  async probe(c: Connection, remaining?: number) {
+    return (await this.probeDetails(c, remaining)).models;
   }
   async chain(ws: string, capability: Capability, override?: string, interactive = false) {
     const route = (await getRouting(ws)).capability_routes[capability];
@@ -513,27 +649,20 @@ export class Router {
           system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content: user }],
         });
-        raw = messages
-          .parse(r.content)
-          .map((c) => c.text)
-          .join("");
+        raw = extractAnthropicText(r.content);
         const u = usage.parse(r.usage ?? {});
         writes = asCount(u.cache_creation_input_tokens);
         cachedInput = asCount(u.cache_read_input_tokens);
         input = asCount(u.input_tokens) + cachedInput + writes;
         output = asCount(u.output_tokens);
       } else if (p === "google_gemini") {
-        const r = await post("/models/" + encodeURIComponent(model) + ":generateContent", {
+        const geminiModel = normalizeModelId(p, model);
+        const r = await post("/models/" + encodeURIComponent(geminiModel) + ":generateContent", {
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ parts: [{ text: user }] }],
           generationConfig: { responseMimeType: "application/json", maxOutputTokens: limit },
         });
-        raw =
-          z
-            .array(z.object({ content: z.object({ parts: messages }) }))
-            .parse(r.candidates)[0]
-            ?.content.parts.map((c) => c.text)
-            .join("") ?? "";
+        raw = extractGeminiText(r.candidates);
         const u = usage.parse(r.usageMetadata ?? {});
         input = asCount(u.promptTokenCount);
         cachedInput = asCount(u.cachedContentTokenCount);
@@ -546,9 +675,7 @@ export class Router {
             { role: "system", content: system },
             { role: "user", content: user },
           ],
-          ...(p === "openai" && /^gpt-5/.test(model)
-            ? { max_completion_tokens: limit }
-            : { max_tokens: limit }),
+          ...(usesMaxCompletionTokens(p, model) ? { max_completion_tokens: limit } : { max_tokens: limit }),
         };
         // Local OpenAI-compatible servers can constrain decoding to the
         // exact programs allowed by this turn. Keep JSON-only servers usable.

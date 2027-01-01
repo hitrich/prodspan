@@ -20,6 +20,7 @@ import {
   connectionSql,
   desktopLocalCliCwd,
   fail,
+  id,
   isBridge,
   isDesktop,
   isDesktopLocalCli,
@@ -30,8 +31,33 @@ import {
   rows,
   type Connection,
 } from "./store.js";
-import { endpoint, getRouting, Routing, type Router } from "./providers.js";
+import { endpoint, getRouting, localOnly, ProviderRejection, Routing, type Router } from "./providers.js";
+import { getModelCatalog } from "./model-catalog.js";
 const kinds = z.enum(["cli_agent_bridge", "mcp_external_client", "local_openai_compat", "byok_api"]);
+const CredentialsInput = z.union([
+  z.string().trim().min(1).max(4096),
+  z
+    .object({ api_key: z.string().trim().min(1).max(4096) })
+    .strict()
+    .transform((v) => v.api_key),
+]);
+const ListModelsInput = z.union([
+  z
+    .object({
+      connection_id: id,
+      endpoint_url: z.string().max(300).nullish(),
+      credentials: CredentialsInput.nullish(),
+    })
+    .strict(),
+  z
+    .object({
+      connection_kind: z.enum(["byok_api", "local_openai_compat"]),
+      provider_or_agent: providers,
+      endpoint_url: z.string().max(300).nullish(),
+      credentials: CredentialsInput.nullish(),
+    })
+    .strict(),
+]);
 const NewConnection = z.object({
   name: z.string().trim().min(1).max(120),
   connection_kind: kinds,
@@ -41,12 +67,7 @@ const NewConnection = z.object({
   endpoint_url: z.string().max(300).nullish(),
   local_cwd: z.string().trim().max(1024).nullish(),
   allowed_entity_scopes: z.array(MutableEntityTypeSchema).max(17).default([]),
-  credentials: z
-    .union([
-      z.string().trim().min(1).max(4096),
-      z.object({ api_key: z.string().trim().min(1).max(4096) }).transform((v) => v.api_key),
-    ])
-    .nullish(),
+  credentials: CredentialsInput.nullish(),
 });
 function validate(c: z.infer<typeof NewConnection>, desktop: boolean) {
   const p = c.provider_or_agent;
@@ -106,6 +127,69 @@ export function registerConnections(app: FastifyInstance, router: Router) {
     actor(h, r);
     if (!isDesktop()) return { enabled: false, agents: [] };
     return { enabled: true, agents: detectLocalClis() };
+  });
+  app.get("/v1/ai/model-catalog", async (r) => {
+    actor(h, r);
+    return getModelCatalog();
+  });
+  app.post("/v1/ai/connections/models", async (r) => {
+    const a = actor(h, r, "product_lead", "admin:write");
+    if (a.agent_id || a.api_key_id) fail("SESSION_REQUIRED", 403);
+    const input = ListModelsInput.parse(r.body);
+    let connectionKind: "byok_api" | "local_openai_compat";
+    let providerOrAgent: z.infer<typeof providers>;
+    let resolvedEndpoint: string;
+    let apiKey: string | null;
+
+    if ("connection_id" in input) {
+      const c = await connection(a.workspace_id, input.connection_id);
+      if (c.revoked_at) fail("CONNECTION_REVOKED", 403);
+      if (c.connection_kind !== "byok_api" && c.connection_kind !== "local_openai_compat") {
+        fail("INVALID_CONNECTION_KIND");
+      }
+      connectionKind = c.connection_kind;
+      providerOrAgent = c.provider_or_agent;
+      if (localOnly() && connectionKind === "byok_api") fail("LOCAL_ONLY_MODE", 403);
+      const requestedUrl = input.endpoint_url !== undefined ? input.endpoint_url : c.endpoint_url;
+      resolvedEndpoint = endpoint(providerOrAgent, requestedUrl);
+      if (input.endpoint_url !== undefined && resolvedEndpoint !== c.endpoint_url) {
+        if (a.role !== "owner" && c.created_by !== a.user_id) fail("CONNECTION_OWNER_REQUIRED", 403);
+        if (c.encrypted_credentials && !input.credentials) fail("REENTER_CREDENTIALS");
+      }
+      apiKey =
+        input.credentials ??
+        (c.encrypted_credentials ? h.decrypt(c.encrypted_credentials, c.workspace_id) : null);
+      if (connectionKind === "byok_api" && !apiKey) fail("MISSING_API_KEY");
+    } else {
+      const expectedKind = ["ollama", "vllm", "lm_studio"].includes(input.provider_or_agent)
+        ? "local_openai_compat"
+        : ["anthropic", "google_gemini", "openrouter", "openai"].includes(input.provider_or_agent)
+          ? "byok_api"
+          : null;
+      if (expectedKind !== input.connection_kind) fail("INVALID_CONNECTION_KIND");
+      connectionKind = input.connection_kind;
+      providerOrAgent = input.provider_or_agent;
+      resolvedEndpoint = endpoint(providerOrAgent, input.endpoint_url);
+      apiKey = input.credentials ?? null;
+      if (connectionKind === "byok_api" && !apiKey) fail("MISSING_API_KEY");
+    }
+
+    try {
+      const listed = await router.listModels({
+        connection_kind: connectionKind,
+        provider_or_agent: providerOrAgent,
+        endpoint_url: resolvedEndpoint,
+        api_key: apiKey,
+      });
+      return { models: listed.models, total: listed.total };
+    } catch (error) {
+      const statusCode = (error as { statusCode?: number }).statusCode;
+      if (typeof statusCode === "number") throw error;
+      if (error instanceof ProviderRejection && (error.status === 401 || error.status === 403)) {
+        fail("PROVIDER_AUTH_FAILED", 502);
+      }
+      fail("PROVIDER_UNAVAILABLE", 502);
+    }
   });
   app.get("/v1/ai/connections/:id/mcp-lock", async (r) => {
     const a = actor(h, r),
@@ -346,6 +430,7 @@ export function registerConnections(app: FastifyInstance, router: Router) {
         return {
           reachable: true,
           model_priced: true,
+          model_found: true,
           models: [c.provider_or_agent],
           capabilities: capabilities.options,
           latency_ms: Date.now() - started,
@@ -363,6 +448,7 @@ export function registerConnections(app: FastifyInstance, router: Router) {
         return {
           reachable: false,
           model_priced: true,
+          model_found: false,
           models: [],
           capabilities: [],
           latency_ms: Date.now() - started,
@@ -371,21 +457,22 @@ export function registerConnections(app: FastifyInstance, router: Router) {
         };
       }
     }
-    const models = await router.probe(c).catch(() => null);
+    const probed = await router.probeDetails(c).catch(() => null);
     await rows(
       a.workspace_id,
       "UPDATE ai_connections SET status=$2,last_error=$3 WHERE id=$1 AND revoked_at IS NULL",
       [
         c.id,
-        models ? "connected" : isBridge(c) ? "disconnected" : "error",
-        models ? null : "Connection unavailable",
+        probed ? "connected" : isBridge(c) ? "disconnected" : "error",
+        probed ? null : "Connection unavailable",
       ],
     );
     return {
-      reachable: !!models,
+      reachable: !!probed,
       model_priced: modelPriced(c),
-      models: models ?? [],
-      capabilities: models ? capabilities.options : [],
+      model_found: probed ? probed.modelFound : false,
+      models: probed?.models ?? [],
+      capabilities: probed ? capabilities.options : [],
       latency_ms: Date.now() - started,
     };
   });
