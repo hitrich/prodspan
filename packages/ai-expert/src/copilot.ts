@@ -94,8 +94,11 @@ async function analyze(
           ? "signal_clustering"
           : "deep_product_strategy";
   const deep = ["spec_eval_architect", "competitive_strategist", "cpo_skeptic"].includes(lens);
+  const interactive = !a.api_key_id && !a.agent_id;
   const greeting = input.helper_id ? introduction(input.helper_id, input.content) : undefined;
-  const [configured] = greeting ? [] : await router.chain(ws, capability, input.provider_override);
+  const [configured] = greeting
+    ? []
+    : await router.chain(ws, capability, input.provider_override, interactive);
   // Explicit workspace routes always win. A fresh desktop profile uses its
   // installed model, without a network endpoint or a placeholder connection.
   const onDevice = !greeting && !configured && desktopModelEnabled();
@@ -468,7 +471,7 @@ async function analyze(
               input.provider_override,
               budget,
               (data) => z.string().trim().min(1).max(50000).parse(data.answer),
-              options,
+              options ? { ...options, interactive } : { interactive },
             );
       if (!response || typeof response.result.answer !== "string") break;
       // Keep older JSON-only providers working. A structured response names

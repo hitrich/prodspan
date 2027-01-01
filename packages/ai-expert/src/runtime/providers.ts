@@ -5,7 +5,7 @@ import type { ApiHooks } from "@prodspan/domain";
 import { z } from "zod";
 import { AutonomyTierSchema, MutableEntityTypeSchema } from "../schemas.js";
 import { sanitize, fence, injected } from "../grounding/injection-guard.js";
-import { connectionSql, fail, id, isBridge, one, rows, type Connection } from "./store.js";
+import { connectionSql, fail, id, isBridge, isDesktopLocalCli, one, rows, type Connection } from "./store.js";
 import type { Bridge } from "./bridge.js";
 import { Budget, modelPrice, zeroUsage } from "./budget.js";
 
@@ -114,8 +114,8 @@ class ProviderRejection extends Error {
   }
 }
 
-type AnswerOptions = { programs: string[]; sources: string[] };
-function answerFormat({ programs, sources }: AnswerOptions) {
+type AnswerOptions = { programs?: string[]; sources?: string[]; interactive?: boolean };
+function answerFormat({ programs, sources }: { programs: string[]; sources: string[] }) {
   return {
     type: "json_schema",
     json_schema: {
@@ -228,6 +228,10 @@ export class Router {
     readonly bridge: Bridge,
   ) {}
   async probe(c: Connection, remaining?: number) {
+    if (isDesktopLocalCli(c)) {
+      this.bridge.probeLocal(c);
+      return [c.provider_or_agent];
+    }
     if (isBridge(c)) {
       if (!this.bridge.connected(c.id)) fail("BRIDGE_DISCONNECTED", 503);
       return [c.provider_or_agent];
@@ -246,7 +250,7 @@ export class Router {
       .map((m) => (m.id ?? m.name ?? "").replace(/^models\//, ""))
       .filter(Boolean);
   }
-  async chain(ws: string, capability: Capability, override?: string) {
+  async chain(ws: string, capability: Capability, override?: string, interactive = false) {
     const route = (await getRouting(ws)).capability_routes[capability];
     const configured = [route?.primary_connection_id, ...(route?.fallback_connection_ids ?? [])].filter(
       (x): x is string => !!x,
@@ -275,7 +279,14 @@ export class Router {
       ids.sort((a, b) => priority(a) - priority(b));
     }
     return ids
-      .flatMap((i) => all.filter((c) => c.id === i && (!localOnly() || c.connection_kind !== "byok_api")))
+      .flatMap((i) =>
+        all.filter(
+          (c) =>
+            c.id === i &&
+            (!localOnly() || c.connection_kind !== "byok_api") &&
+            (interactive || !isDesktopLocalCli(c)),
+        ),
+      )
       .map((c) => ({ ...c, routeMs: route?.max_latency_ms }));
   }
   async run(
@@ -288,7 +299,7 @@ export class Router {
     validate?: (result: Record<string, unknown>) => void,
     options?: AnswerOptions,
   ) {
-    const chain = await this.chain(ws, capability, override);
+    const chain = await this.chain(ws, capability, override, options?.interactive ?? false);
     for (const c of chain.slice(0, 4)) {
       if (localOnly() && c.connection_kind === "byok_api") continue;
       try {
@@ -344,7 +355,14 @@ export class Router {
       const remaining = budget.remaining(routeMs);
       if (remaining < 5000) fail("BUDGET_EXCEEDED", 429);
       return {
-        raw: await this.bridge.invoke(c, prompt, capability, remaining, digest(system)),
+        raw: await this.bridge.invoke(
+          c,
+          prompt,
+          capability,
+          remaining,
+          digest(system),
+          options?.interactive ?? false,
+        ),
         tokenUsage: zeroUsage,
       };
     }
@@ -420,7 +438,9 @@ export class Router {
         // Local OpenAI-compatible servers can constrain decoding to the
         // exact programs allowed by this turn. Keep JSON-only servers usable.
         const strict =
-          !hosted && options?.programs.length && options.sources.length ? answerFormat(options) : null;
+          !hosted && options?.programs?.length && options?.sources?.length
+            ? answerFormat({ programs: options.programs, sources: options.sources })
+            : null;
         const send = (response_format: unknown) => post("/chat/completions", { ...body, response_format });
         const json = { type: "json_object" };
         const r = await send(strict ?? json).catch((error) => {
