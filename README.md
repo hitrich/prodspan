@@ -20,14 +20,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.3.0/ProdSpan-macOS-arm64.dmg"><img src="docs/readme/download-mac-apple.svg" width="248" height="76" alt="Download ProdSpan for macOS with Apple silicon (DMG)"></a>
-  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.3.0/ProdSpan-macOS-x64.dmg"><img src="docs/readme/download-mac-intel.svg" width="248" height="76" alt="Download ProdSpan for macOS with an Intel processor (DMG)"></a>
-  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.3.0/ProdSpan-Windows-x64-Setup.exe"><img src="docs/readme/download-windows.svg" width="248" height="76" alt="Download ProdSpan for Windows x64 (EXE)"></a>
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.4.0/ProdSpan-macOS-arm64.dmg"><img src="docs/readme/download-mac-apple.svg" width="248" height="76" alt="Download ProdSpan for macOS with Apple silicon (DMG)"></a>
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.4.0/ProdSpan-macOS-x64.dmg"><img src="docs/readme/download-mac-intel.svg" width="248" height="76" alt="Download ProdSpan for macOS with an Intel processor (DMG)"></a>
+  <a href="https://github.com/hitrich/prodspan/releases/download/desktop-v0.4.0/ProdSpan-Windows-x64-Setup.exe"><img src="docs/readme/download-windows.svg" width="248" height="76" alt="Download ProdSpan for Windows x64 (EXE)"></a>
 </p>
 
 <p align="center">
   <strong>Local workspace, your own AI.</strong> Open the app and work offline with no account, Docker or server setup. Connect your local AI CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI or Cursor), an API key or Ollama.<br>
-  <a href="desktop/README.md#install">Installation guide</a> · <a href="https://github.com/hitrich/prodspan/releases/tag/desktop-v0.3.0">What’s new in 0.3.0</a>
+  <a href="desktop/README.md#install">Installation guide</a> · <a href="https://github.com/hitrich/prodspan/releases/tag/desktop-v0.4.0">What’s new in 0.4.0</a>
 </p>
 
 ## Install ProdSpan Desktop
