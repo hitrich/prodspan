@@ -73,4 +73,19 @@ describe("Expert helper identity", () => {
       expect(ExpertSSEEventSchema.safeParse({ ...meta, helperId }).success).toBe(false);
     }
   });
+
+  it("keeps stable prefix hashes across workspaces for all 10 helpers in tools and advisory modes", () => {
+    for (const id of assistantIds) {
+      const lens = assistants[id].lens as Parameters<typeof compilePrompt>[0];
+      for (const mode of ["tools", "advisory"] as const) {
+        const a = compilePrompt(lens, "Acme", "overview", ["ev a"], "question a", "", "", "", id, mode);
+        const b = compilePrompt(lens, "Tide", "signals", ["ev b"], "question b", "prior", "", "", id, mode);
+        expect(a.prefixHash).toBe(b.prefixHash);
+        expect(a.zones.slice(0, 3)).toEqual(b.zones.slice(0, 3));
+        expect(a.system).toContain(assistantInstructions(id));
+        expect(a.injectionDetected).toBe(false);
+        expect(b.injectionDetected).toBe(false);
+      }
+    }
+  });
 });

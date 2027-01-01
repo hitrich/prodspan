@@ -14,7 +14,14 @@ import type { Principal } from "@prodspan/domain";
 import { type AssistantId, assistants } from "@prodspan/domain/helpers";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { actionGuidance, introduction, localAnswer, qualitativeSources } from "./assistant.js";
+import {
+  actionGuidance,
+  advisoryGuidance,
+  introduction,
+  localAnswer,
+  qualitativeSources,
+  specialistTitle,
+} from "./assistant.js";
 import { digest, forecastBetDuration } from "./calculators/duration-model.js";
 import { camel, cardFor, propose } from "./cards.js";
 import {
@@ -142,10 +149,15 @@ function normalizeKnownLocalCitations(text: string, knownIds: ReadonlySet<string
   );
 }
 
-function buildExpertAdvisorySystemPrompt(
+function stripJsonOnlyDirective(system: string): string {
+  return system.replace(/\s*Return JSON only\.?/i, "").trim();
+}
+
+export function buildExpertAdvisorySystemPrompt(
   baseSystem: string,
   options: {
     lens: Lens;
+    helperId?: AssistantId;
     localCli: boolean;
     hasTools: boolean;
     allowProposals: boolean;
@@ -153,30 +165,39 @@ function buildExpertAdvisorySystemPrompt(
   },
 ): string {
   const skill = skillFor(options.lens);
+  const helper = options.helperId ? assistants[options.helperId] : undefined;
+  const identityLine =
+    helper && options.helperId
+      ? `Stay strictly in character as ${helper.name} (${specialistTitle(options.helperId)}) working under ProdSpan's ${skill.short_label} lens.`
+      : `You are an opinionated, senior Expert Product Developer (Principal PM + Staff Product Engineer) working inside ProdSpan under the ${skill.short_label} lens.`;
+  const helperAdvisory = options.helperId ? advisoryGuidance(options.helperId, options.lens) : "";
   return [
-    baseSystem.replace(/\s*Return JSON only\.?\s*$/i, ""),
-    `You are an opinionated, senior Expert Product Developer (Principal PM + Staff Product Engineer) working inside ProdSpan under the ${skill.short_label} lens.`,
+    stripJsonOnlyDirective(baseSystem),
+    identityLine,
+    helperAdvisory,
     "Give sharp, concrete, product-specific diagnosis and actionable recommendations—never generic boilerplate and never sycophantic openers like 'Great idea!' or 'Awesome question!'.",
     "Format your response in clean, scannable Markdown using concise ### headings, bullet points, bold emphasis, inline code for routes/events/files, and prioritized concrete next steps.",
     options.hasTools
-      ? "You have live read-only workspace tools (inspect_product_website, get_surface_health, query_product_signals, search_customer_evidence, get_ost_and_bets, get_competitor_diffs, read_repo_specs_via_mcp). Call the relevant tools whenever you need fresher or deeper product context before answering."
+      ? "Live read-only workspace tools are available (`inspect_product_website`, `get_surface_health`, `query_product_signals`, `search_customer_evidence`, `get_ost_and_bets`, `get_competitor_diffs`, `read_repo_specs_via_mcp`, `simulate_margin_impact`, `forecast_bet_duration`). Use the relevant tools whenever fresher or deeper product context sharpens your answer."
       : "",
     options.hasTools && options.allowProposals
-      ? "If the user explicitly asks to draft a strategic bet, specification, opportunity, or entity update, call create_draft_bet_or_spec or propose_data_mutation to stage a reviewable human-in-the-loop proposal; never claim a change has already been applied."
+      ? "If the user explicitly asks to draft a strategic bet, specification, opportunity, or entity update, stage a reviewable human-in-the-loop proposal via `create_draft_bet_or_spec` or `propose_data_mutation`; never claim a change has already been applied."
       : "Never claim that any workspace change or code edit has already been applied.",
     options.localCli
       ? "You are running as a local coding CLI in read-only plan mode with access to the user's local repository. Inspect relevant local files, routes, components, and analytics instrumentation in read-only mode when helpful so your product and engineering advice references real architecture—never modify files or run commands."
       : "",
-    `Epistemic honesty (${options.warningCode}): Customer report volume for this selection is sparse or empty. Ground your analysis in what is actually observed (the indexed product website, PostHog events/routes/exceptions, local codebase, and workspace surfaces/bets/charter), and clearly separate Observed facts from Hypotheses to validate with customers.`,
+    `Epistemic honesty (${options.warningCode}): Customer report volume for this selection is sparse or empty. Ground your analysis in what is actually observed (the indexed product website, 30-day PostHog events/routes/exceptions, local codebase, and workspace surfaces/bets/charter), and clearly separate Observed facts from Hypotheses to validate with customers.`,
     "STRICT CITATION RULE: Never fabricate customer quotes, fake interviews, fake metrics, or fake [[ev_*]] citation IDs. Only include an [[ev_*]] ID if that exact ID appeared in this turn's evidence or tool outputs.",
   ]
     .filter(Boolean)
     .join("\n");
 }
 
-function buildExpertRichSystemPrompt(
+export function buildExpertRichSystemPrompt(
   baseSystem: string,
   options: {
+    lens?: Lens;
+    helperId?: AssistantId;
     hasTools: boolean;
     allowProposals: boolean;
     localCli: boolean;
@@ -194,15 +215,23 @@ function buildExpertRichSystemPrompt(
       options.guidance
     );
   }
+  const helper = options.helperId ? assistants[options.helperId] : undefined;
+  const identityLine =
+    helper && options.helperId
+      ? `Stay strictly in character as ${helper.name} (${specialistTitle(options.helperId)}) advising on verified ProdSpan workspace evidence.`
+      : "You are a senior Expert Product Developer (Principal PM + Staff Product Engineer) advising on verified ProdSpan workspace evidence.";
   return [
-    baseSystem.replace(/\s*Return JSON only\.?\s*$/i, ""),
-    "You are a senior Expert Product Developer (Principal PM + Staff Product Engineer) advising on verified ProdSpan workspace evidence.",
+    stripJsonOnlyDirective(baseSystem),
+    identityLine,
     "Lead with a sharp, specific diagnosis and prioritized concrete recommendations—no generic fluff and no sycophantic openers.",
     options.hasTools
-      ? "You may call read-only tools (inspect_product_website, query_product_signals, search_customer_evidence, get_surface_health, get_ost_and_bets, get_competitor_diffs, read_repo_specs_via_mcp, simulate_margin_impact, forecast_bet_duration) if additional context sharpens the diagnosis."
+      ? "Read-only tools (`inspect_product_website`, `query_product_signals`, `search_customer_evidence`, `get_surface_health`, `get_ost_and_bets`, `get_competitor_diffs`, `read_repo_specs_via_mcp`, `simulate_margin_impact`, `forecast_bet_duration`) are available whenever additional product, website, PostHog, or codebase context sharpens the diagnosis."
       : "",
     options.hasTools && options.allowProposals
-      ? "To draft a bet, spec, opportunity, or update for human review, use create_draft_bet_or_spec or propose_data_mutation; never imply a change is already applied."
+      ? "To draft a bet, spec, opportunity, or update for human review, use `create_draft_bet_or_spec` or `propose_data_mutation`; never imply a change is already applied."
+      : "",
+    options.localCli
+      ? "You are running as a local coding CLI in read-only plan mode with access to the user's local repository. Inspect relevant local files, routes, components, and telemetry hooks in read-only mode when helpful to ground your diagnosis—never modify files or run commands."
       : "",
     "Cite every factual workspace observation with its exact [[ev_*]] citation ID from the current evidence. Keep all figures exact to the evidence; prefix each advice, question, or hypothesis line with Recommendation:, Question:, or Hypothesis: (one sentence per bullet). You may use clean Markdown ### headings and bullet points or return JSON with answer (and optional ui/source/nextStep).",
     options.presentation,
@@ -613,7 +642,10 @@ async function analyze(
     health_score: s.health_score,
     has_website: Boolean(s.website_url || s.website_snapshot),
   }));
-  const forEvidence = (readings: string[]) =>
+  const forEvidence = (
+    readings: string[],
+    mode: boolean | "tools" | "advisory" = !!input.helper_id || localCli,
+  ) =>
     compilePrompt(
       lens,
       JSON.stringify(input.helper_id ? findings.surfaces.map((s) => s.name) : surfaceSummaries),
@@ -624,7 +656,7 @@ async function analyze(
       JSON.stringify(charter),
       String(override?.candidate_diff_md ?? ""),
       input.helper_id,
-      !!input.helper_id || localCli,
+      mode,
     );
   const prompt = forEvidence(input.helper_id && focused.length ? focused : evidence);
   // Style the evidence-bound local answer before verification. It is also
@@ -711,7 +743,12 @@ async function analyze(
             sources: focused.flatMap((reading) => verifiedSources.get(reading) ?? []),
           }
         : undefined;
-    const guidance = input.helper_id && options ? actionGuidance(input.helper_id, lens, hasForecast) : "";
+    const guidance = input.helper_id
+      ? actionGuidance(input.helper_id, lens, hasForecast, Boolean(structuredLocalOptions && options))
+      : "";
+    const richBaseSystem = useNativeTools
+      ? forEvidence(input.helper_id && focused.length ? focused : evidence, "tools").system
+      : prompt.system;
     let user = prompt.user;
     if (localCli) {
       const siteSurface = activeSurfaces.find((s) => Boolean(s.website_snapshot));
@@ -766,7 +803,9 @@ async function analyze(
           const response = await router.runWithTools(
             ws,
             capability,
-            buildExpertRichSystemPrompt(prompt.system, {
+            buildExpertRichSystemPrompt(richBaseSystem, {
+              lens,
+              helperId: input.helper_id,
               hasTools: true,
               allowProposals: canProposeInTools,
               localCli: false,
@@ -795,6 +834,8 @@ async function analyze(
             ws,
             capability,
             buildExpertRichSystemPrompt(prompt.system, {
+              lens,
+              helperId: input.helper_id,
               hasTools: false,
               allowProposals: false,
               localCli,
@@ -965,8 +1006,10 @@ async function analyze(
         provider.connection_kind !== "cli_agent_bridge" &&
         provider.connection_kind !== "mcp_external_client";
       const chatTools = useNativeTools ? chatToolsFor({ allowProposals: canProposeInTools }) : [];
-      const advisorySystem = buildExpertAdvisorySystemPrompt(prompt.system, {
+      const advisoryPrompt = forEvidence([], "advisory");
+      const advisorySystem = buildExpertAdvisorySystemPrompt(advisoryPrompt.system, {
         lens,
+        helperId: input.helper_id,
         localCli,
         hasTools: useNativeTools,
         allowProposals: canProposeInTools,

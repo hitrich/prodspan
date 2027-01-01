@@ -3,6 +3,7 @@ import type { ApiHooks, Principal } from "@prodspan/domain";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ZodError } from "zod";
+import { actionGuidance, advisoryGuidance, assistantInstructions } from "../src/assistant";
 import { registerCopilot } from "../src/copilot";
 import { cite, verifyAdvisoryAnswer } from "../src/grounding/citation-verifier";
 import { Bridge } from "../src/runtime/bridge";
@@ -964,11 +965,14 @@ describe("Sparse/zero-report Advisory Mode, Rich Evidence Mode, and Unconfigured
 
     let call = 0;
     const seenPrompts: string[] = [];
+    const seenSystems: string[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string, init: RequestInit) => {
         const body = JSON.parse(String(init.body)) as Row;
         seenPrompts.push(JSON.stringify(body.messages));
+        const sysMsg = (body.messages as Row[]).find((m) => m.role === "system");
+        if (typeof sysMsg?.content === "string") seenSystems.push(sysMsg.content);
         call++;
         if (call === 1) {
           // Turn 1: model invokes create_draft_bet_or_spec tool
@@ -1047,6 +1051,11 @@ describe("Sparse/zero-report Advisory Mode, Rich Evidence Mode, and Unconfigured
     expect(seenPrompts[0]).toContain("Acme Notes");
     expect(seenPrompts[0]).toContain("spec_created");
     expect(seenPrompts[0]).toContain("/onboarding");
+    // Ember's specialist system prompt + advisory guidance are wired cleanly with no JSON-only or card conflict
+    expect(seenSystems[0]).toContain(assistantInstructions("ember"));
+    expect(seenSystems[0]).toContain(advisoryGuidance("ember", "cpo_skeptic"));
+    expect(seenSystems[0]).not.toMatch(/Return JSON only/i);
+    expect(seenSystems[0]).not.toContain("Explain the verified card");
     // Phantom citation was caught and repaired!
     expect(turn.audit?.repairedClaims).toContain("PHANTOM_CITATION_ID");
     expect(turn.text).not.toContain("ev_sig_fake9999");
@@ -1240,6 +1249,72 @@ describe("Sparse/zero-report Advisory Mode, Rich Evidence Mode, and Unconfigured
     expect(turn.card).toMatchObject({ verified: true, cardType: "cagan_four_risk" });
     expect(turn.text).toContain("### Diagnosis");
     expect(turn.text).toContain("[[ev_sig_");
+  });
+
+  it("wires helper-specific instructions and rich-mode guardrails (e.g. Volt no-threshold rule) into BYOK rich-evidence turns", async () => {
+    const issueId = randomUUID();
+    const { askTurn } = makeHarness({
+      provider: "openai",
+      model: "gpt-6.2-sol",
+      signals: 64,
+      accounts: 12,
+      issues: [
+        {
+          id: issueId,
+          slug: "checkout",
+          title: "Checkout spinner stalls after submit",
+          summary: "Checkout stays on the loading spinner after submit.",
+          issue_kind: "bug",
+          surface_id: randomUUID(),
+          surface_name: "Checkout",
+          signal_count: 64,
+          unique_accounts_count: 12,
+          arr_at_risk_usd: 45000,
+          severity: "high",
+        },
+      ],
+    });
+
+    let capturedSystem = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Row;
+        const msgs = body.messages as Row[];
+        capturedSystem = String(msgs.find((m) => m.role === "system")?.content ?? "");
+        const userText = JSON.stringify(msgs);
+        const cid = userText.match(/\[\[(ev_sig_[\w-]+)\]\]/)?.[1] ?? "ev_sig_missing";
+        return Response.json({
+          choices: [
+            {
+              message: {
+                content: [
+                  `Checkout spinner stalls after submit [[${cid}]].`,
+                  "Recommendation: Alert when checkout stays on the loading spinner after submit; clear when checkout completes and renders the receipt.",
+                ].join("\n"),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 420, completion_tokens: 65 },
+        });
+      }),
+    );
+
+    const turn = await askTurn({
+      content: "How should we alert on the checkout stall?",
+      helper_id: "volt",
+    });
+
+    expect(capturedSystem).toContain(assistantInstructions("volt"));
+    expect(capturedSystem).toContain(actionGuidance("volt", "spec_eval_architect", false, false));
+    expect(capturedSystem).not.toMatch(/Return JSON only/i);
+    expect(capturedSystem).not.toContain("analysis and tools are complete");
+    expect(turn.audit).toMatchObject({
+      groundingVerdict: "grounded",
+      groundingBasis: "workspace_evidence",
+      unverifiedCount: 0,
+    });
+    expect(turn.text).toContain("Alert when checkout stays on the loading spinner");
   });
 
   it("keeps graceful deterministic fallback when NO AI provider is connected and workspace has 0 signals", async () => {

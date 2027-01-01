@@ -1,8 +1,19 @@
-import { assistantIds, assistants } from "@prodspan/domain/helpers";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { assistantIds, assistants, type AssistantId } from "@prodspan/domain/helpers";
 import { describe, expect, it } from "vitest";
-import { assistantInstructions, introduction, localAnswer } from "../src/assistant";
+import {
+  actionGuidance,
+  advisoryGuidance,
+  assistantInstructions,
+  introduction,
+  localAnswer,
+  specialistTitle,
+} from "../src/assistant";
+import { buildExpertAdvisorySystemPrompt, buildExpertRichSystemPrompt } from "../src/copilot";
 import { cite, verifyCitations } from "../src/grounding/citation-verifier";
-import { injected } from "../src/grounding/injection-guard";
+import { compilePrompt, injected } from "../src/grounding/injection-guard";
+import { type Lens, skills } from "../src/runtime/skills";
 import { ExpertLensSchema } from "../src/schemas";
 
 describe("Assistant profiles", () => {
@@ -143,5 +154,198 @@ describe("Assistant profiles", () => {
     expect(volt).toContain(text);
     expect(volt).toContain("quiet period");
     expect(forge + volt).not.toContain("[[ev_");
+  });
+
+  it("gives all 10 experts deeply differentiated, domain-grounded, injection-free system prompts", () => {
+    const expectedTraits: Record<AssistantId, RegExp[]> = {
+      forge: [/edge-case/i, /pass\/fail/i, /staging/i, /rollback|halt/i, /inspect_product_website/],
+      bloom: [/Mom Test/i, /Opportunity Solution Tree|OST/i, /3 distinct/i, /past behavior/i],
+      pico: [/successful outcome/i, /retry|retries/i, /cache/i, /P90/i, /simulate_margin_impact/],
+      orbit: [/PostHog/i, /\$exception/i, /CLS|vitals|latency/i, /cohort/i],
+      ember: [/Four Risks/i, /opportunity cost/i, /falsification/i, /exposure/i],
+      wisp: [/DHM/i, /Greenwald|moat/i, /parity/i, /get_competitor_diffs/],
+      scout: [/falsification/i, /counterexample/i, /PostHog/i, /concentration|busiest account/i],
+      regent: [/LNO/i, /Leverage/i, /same cohort/i, /missing a target does NOT mean/i],
+      val: [/step-by-step/i, /plain.*language/i, /inspect_product_website/, /verbatims|quotes/i],
+      volt: [/Alert when/i, /clear when/i, /wake-up-now/i, /never invent arbitrary numeric thresholds/i],
+    };
+
+    const titles = new Set<string>();
+    const prompts = new Set<string>();
+    for (const id of assistantIds) {
+      const profile = assistants[id];
+      const prompt = assistantInstructions(id);
+      const title = specialistTitle(id);
+      titles.add(title);
+      prompts.add(prompt);
+      expect(prompt.length).toBeGreaterThan(700);
+      expect(prompt).toContain(title);
+      expect(prompt).toContain("[[ev_*]]");
+      expect(prompt).toContain("inspect_product_website");
+      expect(prompt).toContain("query_product_signals");
+      expect(injected(prompt)).toBe(false);
+      for (const pattern of expectedTraits[id]) {
+        expect(prompt, `${id} missing ${pattern}`).toMatch(pattern);
+      }
+
+      const lens = profile.lens as Lens;
+      expect(injected(advisoryGuidance(id, lens))).toBe(false);
+      expect(injected(actionGuidance(id, lens, false, true))).toBe(false);
+      expect(injected(actionGuidance(id, lens, false, false))).toBe(false);
+    }
+    expect(titles.size).toBe(10);
+    expect(prompts.size).toBe(10);
+  });
+
+  it("composes clean, distinct, injection-free system prompts for all 10 experts in both evidence and advisory modes", () => {
+    const advisoryPrompts = new Set<string>();
+    const byokRichPrompts = new Set<string>();
+    const cliRichPrompts = new Set<string>();
+
+    for (const id of assistantIds) {
+      const lens = assistants[id].lens as Lens;
+      const compiledAdvisory = compilePrompt(
+        lens,
+        "Acme",
+        "{}",
+        [],
+        "How do we improve?",
+        "",
+        "",
+        "",
+        id,
+        "advisory",
+      );
+      const advisoryByok = buildExpertAdvisorySystemPrompt(compiledAdvisory.system, {
+        lens,
+        helperId: id,
+        localCli: false,
+        hasTools: true,
+        allowProposals: true,
+        warningCode: "ZERO_EVIDENCE",
+      });
+      const advisoryCli = buildExpertAdvisorySystemPrompt(compiledAdvisory.system, {
+        lens,
+        helperId: id,
+        localCli: true,
+        hasTools: false,
+        allowProposals: false,
+        warningCode: "ZERO_EVIDENCE",
+      });
+
+      expect(advisoryByok).toContain(assistantInstructions(id));
+      expect(advisoryByok).toContain(advisoryGuidance(id, lens));
+      expect(advisoryByok).not.toMatch(/Return JSON only/i);
+      expect(advisoryByok).not.toContain("Explain the verified card");
+      expect(advisoryByok).not.toContain("analysis and tools are complete");
+      expect(advisoryByok).toContain("inspect_product_website");
+      expect(advisoryByok).toContain("create_draft_bet_or_spec");
+      expect(injected(advisoryByok)).toBe(false);
+
+      expect(advisoryCli).toContain(assistantInstructions(id));
+      expect(advisoryCli).toContain("read-only plan mode");
+      expect(advisoryCli).not.toMatch(/Return JSON only/i);
+      expect(advisoryCli).not.toContain("Explain the verified card");
+      expect(injected(advisoryCli)).toBe(false);
+      advisoryPrompts.add(advisoryByok);
+
+      const compiledTools = compilePrompt(
+        lens,
+        "Acme",
+        "{}",
+        ["Observed [[ev_sig_12345678]]."],
+        "Review evidence",
+        "",
+        "",
+        "",
+        id,
+        "tools",
+      );
+      const richByok = buildExpertRichSystemPrompt(compiledTools.system, {
+        lens,
+        helperId: id,
+        hasTools: true,
+        allowProposals: true,
+        localCli: false,
+        presentation: "",
+        guidance: actionGuidance(id, lens, false, false),
+        structuredLocalOptions: false,
+      });
+      expect(richByok).toContain(assistantInstructions(id));
+      expect(richByok).toContain(actionGuidance(id, lens, false, false));
+      expect(richByok).not.toMatch(/Return JSON only/i);
+      expect(richByok).not.toContain("analysis and tools are complete");
+      expect(injected(richByok)).toBe(false);
+      byokRichPrompts.add(richByok);
+
+      const compiledCli = compilePrompt(
+        lens,
+        "Acme",
+        "{}",
+        ["Observed [[ev_sig_12345678]]."],
+        "Review evidence",
+        "",
+        "",
+        "",
+        id,
+        true,
+      );
+      const richCli = buildExpertRichSystemPrompt(compiledCli.system, {
+        lens,
+        helperId: id,
+        hasTools: false,
+        allowProposals: false,
+        localCli: true,
+        presentation: "",
+        guidance: actionGuidance(id, lens, false, false),
+        structuredLocalOptions: false,
+      });
+      expect(richCli).toContain(assistantInstructions(id));
+      expect(richCli).toContain("analysis and tools are complete");
+      expect(richCli).toContain("read-only plan mode");
+      expect(richCli).not.toMatch(/Return JSON only/i);
+      expect(injected(richCli)).toBe(false);
+      cliRichPrompts.add(richCli);
+
+      const richStructured = buildExpertRichSystemPrompt(compiledCli.system, {
+        lens,
+        helperId: id,
+        hasTools: false,
+        allowProposals: false,
+        localCli: false,
+        presentation: "",
+        guidance: actionGuidance(id, lens, false, true),
+        structuredLocalOptions: true,
+      });
+      expect(richStructured).toContain("Return JSON only.");
+      expect(richStructured).toContain(actionGuidance(id, lens, false, true));
+      expect(injected(richStructured)).toBe(false);
+    }
+
+    expect(advisoryPrompts.size).toBe(10);
+    expect(byokRichPrompts.size).toBe(10);
+    expect(cliRichPrompts.size).toBe(10);
+  });
+
+  it("validates all 7 SKILL.md files against SHA-256 lock manifest, 4800-byte limit, and capability alignment", () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL("../skills/SKILL_MANIFEST.lock.json", import.meta.url), "utf8"),
+    ) as Record<string, string>;
+
+    expect(skills).toHaveLength(7);
+    expect(Object.keys(manifest)).toHaveLength(7);
+
+    for (const skill of skills) {
+      const rel = `${skill.id}/SKILL.md`;
+      const raw = readFileSync(new URL(`../skills/${rel}`, import.meta.url));
+      const actualHash = createHash("sha256").update(raw).digest("hex");
+      expect(raw.byteLength, `${rel} exceeds 4800 bytes`).toBeLessThanOrEqual(4800);
+      expect(actualHash, `${rel} hash mismatch`).toBe(manifest[rel]);
+      expect(skill.sha256).toBe(actualHash);
+      expect(injected(skill.markdown), `${rel} triggered injection guard`).toBe(false);
+      expect(skill.markdown, `${rel} missing inspect_product_website`).toContain("inspect_product_website");
+      expect(skill.markdown, `${rel} missing PostHog guidance`).toMatch(/PostHog/i);
+      expect(skill.markdown, `${rel} missing sparse/advisory guidance`).toMatch(/Sparse-Evidence|Advisory/i);
+    }
   });
 });

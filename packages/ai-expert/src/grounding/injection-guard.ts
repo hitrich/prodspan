@@ -61,7 +61,7 @@ export function compilePrompt(
   charter = "",
   override = "",
   helperId?: AssistantId,
-  synthesis = false,
+  synthesis: boolean | "tools" | "advisory" = false,
 ) {
   const skill = skillFor(lens);
   const profile =
@@ -77,12 +77,24 @@ export function compilePrompt(
   // After the tools have run, their schemas and instructions to author a
   // second card conflict with the short answer contract. Keep the signed
   // lens, its constraints, workspace charter and selected voice in scope.
-  const role = synthesis
-    ? `The ${skill.short_label} analysis and tools are complete. Explain the verified card. Avoid ${skill.anti_patterns_blocked.join(", ")}.`
-    : skill.markdown;
+  // Native tool-calling and advisory modes keep skill.id in zone 1 (avoiding
+  // duplicate JSON tool schemas) while tailoring the role framing accurately.
+  const compactZone = synthesis !== false;
+  const role =
+    synthesis === true
+      ? `The ${skill.short_label} analysis and tools are complete. Explain the verified card. Avoid ${skill.anti_patterns_blocked.join(", ")}.`
+      : synthesis === "tools"
+        ? helperId
+          ? `Initial ${skill.short_label} workspace evidence is loaded for the verified card. Explain the verified findings clearly, and use available read-only tools when deeper product, website, PostHog, or codebase context sharpens your diagnosis. Avoid ${skill.anti_patterns_blocked.join(", ")}.`
+          : skill.markdown
+        : synthesis === "advisory"
+          ? helperId
+            ? `Operating under the ${skill.short_label} lens in advisory and discovery mode because verified customer report volume is sparse or empty. No verified decision card exists yet; separate observed product context from hypotheses to validate. Avoid ${skill.anti_patterns_blocked.join(", ")}.`
+            : `${skill.markdown}\n\nMode note: Customer report volume for this selection is sparse or empty, so no verified decision card exists yet. Apply the ${skill.short_label} methodology to observed website, PostHog, codebase, and workspace context while separating observed facts from hypotheses.`
+          : skill.markdown;
   const prefix = [
     core,
-    synthesis ? skill.id : profile,
+    compactZone ? skill.id : profile,
     [role, override, charter, persona].filter(Boolean).join("\n"),
   ];
   const nonce = randomBytes(16).toString("hex");
