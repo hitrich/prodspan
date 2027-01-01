@@ -106,7 +106,16 @@ function Test-ProdSpanLaunch([string] $LaunchPhase, [string] $TargetProfileDir) 
 }
 
 function Assert-ProdSpanUninstalled([string] $TargetProfileDir) {
-    foreach ($path in (@($key, $exe, $uninstaller, "$appDir\resources\app.asar") + $shortcuts)) {
+    $expectedGone = @($key, $exe, $uninstaller, "$appDir\resources\app.asar") + $shortcuts
+    # Inno Setup's unins000.exe spawns a temp helper to delete itself after the
+    # main uninstaller process exits, so allow a brief settle window.
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $deadline) {
+        $remaining = @($expectedGone | Where-Object { Test-Path -LiteralPath $_ })
+        if ($remaining.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 250
+    }
+    foreach ($path in $expectedGone) {
         if (Test-Path -LiteralPath $path) { throw "Uninstall left an item behind: $path" }
     }
     if (-not (Test-Path -LiteralPath "$TargetProfileDir\workspace\postgres\PG_VERSION")) {
