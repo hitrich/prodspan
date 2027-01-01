@@ -1,7 +1,7 @@
 "use client";
 
-import { useVirtualizer } from "@tanstack/react-virtual";
 import { SegmentedControl, Skeleton, Spinner } from "@loreanai/chrome-ui";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   AlertCircle,
   Check,
@@ -16,12 +16,12 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import {
+  type CSSProperties,
   cloneElement,
   isValidElement,
   type ReactElement,
-  type CSSProperties,
-  type ReactNode,
   type KeyboardEvent as ReactKey,
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -29,23 +29,15 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { useApp } from "../shared";
-import { desktop } from "../desktop";
 import { allowLetters } from "../core/url";
+import { desktop } from "../desktop";
+import { useApp } from "../shared";
+import { array, type Row, rec, safePath, str } from "./safe-path";
 
-export type Row = Record<string, unknown>;
+export { array, type Row, rec, safePath, str };
 export type Surface = { id: string; name: string; slug: string };
 export type Options = Record<string, string>;
 export type QueryResult = { loading: boolean; error: string | null; reload: () => void; data: unknown };
-export function rec(v: unknown): Row {
-  return v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Row) : {};
-}
-export function array(v: unknown): unknown[] {
-  return Array.isArray(v) ? v : [];
-}
-export function str(v: unknown, blank = ""): string {
-  return typeof v === "string" || typeof v === "number" ? String(v) : blank;
-}
 export function value(v: unknown): string {
   if (v == null || v === "") return "—";
   if (Array.isArray(v)) return v.map(value).join(", ") || "—";
@@ -85,13 +77,6 @@ const timeLabel = new Intl.DateTimeFormat("en-US", { ...dateOptions, hour: "nume
 export function date(s?: string | null, withTime = false) {
   const d = new Date(s || "");
   return Number.isNaN(d.valueOf()) ? "—" : (withTime ? timeLabel : dayLabel).format(d);
-}
-export function safePath(input: string): boolean {
-  return (
-    /^\/(?:overview|signals|issues|surfaces|bets|strategy|competitors|rules|briefing|radar|pivot|launch|ai\/inbox|settings\/ai)(?:[/?#]|$)/.test(
-      input,
-    ) && !/[\\\r\n\t]/.test(input)
-  );
 }
 export function useMedia(query: string) {
   const [on, set] = useState(false);

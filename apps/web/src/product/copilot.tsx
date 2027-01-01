@@ -5,59 +5,63 @@ import {
   ArrowLeft,
   ArrowUp,
   ArrowUpRight,
-  Check,
-  FilePenLine,
-  Cpu,
-  ScanSearch,
-  ChartNoAxesCombined,
-  Pause,
-  Play,
   BookOpen,
   Calculator,
+  ChartNoAxesCombined,
+  Check,
+  ChevronDown,
+  ChevronsLeftRight,
   ClipboardCheck,
   Compass,
+  CornerDownLeft,
+  Cpu,
+  FilePenLine,
   Flag,
   FlaskConical,
   GitBranch,
-  MessageSquareText,
-  type LucideIcon,
-  Radar,
-  Rocket,
-  Signpost,
-  TriangleAlert,
-  ChevronDown,
-  ChevronsLeftRight,
-  CornerDownLeft,
+  Globe,
   History,
+  type LucideIcon,
+  MessageSquareText,
   PanelRightClose,
   PanelsTopLeft,
+  Pause,
   Pin,
   PinOff,
+  Play,
   Plus,
+  Radar,
+  Rocket,
+  ScanSearch,
   Search,
+  Signpost,
   Square,
   Terminal,
   Trash2,
+  TriangleAlert,
   X,
 } from "lucide-react";
 import { type CSSProperties, Fragment, useEffect, useRef, useState } from "react";
+import type { Surface } from "../core/models";
+import { surfaceWebsiteBadge } from "../core/surface-website";
 import { ranges } from "../core/time";
 import { defaultFrom } from "../core/url";
 import { Guidance } from "../guidance";
 import { ExpertCompanion, Mascot, useExpertHelper, useHelpers } from "../helpers/companions";
 import { crew, type Id } from "../helpers/crew";
-import { api, requestHeaders, useApp, useData, useMedia } from "../shared";
-import { ExpertAnswer } from "./expert-answer";
+import { api, num, requestHeaders, useApp, useData, useMedia } from "../shared";
 import { answerText } from "./answer-text";
 import { type Connection, copilotConnectionState } from "./connection-forms";
 import { betForQuestion, capture } from "./context";
-import { LiveLookups, type Lookup, recordLookup } from "./copilot-activity";
+import { LiveLookups, type Lookup, recordLookup, toolPhaseLabel } from "./copilot-activity";
 import { LensPicker, lenses } from "./copilot-lens";
+import { ExpertAnswer } from "./expert-answer";
+import { extractSavedCards, resolveAnswerContext } from "./expert-context";
+import { QuestionDeck, SpecialistRail } from "./expert-prompts";
 import { newId } from "./id";
 import { usePages, useSearchTerm } from "./pages";
 import { analysisStream, type Frame } from "./stream";
 import { array, Detail, Dialog, date, human, Load, type Row, rec, str, useTask, value } from "./ui";
-import { QuestionDeck, SpecialistRail } from "./expert-prompts";
 import "./copilot.css";
 import "./conversation.css";
 
@@ -131,6 +135,11 @@ const commands: Record<string, [alias: string, title: string, prompt: string]> =
     "Check the reports behind this",
     "What are customers reporting? Which patterns are worth investigating and what might we be missing?",
   ],
+  "/website": [
+    "cpo",
+    "Critique our product website",
+    "Inspect our product website and onboarding flow. What are the highest-leverage positioning, UX, or activation improvements we should prioritize next?",
+  ],
 };
 function CommandPreview({ command }: { command: string }) {
   const entry = commands[command];
@@ -150,9 +159,9 @@ function CommandPreview({ command }: { command: string }) {
   );
 }
 const suggested: Record<string, string[]> = {
-  auto: ["/playbook", "/radar", "/margin"],
-  cpo_skeptic: ["/critique", "/playbook", "/sql"],
-  discovery_coach: ["/sql", "/mutate"],
+  auto: ["/website", "/playbook", "/radar"],
+  cpo_skeptic: ["/website", "/critique", "/playbook"],
+  discovery_coach: ["/sql", "/mutate", "/website"],
   competitive_strategist: ["/dhm", "/counter"],
   outcome_auditor: ["/lno", "/playbook"],
   unit_economics_cfo: ["/margin", "/sql"],
@@ -160,6 +169,7 @@ const suggested: Record<string, string[]> = {
   gtm_launch_director: ["/launch", "/radar", "/pivot"],
 };
 const suggestionIcons: Record<string, LucideIcon> = {
+  "/website": Globe,
   "/playbook": BookOpen,
   "/radar": FlaskConical,
   "/margin": Calculator,
@@ -434,7 +444,15 @@ function Reply({
   compact: boolean;
   needsLocalCliSetup?: boolean;
 }) {
-  const cards = Object.values(t.cards);
+  const rawCards = Object.values(t.cards);
+  const refs = rec(t.audit.citations);
+  const { groundingBasis, contextSources, renderableCards } = resolveAnswerContext({
+    meta: t.meta,
+    audit: t.audit,
+    done: t.done,
+    cards: rawCards,
+    refs,
+  });
   const text = Object.values(t.blocks)
     .map((block) => block.text)
     .join("\n\n");
@@ -455,12 +473,15 @@ function Reply({
       ) : t.complete ? (
         <ExpertAnswer
           text={text}
-          cards={cards}
-          refs={rec(t.audit.citations)}
+          cards={renderableCards}
+          refs={refs}
           actions={t.actions}
           model={model}
           local={model === "deterministic"}
           needsLocalCliSetup={needsLocalCliSetup}
+          groundingBasis={groundingBasis}
+          contextSources={contextSources}
+          lookups={t.lookups}
           blocked={!!t.meta.verdict && t.meta.verdict !== "verified_pass"}
           unverified={Number(t.audit.unverifiedCount) > 0}
         />
@@ -468,7 +489,7 @@ function Reply({
         <SteerablePlanTree
           meta={t.meta}
           lookups={t.lookups}
-          step={t.meta.verdict || text ? 2 : cards.length ? 1 : 0}
+          step={t.meta.verdict || text ? 2 : renderableCards.length ? 1 : 0}
         />
       ) : t.lookups.length ? (
         <LiveLookups lookups={t.lookups} />
@@ -490,18 +511,26 @@ function SavedTurn({
   if (row.role === "user")
     return <strong className="ps-question">{str(row.content_markdown ?? row.content)}</strong>;
   const helper = speakerId(row.helper_id);
+  const refs = rec(row.citations);
+  const { groundingBasis, contextSources, renderableCards } = resolveAnswerContext({
+    row,
+    cards: extractSavedCards(row),
+    refs,
+  });
   return (
     <div className="ps-stack ps-turn" data-helper-id={helper} style={voiceColor(helper)}>
       {str(row.question) && <strong className="ps-question">{str(row.question)}</strong>}
       {helper && <Speaker id={helper} compact={compact} />}
       <ExpertAnswer
         text={str(row.content_markdown ?? row.content)}
-        cards={array(row.structured_cards).map(rec)}
-        refs={rec(row.citations)}
+        cards={renderableCards}
+        refs={refs}
         actions={array(row.pending_actions).map(rec)}
         model={str(row.model_id)}
         local={row.model_id === "deterministic"}
         needsLocalCliSetup={needsLocalCliSetup}
+        groundingBasis={groundingBasis}
+        contextSources={contextSources}
         unverified={Number(row.unverified_claim_count) > 0}
       />
     </div>
@@ -520,18 +549,39 @@ function viewName(route: string) {
   return human(route.slice(1).replaceAll("/", " ")) || "Workspace";
 }
 
-function ContextDetails({ scope, close }: { scope: ReturnType<typeof capture>; close: () => void }) {
+function ContextDetails({
+  scope,
+  surface,
+  close,
+}: {
+  scope: ReturnType<typeof capture>;
+  surface?: Surface;
+  close: () => void;
+}) {
   const { route, time_range, pql_query, pinned_filters, pathname, ...entities } = scope;
   const fields = Object.entries(entities).filter(([, item]) => !!item?.length);
+  const site = surface ? surfaceWebsiteBadge(surface) : null;
   return (
     <Dialog title="Expert context" close={close} width={460}>
       <p>
-        The answer uses your current page, date range and filters. Pin this view to keep it when you change
-        pages.
+        The answer uses your current page, date range, product website and filters. Pin this view to keep it
+        when you change pages.
       </p>
       <dl className="ps-scope-details">
         <dt>Page</dt>
         <dd>{viewName(route)}</dd>
+        {site && (
+          <>
+            <dt>Product website</dt>
+            <dd>
+              {site.host}
+              {" · "}
+              {site.scanned
+                ? `${num(site.pages)} ${site.pages === 1 ? "page" : "pages"} indexed`
+                : "Not scanned yet"}
+            </dd>
+          </>
+        )}
         <dt>From</dt>
         <dd>{date(time_range.from, true)} UTC</dd>
         <dt>To</dt>
@@ -602,19 +652,26 @@ export function Copilot() {
           ? "trouble"
           : "answered";
   const speaker = latest ? crew[latest.helperId] : helper;
-  const launchQuestion = lens === "gtm_launch_director" || (lens === "auto" && !chosen && growthView);
-  const questionForView = launchQuestion
-    ? commands[path === "/radar" || path === "/pivot" ? path : "/launch"]![2]
-    : helper.question;
   const id = sandbox ? null : params.get("threadId");
   const demo = useData<Row>(sandbox ? "/v1/expert/demo?lens=" + lens + "&helper_id=" + helperId : null);
-  const surfaces = useData<{ id: string; slug: string }[]>(
-    params.get("drawer")?.startsWith("surface:") ? "/v1/surfaces" : null,
-  );
+  const surfaces = useData<Surface[]>(sandbox ? null : "/v1/surfaces");
   const from = params.get("from") || defaultFrom(path);
   const to = params.get("to") || "now";
   // Compare the relative range, since the absolute timestamps change on every render.
   const live = { context: capture(path, params, surfaces.data), from, to, betIds: [] as readonly string[] };
+  const launchQuestion = lens === "gtm_launch_director" || (lens === "auto" && !chosen && growthView);
+  const activeSurface =
+    surfaces.data?.find((s) => s.id === live.context.surface_id) ??
+    (surfaces.data?.length === 1 ? surfaces.data[0] : surfaces.data?.find((s) => !!s.website_url));
+  const brandNewSurfaceSite =
+    !!activeSurface?.website_url &&
+    (surfaces.data?.every((s) => !s.signal_count) ?? false) &&
+    !launchQuestion;
+  const questionForView = launchQuestion
+    ? commands[path === "/radar" || path === "/pivot" ? path : "/launch"]![2]
+    : brandNewSurfaceSite && activeSurface
+      ? `Review ${activeSurface.name} and our website. What product, onboarding, or activation opportunities should we prioritize first?`
+      : helper.question;
   const snapshot = () => ({ ...live, betIds: betOrder.current });
   const [pinned, pin] = useState(() => (params.get("ctx") === "pinned" ? live : null));
   const [lastContext, setLast] = useState<typeof live>();
@@ -945,7 +1002,7 @@ export function Copilot() {
         });
       for await (const frame of analysisStream(open, abort.signal, () => setStatus("Reconnecting…"))) {
         if (abort.signal.aborted) break;
-        const next = frame.event === "tool_start" ? "Looking for patterns…" : phases[frame.event];
+        const next = toolPhaseLabel(frame) ?? phases[frame.event];
         if (
           (frame.event === "checkpoint_reached" && frame.data.reason !== "budget_70_pct_warn") ||
           (frame.event === "plan_proposed" && frame.data.waiting)
@@ -1156,7 +1213,9 @@ export function Copilot() {
               </button>
             </div>
           )}
-          {scope && <ContextDetails scope={scope} close={() => inspectScope(undefined)} />}
+          {scope && (
+            <ContextDetails scope={scope} surface={activeSurface} close={() => inspectScope(undefined)} />
+          )}
           {contextChanged && previous && (
             <div className="ps-notice ps-split" role="status">
               {pinned ? "Pinned to a different view" : "Context changed"}

@@ -1,3 +1,4 @@
+import { formatWebsiteHost } from "./core/surface-website";
 import type { Journey } from "./journey-choice";
 
 type Source = {
@@ -12,7 +13,13 @@ type Source = {
   consecutive_failures: number;
   latest_sync: string | null;
 };
-type Surface = { id: string; slug: string; name: string };
+type Surface = {
+  id: string;
+  slug: string;
+  name: string;
+  website_url?: string | null;
+  website_crawled_at?: string | null;
+};
 export type SetupData = {
   surfaces: Surface[];
   sources: Source[];
@@ -207,13 +214,18 @@ export function planFor(
     "View signals",
     "/signals?mode=raw_signals&from=now-30d" + (surface ? "&q=surface%3A" + surface.slug : ""),
   );
+  const surfaceHost = formatWebsiteHost(surface?.website_url);
   const surfaceStep: Step = {
     key: "surface",
     title: "Choose a product surface",
     done: !!surface,
-    summary: surface?.name ?? "Name the feature or flow you want to understand.",
+    summary: surface
+      ? surfaceHost
+        ? surface.name + " · " + surfaceHost
+        : surface.name
+      : "Name the feature or flow you want to understand.",
     detail:
-      "A surface groups signals for one part of your product. For a video editor, you might start with the first export. You can add more surfaces later.",
+      "A surface groups signals and your product website for one part of your product. For a video editor, you might start with the first export. You can add more surfaces later.",
     primary: addSurface,
     options: surface ? [action("Browse surfaces", "/surfaces")] : undefined,
   };

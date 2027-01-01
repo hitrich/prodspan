@@ -1773,3 +1773,202 @@ li[data-highlighted="true"] .event-ruler i,
 .reliability-comparison > div:last-child i {
   background: var(--accent-graphic);
 }
+
+/* Product surface website URL & live scan panel */
+.surface-website {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--paper);
+}
+.surface-website-head {
+  gap: 8px;
+}
+.surface-website-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 0;
+}
+.surface-website-head h3 svg {
+  color: var(--accent-text);
+  flex: none;
+}
+.surface-website-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+.surface-website-status[data-indexed="true"] {
+  color: var(--status-verified-win-text);
+  background: color-mix(in srgb, var(--status-verified-win-bg) 65%, var(--bg-surface));
+}
+.surface-website-form {
+  display: grid;
+  gap: 8px;
+}
+.surface-website-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.surface-website-input-row .field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.surface-website-detected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--accent-graphic) 7%, var(--bg-surface));
+}
+.surface-website-detected > svg {
+  color: var(--accent-text);
+  flex: none;
+}
+.surface-website-detected b {
+  color: var(--text-primary);
+  font-weight: 580;
+}
+.surface-website-detected .text-link {
+  margin-inline-start: auto;
+  font-size: 12.5px;
+}
+.surface-website-badge {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.surface-website-actions {
+  gap: 8px 14px;
+}
+.surface-website-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.surface-website-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.surface-website-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.surface-website-preview {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+.surface-website-preview-copy strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.surface-website-preview-copy p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.surface-website-routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.surface-website-routes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+}
+.surface-website-routes li span {
+  font-weight: 560;
+  color: var(--text-primary);
+}
+.surface-website-routes li code {
+  font: 11px var(--font-mono);
+  color: var(--text-secondary);
+}
+.surface-website-details {
+  margin-top: 2px;
+}
+.surface-website-meta-block small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--text-tertiary);
+}
+.surface-website-meta-block p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.surface-website-pages {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.surface-website-pages li {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 2px;
+}
+.surface-website-pages li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.surface-website-pages b {
+  font-size: 12.5px;
+  font-weight: 580;
+}
+.surface-website-pages code {
+  font: 11px var(--font-mono);
+  color: var(--text-tertiary);
+}
+.surface-website-pages small {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+.surface-website-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}

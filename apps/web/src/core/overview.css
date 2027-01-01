@@ -1689,3 +1689,26 @@
   overflow: hidden;
   white-space: nowrap;
 }
+.surface-idle-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+.surface-table-site {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  padding-inline-start: 38px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.surface-table-site svg {
+  flex: none;
+  color: var(--text-tertiary);
+}

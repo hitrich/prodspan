@@ -1,56 +1,63 @@
 "use client";
 
-import { Check, TriangleAlert } from "lucide-react";
-import { answerText } from "./answer-text";
-import type { Frame } from "./stream";
+import {
+  Activity,
+  Calculator,
+  CalendarRange,
+  Check,
+  CodeXml,
+  FilePenLine,
+  GitBranch,
+  Globe,
+  Layers,
+  type LucideIcon,
+  MessageSquareQuote,
+  Radar,
+  ScanSearch,
+  TriangleAlert,
+} from "lucide-react";
+import {
+  type Lookup,
+  recordLookup,
+  resultLabel,
+  toolDisplayLabel,
+  toolPhaseLabel,
+} from "./copilot-activity-model";
 
-export type Lookup = {
-  id: string;
-  label: string;
-  result?: "ok" | "timeout" | "error";
-  records?: number;
+export { type Lookup, recordLookup, toolDisplayLabel, toolPhaseLabel };
+
+const toolIcons: Record<string, LucideIcon> = {
+  inspect_product_website: Globe,
+  query_product_signals: Activity,
+  search_customer_evidence: MessageSquareQuote,
+  get_surface_health: Layers,
+  get_ost_and_bets: GitBranch,
+  get_competitor_diffs: Radar,
+  read_repo_specs_via_mcp: CodeXml,
+  simulate_margin_impact: Calculator,
+  forecast_bet_duration: CalendarRange,
+  create_draft_bet_or_spec: FilePenLine,
+  propose_data_mutation: FilePenLine,
+  generate_decision_playbook: ScanSearch,
 };
 
-// Only keep the operation's public label and outcome. Arguments, query previews
-// and excerpts stay out of the transcript until the final answer is audited.
-export function recordLookup(lookups: Lookup[], { event, data }: Frame): Lookup[] {
-  const id = data.callId;
-  if (typeof id !== "string" || !id) return lookups;
-  const previous = lookups.find((entry) => entry.id === id);
-  if (previous?.result || (previous && event === "tool_start")) return lookups;
-  const entry: Lookup = {
-    id,
-    label: previous?.label || answerText(data.label, "Check workspace records"),
-  };
-  if (event === "tool_result") {
-    entry.result = data.status === "ok" || data.status === "timeout" ? data.status : "error";
-    if (entry.result === "ok" && Array.isArray(data.citationIds))
-      entry.records = new Set(data.citationIds.filter((value) => typeof value === "string" && value)).size;
-  }
-  return previous ? lookups.map((row) => (row.id === id ? entry : row)) : [...lookups, entry];
-}
-
-function resultLabel(lookup: Lookup) {
-  if (!lookup.result) return "Checking";
-  if (lookup.result === "timeout") return "Timed out";
-  if (lookup.result === "error") return "Unavailable";
-  if (!lookup.records) return "Done";
-  return lookup.records + (lookup.records === 1 ? " record" : " records");
-}
-
-export function LiveLookups({ lookups }: { lookups: Lookup[] }) {
-  if (!lookups.length) return null;
+function LookupList({ lookups }: { lookups: Lookup[] }) {
   return (
     <ol className="ps-lookups" aria-label="Workspace activity">
       {lookups.map((lookup) => {
         const pending = !lookup.result;
+        const ToolIcon = lookup.toolName ? toolIcons[lookup.toolName] : undefined;
         return (
           <li key={lookup.id} data-state={lookup.result ?? "pending"}>
             <span aria-hidden="true">
               {pending ? (
                 <i className="ps-reading-mark" />
               ) : lookup.result === "ok" ? (
-                <Check size={14} strokeWidth={2.4} />
+                ToolIcon ? (
+                  <ToolIcon size={14} strokeWidth={2} />
+                ) : (
+                  <Check size={14} strokeWidth={2.4} />
+                )
               ) : (
                 <TriangleAlert size={14} />
               )}
@@ -61,5 +68,25 @@ export function LiveLookups({ lookups }: { lookups: Lookup[] }) {
         );
       })}
     </ol>
+  );
+}
+
+export function LiveLookups({ lookups }: { lookups: Lookup[] }) {
+  if (!lookups.length) return null;
+  return <LookupList lookups={lookups} />;
+}
+
+export function CompletedLookups({ lookups }: { lookups: Lookup[] }) {
+  if (!lookups.length) return null;
+  return (
+    <details className="ps-tool-trace">
+      <summary>
+        <ScanSearch size={14} aria-hidden="true" />
+        <span>
+          Checked {lookups.length} {lookups.length === 1 ? "step" : "steps"}
+        </span>
+      </summary>
+      <LookupList lookups={lookups} />
+    </details>
   );
 }

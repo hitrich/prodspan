@@ -13,10 +13,10 @@ export const providers = {
   },
   posthog: {
     name: "PostHog",
-    events: "Rage clicks, dead clicks, web vitals and funnel drop-offs",
+    events: "Exceptions, custom product events, UX friction, web vitals and page activity",
     token:
       "Create a personal API key with query access to this project. The project token only sends events.",
-    poll: "ProdSpan queries $rageclick, $deadclick, $web_vitals and funnel_dropoff in your project.",
+    poll: "ProdSpan syncs the last 30 days on first import, capturing $exception, custom product events, $rageclick, $deadclick, $web_vitals, funnel_dropoff, $survey sent and page activity.",
     signing: "shared",
     webhook: "POST a JSON event with its ID, event name, timestamp and properties through a signing relay.",
     test: "Send the HMAC-SHA256 hex digest of the exact JSON body in X-ProdSpan-Signature. For a direct connection, use polling.",
@@ -98,6 +98,9 @@ type Config = {
   region?: "eu" | "us";
   subdomain?: string;
   poll_interval_sec?: number;
+  events?: string[];
+  include_pageviews?: boolean;
+  detected_origin?: string;
 };
 export type Connector = {
   id: string;
@@ -305,6 +308,23 @@ export class ConnectorInputError extends Error {
   }
 }
 
+const POSTHOG_EVENT_RE = /^[$A-Za-z0-9][A-Za-z0-9 _.:/-]{0,127}$/;
+
+export function parsePosthogEvents(raw: string | undefined): string[] {
+  return [
+    ...new Set(
+      (raw ?? "")
+        .split(/[,\r\n]+/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+export function isValidPosthogEventName(event: string): boolean {
+  return POSTHOG_EVENT_RE.test(event) && !event.includes("--");
+}
+
 function list(raw: string | undefined) {
   return [
     ...new Set(
@@ -384,6 +404,16 @@ export function connectorPayload(
       throw new ConnectorInputError("region", "Choose the region where your PostHog project is hosted.");
     config.project_id = project;
     config.region = values.region;
+    const events = parsePosthogEvents(values.posthog_events);
+    if (events.length > 25 || events.some((event) => !isValidPosthogEventName(event))) {
+      throw new ConnectorInputError(
+        "posthog_events",
+        "Enter up to 25 valid PostHog event names separated by commas or new lines (no -- comments).",
+      );
+    }
+    if (events.length > 0) config.events = events;
+    if (values.include_pageviews === "false") config.include_pageviews = false;
+    else if (values.include_pageviews === "true") config.include_pageviews = true;
   }
   if (provider === "zendesk") {
     const tenant = values.subdomain?.trim().toLowerCase();

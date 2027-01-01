@@ -1,50 +1,61 @@
 "use client";
-import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { Avatar, Button, SegmentedControl, Spinner, Switch } from "@prodspan/ui";
 import {
   ArrowRight,
   Building2,
   CalendarDays,
-  ChevronDown,
-  Search,
   ChartNoAxesColumn,
   Check,
-  CircleDashed,
-  CircleCheck,
-  CircleDot,
+  ChevronDown,
   ChevronRight,
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
   Clipboard,
   CloudUpload,
   Code2,
   Compass,
-  Moon,
-  Sun,
   Database,
   FileDiff,
+  Globe,
   History,
   KeyRound,
+  Layers,
   Lock,
   type LucideIcon,
+  Moon,
   PanelsTopLeft,
   Plus,
   RefreshCw,
   Rows3,
+  ScanSearch,
+  Search,
   ShieldCheck,
+  Sparkles,
+  Sun,
   Trash2,
   Users,
   Waypoints,
 } from "lucide-react";
-import { Avatar, Button, SegmentedControl, Spinner, Switch } from "@prodspan/ui";
-import { api, Dialog, State, timeAgo, useApp, useData } from "../shared";
+import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { type FormEvent, Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { SpanMascot } from "../brand";
 import { desktop, TeamAccess } from "../desktop";
 import { Guidance } from "../guidance";
-import { Detail } from "../product/ui";
 import { usePages } from "../product/pages";
-import { SpanMascot } from "../brand";
-import { ImportSignals, type Destination } from "./source-import";
+import { Detail } from "../product/ui";
+import { api, Dialog, num, refreshData, State, timeAgo, useApp, useData } from "../shared";
 import { type Connector, isProvider, needsActivation, providers } from "./connector-model";
-import { ConnectorSetup, type ConnectorEntry, Secret, sourceMarks } from "./connector-setup";
-import type { Surface } from "./models";
+import { type ConnectorEntry, ConnectorSetup, Secret, sourceMarks } from "./connector-setup";
+import type { ProductWebsiteSnapshot, Surface } from "./models";
+import { type Destination, ImportSignals } from "./source-import";
+import {
+  anyDetectedPosthogOrigin,
+  crawlErrorMessage,
+  formatWebsiteHost,
+  normalizeWebsiteUrlInput,
+  surfaceWebsiteBadge,
+} from "./surface-website";
 import "./settings.css";
 
 type PlanningStep = { screen: "bets" | "competitors" | "journey" | "tracking"; ostNode?: string };
@@ -61,7 +72,7 @@ function sourceActivity(c: Connector) {
 }
 const quickSources = [
   ["slack", "Feedback from your channels"],
-  ["posthog", "Drop-offs and missed clicks"],
+  ["posthog", "Exceptions, custom events & page activity"],
   ["github", "Issues, releases and pull requests"],
   ["linear", "Issue details and priorities"],
   ["stripe", "Subscriptions and billing"],
@@ -816,9 +827,14 @@ export function Sources() {
   const { busy, error, submit, reset } = useSubmit();
   const failureButton = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState("");
+  const [scanningSurfaceId, setScanningSurfaceId] = useState("");
+  const [surfaceWebsiteDraft, setSurfaceWebsiteDraft] = useState("");
+  const [scanOnCreate, setScanOnCreate] = useState(true);
   const [confirmation, setConfirmation] = useState<Confirmation>();
   const canImport = !session.read_only && session.role !== "viewer";
   const canManage = !session.read_only && ["owner", "product_lead"].includes(session.role);
+  const canScan = !session.read_only && !session.demo && session.role !== "viewer";
+  const detectedPosthogOrigin = anyDetectedPosthogOrigin(connectors.data);
   const [allSources, setAllSources] = useState(false);
   const [dlq, setDlq] = useState(false);
   const failures = useData<{ id: string; name: string; reason: string; failed_at: string; status: string }[]>(
@@ -827,7 +843,34 @@ export function Sources() {
   function open(m: string, followUp?: PlanningStep) {
     reset();
     next.current = followUp;
+    if (m === "surface") {
+      setSurfaceWebsiteDraft("");
+      setScanOnCreate(true);
+    }
     setModal(m);
+  }
+  async function scanSurface(s: Surface) {
+    if (scanningSurfaceId || !canScan || !s.website_url) return;
+    setScanningSurfaceId(s.id);
+    try {
+      const result = await api<{ surface: Surface; snapshot: ProductWebsiteSnapshot }>(
+        "/v1/surfaces/" + s.id + "/crawl",
+        {},
+        "POST",
+      );
+      const count = result.snapshot?.pages_crawled ?? result.snapshot?.pages?.length ?? 0;
+      surfaces.reload();
+      void refreshData();
+      toast(
+        count > 0
+          ? `Scanned ${count} ${count === 1 ? "page" : "pages"} for ${s.name}`
+          : `Finished scanning ${s.name}`,
+      );
+    } catch (e) {
+      toast(crawlErrorMessage(e));
+    } finally {
+      setScanningSurfaceId("");
+    }
   }
   const setup = params.get("setup");
   const returnTo = params.get("returnTo");
@@ -1196,6 +1239,73 @@ export function Sources() {
               <IngestionEndpoints />
             </Detail>
           </Block>
+          {!!surfaces.data?.length && (
+            <Block
+              title="Product surfaces & websites"
+              icon={Layers}
+              action={
+                <button className="text-link" onClick={() => go("/surfaces")}>
+                  All surfaces
+                  <ArrowRight />
+                </button>
+              }
+            >
+              <p className="muted">
+                Add a public website URL and scan it so Ask expert understands your actual product pages.
+              </p>
+              {surfaces.data.map((s) => {
+                const site = surfaceWebsiteBadge(s);
+                const crawledAt = s.website_crawled_at ?? s.website_snapshot?.crawled_at ?? null;
+                const scanningNow = scanningSurfaceId === s.id;
+                return (
+                  <div className="setting-row ps-surface-site-row" key={s.id}>
+                    <Globe size={17} aria-hidden="true" />
+                    <div>
+                      <b>{s.name}</b>
+                      <small>
+                        {site ? (
+                          <>
+                            {site.host}
+                            {" · "}
+                            {site.scanned
+                              ? `${num(site.pages)} ${site.pages === 1 ? "page" : "pages"} indexed${crawledAt ? " · " + timeAgo(crawledAt) : ""}`
+                              : "Not scanned yet"}
+                          </>
+                        ) : (
+                          "No website URL set"
+                        )}
+                      </small>
+                    </div>
+                    {canScan && s.website_url && (
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={!!scanningSurfaceId}
+                        aria-busy={scanningNow}
+                        onClick={() => void scanSurface(s)}
+                      >
+                        {scanningNow ? (
+                          <Spinner />
+                        ) : site?.scanned ? (
+                          <RefreshCw size={14} aria-hidden="true" />
+                        ) : (
+                          <ScanSearch size={14} aria-hidden="true" />
+                        )}
+                        {scanningNow ? "Scanning…" : site?.scanned ? "Refresh scan" : "Scan website"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setParams({ drawer: "surface:" + s.slug, tab: null })}
+                    >
+                      {s.website_url ? "Details" : "Add URL"}
+                    </button>
+                  </div>
+                );
+              })}
+            </Block>
+          )}
         </div>
       </div>
       {confirmation && <ConfirmChange change={confirmation} close={() => setConfirmation(undefined)} />}
@@ -1221,20 +1331,90 @@ export function Sources() {
             onChange={reset}
             aria-busy={busy}
             onSubmit={submit(async (values) => {
-              const added = await api<Destination>("/v1/surfaces", { ...values, name: values.name?.trim() });
+              const websiteCheck = normalizeWebsiteUrlInput(surfaceWebsiteDraft);
+              if (websiteCheck.error) throw new Error(websiteCheck.error);
+              const payload = {
+                name: values.name?.trim(),
+                slug: values.slug?.trim(),
+                description: values.description?.trim() || undefined,
+                ...(websiteCheck.url ? { website_url: websiteCheck.url } : {}),
+              };
+              const added = await api<Destination>("/v1/surfaces", payload);
+              let crawlNotice = "";
+              if (websiteCheck.url && scanOnCreate && canScan) {
+                try {
+                  const crawled = await api<{ surface: Surface; snapshot: ProductWebsiteSnapshot }>(
+                    "/v1/surfaces/" + added.id + "/crawl",
+                    {},
+                    "POST",
+                  );
+                  const count = crawled.snapshot?.pages_crawled ?? crawled.snapshot?.pages?.length ?? 0;
+                  crawlNotice =
+                    count > 0
+                      ? ` and scanned ${count} ${count === 1 ? "page" : "pages"}`
+                      : " and scanned website";
+                } catch (crawlErr) {
+                  crawlNotice =
+                    " (website scan can be retried from surface details: " +
+                    crawlErrorMessage(crawlErr) +
+                    ")";
+                }
+              }
               const target = next.current;
               surfaces.reload();
+              void refreshData();
               open("");
               if (target?.screen === "journey") return go("/get-started", { surface: added.slug });
               if (target?.screen === "tracking")
                 return go("/sources", { setup: "tracking", surface: added.slug });
               setCreated({ ...added, next: target });
-              if (!target) toast(added.name + " created and selected for import");
+              if (!target) toast(added.name + " created" + (crawlNotice || " and selected for import"));
             })}
           >
             <fieldset disabled={busy} className="stack ps-setup-fields">
               <p>Group signals from one part of your product, like checkout or search.</p>
               <NameAndSlug />
+              <label>
+                Website / App URL (optional)
+                <input
+                  className="field"
+                  type="url"
+                  name="website_url"
+                  placeholder="https://yourproduct.com"
+                  maxLength={2048}
+                  value={surfaceWebsiteDraft}
+                  onChange={(e) => setSurfaceWebsiteDraft(e.currentTarget.value)}
+                />
+              </label>
+              <small>
+                Public https:// URL for your product or app. ProdSpan can index public pages so Ask expert
+                understands what you’re building.
+              </small>
+              {detectedPosthogOrigin && surfaceWebsiteDraft.trim() !== detectedPosthogOrigin && (
+                <div className="ps-detected-site-hint">
+                  <Sparkles size={14} aria-hidden="true" />
+                  <span>
+                    Detected from PostHog: <b>{formatWebsiteHost(detectedPosthogOrigin)}</b>
+                  </span>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => setSurfaceWebsiteDraft(detectedPosthogOrigin)}
+                  >
+                    Use URL
+                  </button>
+                </div>
+              )}
+              {canScan && !!surfaceWebsiteDraft.trim() && (
+                <label className="row ps-scan-after-create">
+                  <input
+                    type="checkbox"
+                    checked={scanOnCreate}
+                    onChange={(e) => setScanOnCreate(e.currentTarget.checked)}
+                  />
+                  <span>Scan public pages right after creating</span>
+                </label>
+              )}
               <label>
                 Description (optional)
                 <textarea className="field" name="description" rows={3} />

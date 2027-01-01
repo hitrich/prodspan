@@ -1,24 +1,17 @@
 "use client";
-import { type Insight, useInsight } from "../helpers/insights";
-import { useState, useEffect, useRef, type ReactNode } from "react";
-import dynamic from "next/dynamic";
-import { canSetUp, useJourney } from "../journey-choice";
-import { ChangeRanking, ChangeSketch, subject } from "./spotlight";
-import { TableRows } from "../product/ui";
-import { answerText } from "../product/answer-text";
-import { motion } from "motion/react";
-import { NorthStarKpiStrip } from "./metric-tray";
-import { SurfaceFlow, surfaceInks, inkStyle } from "./surface-flow";
+import { Checkbox, CrossProbeSparkline, HealthGauge, SegmentedControl, SeverityPill } from "@prodspan/ui";
 import {
   Activity,
-  ArrowRight,
-  ChevronLeft,
-  ArrowUp,
   ArrowDown,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   Bot,
   CalendarDays,
   Captions,
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleAlert,
   CircleCheck,
@@ -28,33 +21,42 @@ import {
   CodeXml,
   CreditCard,
   FileOutput,
-  PanelsTopLeft,
-  MessagesSquare,
-  MousePointerClick,
-  Scissors,
-  ShieldAlert,
-  Smartphone,
+  Globe,
   Layers,
   Link2,
   LockKeyhole,
+  type LucideIcon,
+  MessageSquare,
+  MessagesSquare,
+  MousePointerClick,
+  PanelsTopLeft,
   Pin,
   PinOff,
   Plus,
   ScanEye,
-  ArrowLeftRight,
+  Scissors,
   SearchX,
-  MessageSquare,
-  ChevronDown,
+  ShieldAlert,
+  Smartphone,
   UserPlus,
-  type LucideIcon,
 } from "lucide-react";
-import { Checkbox, CrossProbeSparkline, HealthGauge, SegmentedControl, SeverityPill } from "@prodspan/ui";
+import { motion } from "motion/react";
+import dynamic from "next/dynamic";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Guidance } from "../guidance";
-import { Dialog, money, num, refreshData, timeAgo, useApp, useData } from "../shared";
+import { type Insight, useInsight } from "../helpers/insights";
+import { canSetUp, useJourney } from "../journey-choice";
+import { answerText } from "../product/answer-text";
 import { DiffChip, type Mutation } from "../product/inbox";
+import { TableRows } from "../product/ui";
+import { Dialog, money, num, refreshData, timeAgo, useApp, useData } from "../shared";
+import { NorthStarKpiStrip } from "./metric-tray";
+import type { FeedItem, Summary, Surface } from "./models";
+import { ChangeRanking, ChangeSketch, subject } from "./spotlight";
+import { inkStyle, SurfaceFlow, surfaceInks } from "./surface-flow";
+import { surfaceWebsiteBadge } from "./surface-website";
 import { PageHeading, TimeRangePicker } from "./time";
-import { interval, pins, effectiveQuery, allowLetters } from "./url";
-import type { Summary, Surface, FeedItem } from "./models";
+import { allowLetters, effectiveQuery, interval, pins } from "./url";
 
 const percent = (n: number) => Number(n).toFixed(1) + "%";
 
@@ -338,6 +340,7 @@ export function SurfaceCard({
   const friction = s.signal_count
     ? num(s.friction_count) + " of " + num(s.signal_count) + " signals indicate friction on " + s.name
     : "No signals for " + s.name + " this period";
+  const website = surfaceWebsiteBadge(s);
   return (
     <article
       className="panel surface-card"
@@ -364,6 +367,13 @@ export function SurfaceCard({
               {answerText(s.latest_release, "No releases")}
               {s.firing_rules_count > 0
                 ? " · " + s.firing_rules_count + (s.firing_rules_count === 1 ? " alert" : " alerts")
+                : ""}
+              {website
+                ? " · " +
+                  website.host +
+                  (website.scanned
+                    ? ` (${num(website.pages)} ${website.pages === 1 ? "page" : "pages"})`
+                    : "")
                 : ""}
             </small>
           </span>
@@ -402,6 +412,14 @@ export function SurfaceCard({
         <button className="surface-idle" onClick={details} title={"Inspect " + s.name}>
           <Activity size={17} />
           {num(s.signal_count)} signals this period
+          {website && (
+            <span className="surface-idle-site">
+              <Globe size={13} aria-hidden="true" />
+              {website.scanned
+                ? `${num(website.pages)} ${website.pages === 1 ? "page" : "pages"} indexed`
+                : "Scan site"}
+            </span>
+          )}
           <span>
             Details <ChevronRight size={14} />
           </span>
@@ -1440,6 +1458,20 @@ function SurfacesData({ range }: { range: string }) {
                       {s.name}
                       <ChevronRight />
                     </button>
+                    {(() => {
+                      const site = surfaceWebsiteBadge(s);
+                      if (!site) return null;
+                      return (
+                        <small className="surface-table-site">
+                          <Globe size={12} aria-hidden="true" />
+                          {site.host}
+                          {" · "}
+                          {site.scanned
+                            ? `${num(site.pages)} ${site.pages === 1 ? "page" : "pages"} indexed`
+                            : "Not scanned"}
+                        </small>
+                      );
+                    })()}
                     {diff && <DiffChip mutation={diff} onChange={diffs.reload} />}
                   </td>
                   <td>
