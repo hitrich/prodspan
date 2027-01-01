@@ -1064,7 +1064,11 @@ function ConnectionRow({
                       : "Check the model name, endpoint and credentials, then test again."}
               {canManage && (
                 <button className="ps-link" aria-haspopup="dialog" onClick={edit}>
-                  {bridge ? "Pair again" : "Edit connection"}
+                  {!localCli && bridge
+                    ? "Pair again"
+                    : localCli
+                      ? "Edit folder & settings"
+                      : "Edit connection"}
                 </button>
               )}
             </span>

@@ -687,13 +687,11 @@ function Integrations({ data, surface }: { data: SetupData; surface?: SetupData[
     (c) => isLocalCliConnection(c, desktop) && (session.role === "owner" || c.created_by === session.user.id),
   );
   const route = routing.data?.capability_routes.deep_product_strategy;
-  const assistant = desktop
-    ? !!activeAssistantConnection(connections.data, true)
-    : ready?.some(
-        (c) =>
-          ["local_openai_compat", "byok_api"].includes(c.connection_kind) &&
-          (route?.primary_connection_id === c.id || route?.fallback_connection_ids?.includes(c.id)),
-      );
+  const assistant = ready?.some(
+    (c) =>
+      ["local_openai_compat", "byok_api"].includes(c.connection_kind) &&
+      (route?.primary_connection_id === c.id || route?.fallback_connection_ids?.includes(c.id)),
+  );
   const providers = (
     ["github", "linear", "posthog", "stripe", "intercom", "zendesk", "slack", "custom_webhook"] as const
   ).map((p) => sourceInfo(data.sources, p, surface));
