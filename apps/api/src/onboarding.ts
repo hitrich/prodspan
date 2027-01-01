@@ -12,7 +12,7 @@ export async function onboardingStatus(actor: Principal) {
       const { rows } = await db.query(
         `SELECT
           (SELECT coalesce(json_agg(s), '[]') FROM (
-            SELECT id, slug, name FROM product_surfaces
+            SELECT id, slug, name, website_url, website_crawled_at FROM product_surfaces
             WHERE workspace_id=$1 AND deleted_at IS NULL AND slug <> 'unassigned'
             ORDER BY created_at DESC, id DESC
           ) s) AS surfaces,

@@ -124,7 +124,9 @@ export function ratePolicy(path: string, p?: Principal, method = "POST") {
     return ["query", p?.api_key_id ? 120 : 300] as const;
   return path === "/v1/auth/me" && p
     ? (["query", 300] as const)
-    : path.includes("/auth/")
+    : path === "/v1/surfaces/:id/crawl"
+      ? (["crawl", 10] as const)
+      : path.includes("/auth/")
       ? (["auth", 20] as const)
       : path.includes("/webhooks/") || path === "/v1/integrations/slack/actions"
         ? (["webhook", 600] as const)

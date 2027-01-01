@@ -16,7 +16,12 @@ import {
 import { binaryParsers, decodeExport, exportResponse } from "./otlp.js";
 import { closeQueues, enqueue, error, ingestQueue } from "./queue.js";
 import { sha } from "./scrubber.js";
-import { closeSync, scheduleSync } from "./sync.js";
+import {
+  closeSync,
+  isValidPostHogEventName,
+  POSTHOG_MAX_CUSTOM_EVENTS,
+  scheduleSync,
+} from "./sync.js";
 
 const uuid = z.string().uuid();
 const supported = z.enum([
@@ -111,7 +116,7 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
         db.query(
           `UPDATE connectors SET last_webhook_at=now(),last_webhook_accepted=$2,last_webhook_batch_id=$3
            WHERE id=$1 AND deleted_at IS NULL AND encrypted_webhook_secret=$4
-             AND config - 'poll_interval_sec' = $5::jsonb - 'poll_interval_sec'
+             AND config - 'poll_interval_sec' - 'detected_origin' = $5::jsonb - 'poll_interval_sec' - 'detected_origin'
              AND last_webhook_batch_id IS DISTINCT FROM $3`,
           [connector.id, receipt.accepted, receipt.batch_id, connector.signingKey, connector.config],
         ),
@@ -369,6 +374,11 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
         region: z.enum(["us", "eu"]).optional(),
         poll_interval_sec: z.number().int().min(300).max(86400).optional(),
         surface_slug: z.string().optional(),
+        events: z
+          .array(z.string().refine(isValidPostHogEventName, "Invalid PostHog event name"))
+          .max(POSTHOG_MAX_CUSTOM_EVENTS)
+          .optional(),
+        include_pageviews: z.boolean().optional(),
       })
       .default({}),
     webhook_secret: z.string().min(16).max(2048).optional(),
@@ -497,7 +507,9 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
     }
     // Rescheduling is independent from the data source. Changing a repository,
     // tenant, project, channel or surface invalidates proof for both transports.
-    const sameTarget = "(config - 'poll_interval_sec') = (coalesce($4::jsonb,config) - 'poll_interval_sec')";
+    // Server-managed detected_origin is preserved when target config is unchanged.
+    const sameTarget =
+      "(config - 'poll_interval_sec' - 'detected_origin') = (coalesce($4::jsonb,config) - 'poll_interval_sec' - 'detected_origin')";
     const samePolling = `($5::bytea IS NULL AND ${sameTarget})`;
     const sameSigning = `($6::bytea IS NULL AND ${sameTarget})`;
     const row = await withWorkspace(
@@ -505,7 +517,13 @@ export function registerIngest(app: FastifyInstance, hooks: ApiHooks) {
       async (db) =>
         (
           await db.query(
-            `UPDATE connectors SET name=coalesce($2,name),status=coalesce($3,status),config=coalesce($4,config),
+            `UPDATE connectors SET name=coalesce($2,name),status=coalesce($3,status),
+             config=CASE
+               WHEN $4::jsonb IS NULL THEN config
+               WHEN ${sameTarget} AND config ? 'detected_origin'
+                 THEN $4::jsonb || jsonb_build_object('detected_origin', config->'detected_origin')
+               ELSE $4::jsonb
+             END,
              encrypted_credentials=coalesce($5,encrypted_credentials),
              encrypted_webhook_secret=coalesce($6,encrypted_webhook_secret),
              last_synced_at=CASE WHEN ${samePolling} THEN last_synced_at END,

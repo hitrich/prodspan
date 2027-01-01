@@ -5,6 +5,7 @@ import { evaluateOutcome } from "@prodspan/domain/outcomes";
 import { forecastBetDuration } from "@prodspan/ai-expert";
 import type { Principal } from "@prodspan/domain";
 import { compilePql } from "@prodspan/query-lang";
+import { indexProductWebsite, normalizePublicHttpsUrl } from "@prodspan/comp-intel";
 import { resolveConnectorAccessToken } from "@prodspan/connectors";
 import { decrypt, encrypt } from "@prodspan/security";
 import { auth } from "./auth";
@@ -581,6 +582,77 @@ async function exportGithub(p: Principal, id: string, input: Row) {
   return sync;
 }
 
+export async function crawlSurface(
+  p: Principal,
+  id: string,
+  input: Row = {},
+  deps: {
+    indexer?: typeof indexProductWebsite;
+    withWorkspaceFn?: typeof withWorkspace;
+  } = {},
+) {
+  const indexer = deps.indexer ?? indexProductWebsite;
+  const runInWorkspace = deps.withWorkspaceFn ?? withWorkspace;
+  if (p.api_key_id || p.agent_id) {
+    problem(403, "Use an interactive browser session to scan a product website", "SESSION_REQUIRED");
+  }
+  if (p.demo) {
+    problem(403, "Live website scanning requires a private workspace", "DEMO_MODE");
+  }
+  requireRole(p, "engineer");
+  if (p.surface_allowlist && !p.surface_allowlist.includes(id)) {
+    found(undefined);
+  }
+  const payload = z
+    .object({ url: z.string().trim().min(1).max(2048).optional() })
+    .strict()
+    .parse(input);
+  const current = await runInWorkspace(p.workspace_id, (db) => snapshot(db, "product_surface", id));
+  const existingUrl =
+    typeof current.website_url === "string" && current.website_url.trim() ? current.website_url : null;
+
+  let targetUrl: string;
+  if (payload.url !== undefined) {
+    targetUrl = normalizePublicHttpsUrl(payload.url);
+    if (targetUrl !== existingUrl) {
+      // Persisting a different website_url mutates the surface definition (matches PATCH /v1/surfaces/:id).
+      requireRole(p, "product_lead");
+    }
+  } else if (existingUrl) {
+    targetUrl = normalizePublicHttpsUrl(existingUrl);
+  } else {
+    problem(422, "Add a public HTTPS website URL before scanning.", "MISSING_WEBSITE_URL");
+  }
+
+  const siteSnapshot = await indexer(targetUrl, {
+    egressProxyUrl: process.env.EGRESS_PROXY_URL,
+  });
+
+  const surface = await runInWorkspace(p.workspace_id, async (db) => {
+    const updated = found(
+      (
+        await db.query<{ data: Row }>(
+          `UPDATE product_surfaces
+           SET website_url=$2, website_snapshot=$3::jsonb, website_crawled_at=$4
+           WHERE id=$1 AND deleted_at IS NULL
+           RETURNING to_jsonb(product_surfaces) AS data`,
+          [id, targetUrl, JSON.stringify(siteSnapshot), siteSnapshot.crawled_at],
+        )
+      ).rows[0],
+    ).data;
+    await auditIn(db, p, "product_surface.crawled", "product_surface", id, {
+      url: targetUrl,
+      origin: siteSnapshot.origin,
+      pages_crawled: siteSnapshot.pages_crawled,
+      pages_skipped: siteSnapshot.pages_skipped,
+      injection_patterns_stripped: siteSnapshot.injection_patterns_stripped,
+    });
+    return updated;
+  });
+  invalidateOverview(p.workspace_id);
+  return { surface, snapshot: siteSnapshot };
+}
+
 export function productRoutes(app: FastifyInstance) {
   app.get("/v1/releases", async (r) => {
     const p = auth(r, "query:read"),
@@ -653,6 +725,10 @@ export function productRoutes(app: FastifyInstance) {
     return release;
   });
   entityRoutes(app);
+  app.post("/v1/surfaces/:id/crawl", async (r) => {
+    const p = auth(r, "admin:write", true);
+    return crawlSurface(p, idOf(r), body(r));
+  });
   savedViews(app);
   issueRoutes(app);
   app.get("/v1/ost/graph", (r) => graph(auth(r, "strategy:read"), query(r)));

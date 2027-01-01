@@ -12,6 +12,7 @@ import {
   type Principal,
 } from "@prodspan/domain";
 import { probeSchema, rankDiscoveryTestsByVoi } from "@prodspan/idea-gtm/decisions";
+import { normalizePublicHttpsUrl } from "@prodspan/comp-intel";
 import { parseCharter } from "@prodspan/ai-expert";
 import { compilePql } from "@prodspan/query-lang";
 import { AcceptanceEvalSchema, BetPlanningSchema, CanvasPositionSchema } from "@prodspan/domain";
@@ -25,7 +26,7 @@ export const columns: Record<AiMutableEntityType, string> = {
     "iron_laws_json golden_rules_json preferences_json glossary_terms_json ground_truths_json",
   workspace_skill_override: "status",
   product_surface:
-    "intelligence_tier value_matrix_json name slug lifecycle description surface_type owner_user_id parent_surface_id attributed_mrr_usd target_gross_margin_pct is_ai_powered repo_paths route_patterns tags slo_targets",
+    "intelligence_tier value_matrix_json name slug lifecycle description surface_type owner_user_id parent_surface_id attributed_mrr_usd target_gross_margin_pct is_ai_powered repo_paths route_patterns tags slo_targets website_url",
   north_star_metric:
     "surface_id parent_metric_id slug name description tree_role is_primary unit direction pql_definition baseline_value target_value current_value target_date owner_user_id",
   opportunity_node:
@@ -427,6 +428,20 @@ export async function persist(
   if (type === "product_surface" && data.value_matrix_json !== undefined) {
     const usd = z.number().finite().min(0).max(1000000);
     z.object({ tp: usd, tn: usd, fp: usd, fn: usd }).strict().parse(data.value_matrix_json);
+  }
+  if (type === "product_surface" && Object.hasOwn(data, "website_url")) {
+    if (data.website_url === null || data.website_url === "") {
+      data.website_url = null;
+    } else if (typeof data.website_url === "string") {
+      data.website_url = normalizePublicHttpsUrl(data.website_url);
+    } else {
+      problem(422, "Website URL must be a public HTTPS URL or null");
+    }
+    if (before && data.website_url !== before.website_url) {
+      // Never retain a stale site-index snapshot after website_url changes or is cleared.
+      data.website_snapshot = null;
+      data.website_crawled_at = null;
+    }
   }
   if (type === "opportunity_edge") await validateEdge(db, next, before?.id);
   if (type === "opportunity_node" && data.canvas_position !== undefined)
