@@ -25,8 +25,11 @@ import {
   ConnectionFields,
   connectionLabel,
   cliNames,
+  isLocalCliConnection,
+  kindLabel,
+  localClisUrl,
   localExample,
-  kinds as connectionKinds,
+  type LocalCliDiscovery,
   type Probe,
   providers,
   type Routing,
@@ -55,6 +58,9 @@ function ChoiceList({
 }) {
   const { session } = useApp();
   const owner = session.role === "owner";
+  const localDesktopAgent = agent && desktop;
+  const localClis = useData<LocalCliDiscovery>(localDesktopAgent ? localClisUrl : null);
+  const detectedByAgent = new Map((localClis.data?.agents ?? []).map((item) => [item.agent, item]));
   const kinds: Choice["kind"][] = agent ? ["cli_agent_bridge"] : ["local_openai_compat", "byok_api"];
   const existing = connections.filter(
     (c) =>
@@ -74,9 +80,11 @@ function ChoiceList({
                 <span className="ps-grow">
                   {connectionLabel(c)}
                   <small>
-                    {connectionLabel(c) !== c.name
-                      ? connectionKinds[c.connection_kind]
-                      : c.default_model_id || providers[c.connection_kind][c.provider_or_agent]}
+                    {c.local_cwd
+                      ? c.local_cwd
+                      : connectionLabel(c) !== c.name
+                        ? kindLabel(c.connection_kind)
+                        : c.default_model_id || providers[c.connection_kind][c.provider_or_agent]}
                   </small>
                 </span>
                 <Status state={c.status} />
@@ -94,22 +102,26 @@ function ChoiceList({
             <div>
               <h3 className="ps-row">
                 <Mark size={17} aria-hidden="true" />
-                {agent
-                  ? "From your terminal"
-                  : cloud
-                    ? "Cloud API"
-                    : desktop
-                      ? "On this computer"
-                      : "Self-hosted model"}
+                {localDesktopAgent
+                  ? "Installed on this computer"
+                  : agent
+                    ? "From your terminal"
+                    : cloud
+                      ? "Cloud API"
+                      : desktop
+                        ? "On this computer"
+                        : "Self-hosted model"}
               </h3>
               <p className="ps-muted">
-                {agent
-                  ? "Choose an agent you can run from your project folder."
-                  : cloud
-                    ? "Use a provider key. Requests may share customer reports with the provider and incur charges."
-                    : desktop
-                      ? "Use a different model installed on this computer."
-                      : "Run a model on a server that ProdSpan can reach."}
+                {localDesktopAgent
+                  ? "Choose a local coding CLI on this computer. Runs stay local in read-only plan mode — no team server required."
+                  : agent
+                    ? "Choose an agent you can run from your project folder."
+                    : cloud
+                      ? "Use a provider key. Requests may share customer reports with the provider and incur charges."
+                      : desktop
+                        ? "Use a different model installed on this computer."
+                        : "Run a model on a server that ProdSpan can reach."}
               </p>
             </div>
             {cloud && !owner ? (
@@ -120,6 +132,7 @@ function ChoiceList({
               <div className="ps-ai-choices">
                 {Object.entries(providers[kind]).map(([provider, name]) => {
                   const host = localExample[provider];
+                  const detected = localDesktopAgent ? detectedByAgent.get(provider) : undefined;
                   const cue = agent ? "$ " + cliNames[provider] : host ? "Port " + new URL(host).port : "";
                   return (
                     <button
@@ -129,13 +142,20 @@ function ChoiceList({
                       aria-description={
                         cue
                           ? agent
-                            ? "Terminal command " + cliNames[provider]
+                            ? "Terminal command " +
+                              cliNames[provider] +
+                              (detected ? (detected.installed ? ", installed" : ", not found") : "")
                             : "Default " + cue
                           : undefined
                       }
                       onClick={() => choose({ kind, provider })}
                     >
                       <span className="ps-grow">{name}</span>
+                      {detected && (
+                        <Status state={detected.installed ? "connected" : "disconnected"}>
+                          {detected.installed ? "Installed" : "Not found"}
+                        </Status>
+                      )}
                       {cue && (
                         <code className="ps-choice-cue" aria-hidden="true">
                           {cue}
@@ -164,8 +184,9 @@ function AgentHandoff({ name }: { name: string }) {
     <div className="ps-stack tight">
       <h3>Send a plan for review</h3>
       <p>
-        Choose {name} in the review window. Keep the terminal open to approve the request and review the
-        response before sharing it with ProdSpan.
+        {desktop
+          ? `Choose ${name} in the review window. ProdSpan runs the CLI locally in read-only plan mode and shows the result for your review before any changes are applied.`
+          : `Choose ${name} in the review window. Keep the terminal open to approve the request and review the response before sharing it with ProdSpan.`}
       </p>
       <Load query={launches} rows={1}>
         {plans.length ? (
@@ -286,7 +307,9 @@ function Activation({ connection, agent }: { connection: Connection; agent: bool
                       human(capability).toLowerCase() +
                       "."
                     : agent
-                      ? "Optional. Route the workspace’s spec and evaluation requests to your terminal for review."
+                      ? desktop
+                        ? "Optional. Route spec and evaluation requests to this local CLI in read-only plan mode."
+                        : "Optional. Route the workspace’s spec and evaluation requests to your terminal for review."
                       : "Make " +
                         connectionLabel(connection) +
                         " the first choice for product strategy questions across this workspace. Other capabilities stay unchanged."}
@@ -371,7 +394,7 @@ export function ConnectionSetup({
   const [acceptAlias, confirmAlias] = useState(false);
   const test = (connection: Connection, approved = false) => {
     save(connection);
-    wait(approved && agent);
+    wait(approved && agent && !isLocalCliConnection(connection));
     report(undefined);
     confirmAlias(false);
     setError("");
@@ -426,10 +449,14 @@ export function ConnectionSetup({
   const unlisted =
     !agent && result?.reachable && saved?.default_model_id && !result.models.includes(saved.default_model_id);
   const ready = result?.reachable && !changed && priced && (!unlisted || acceptAlias);
+  const localDesktopAgent = agent && desktop;
+  const savedIsLocalCli = isLocalCliConnection(saved);
   const step = saved ? (ready ? 3 : 2) : choice ? 1 : 0;
-  const steps = agent
-    ? ["Choose an agent", "Pair your device", "Verify the bridge", "Hand off a plan"]
-    : ["Choose a provider", "Add model details", "Test the connection", "Set up Ask expert"];
+  const steps = localDesktopAgent
+    ? ["Choose an agent", "Choose project folder", "Verify local CLI", "Hand off a plan"]
+    : agent
+      ? ["Choose an agent", "Pair your device", "Verify the bridge", "Hand off a plan"]
+      : ["Choose a provider", "Add model details", "Test the connection", "Set up Ask expert"];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (step || attempt) heading.current?.focus();
@@ -451,7 +478,15 @@ export function ConnectionSetup({
     go(fromSettings ? "/settings/ai" : "/get-started", { copilot: null, lens: null, threadId: null });
   return (
     <section className="ps ps-page ps-connections ps-ai-setup">
-      <Head title={agent ? "Pair a coding agent" : "Connect an AI model"}>
+      <Head
+        title={
+          localDesktopAgent
+            ? "Connect a local coding agent"
+            : agent
+              ? "Pair a coding agent"
+              : "Connect an AI model"
+        }
+      >
         <button type="button" className="btn" onClick={returnToSetup} disabled={busy}>
           <ArrowLeft /> {fromSettings ? "Back to AI connections" : "Back to setup"}
         </button>
@@ -471,11 +506,13 @@ export function ConnectionSetup({
               mood={checking ? "thinking" : ready ? "answered" : saved ? "trouble" : undefined}
             />
             <p>
-              {agent
-                ? "Review each plan on your computer before sharing the result with ProdSpan."
-                : desktop
-                  ? "Qwen is built in. To use another model, connect it here and choose which tasks it handles."
-                  : "Connect a model so Ask expert can explain customer feedback and suggest what to do next."}
+              {localDesktopAgent
+                ? "Run your installed coding CLIs directly on this computer in read-only plan mode. Review every result before making changes."
+                : agent
+                  ? "Review each plan on your computer before sharing the result with ProdSpan."
+                  : desktop
+                    ? "Qwen is built in. To use another model, connect it here and choose which tasks it handles."
+                    : "Connect a model so Ask expert can explain customer feedback and suggest what to do next."}
             </p>
             <ol aria-label="Connection steps">
               {steps.map((label, i) => (
@@ -533,20 +570,34 @@ export function ConnectionSetup({
                       {checking
                         ? waitForDevice
                           ? "Device approved. Keep the terminal open while the bridge connects…"
-                          : "Testing the connection…"
+                          : savedIsLocalCli
+                            ? "Checking local CLI and project folder…"
+                            : "Testing the connection…"
                         : result?.reachable && !changed
-                          ? (agent ? "Bridge online" : "Provider reachable") +
+                          ? (savedIsLocalCli
+                              ? "Local CLI ready"
+                              : agent
+                                ? "Bridge online"
+                                : "Provider reachable") +
                             " · " +
                             result.latency_ms +
                             " ms"
                           : "Connection unavailable"}
                     </p>
+                    {result?.reachable && result.local_cli && (
+                      <small className="ps-local-cli-meta">
+                        <code>{result.local_cli.binary_path ?? result.local_cli.command}</code>
+                        {" · "}
+                        <span>{result.local_cli.cwd}</span>
+                      </small>
+                    )}
                   </div>
                 </div>
                 {!checking && !ready && (!unlisted || !priced || changed) && (
                   <>
                     <p role="alert">
                       {error ||
+                        result?.error ||
                         (changed
                           ? "The connection changed or went offline. Check the current settings and test again."
                           : result?.reachable && !priced
@@ -555,13 +606,15 @@ export function ConnectionSetup({
                               : "Ask your administrator to add pricing for " +
                                 saved.default_model_id +
                                 " before sending a paid request."
-                            : agent
-                              ? "Start the bridge in your terminal. If the code has expired, pair this device again."
-                              : cloud
-                                ? "Check the API key, model access and whether this workspace allows cloud providers."
-                                : desktop
-                                  ? "Open your model app and check that its local address matches the address here."
-                                  : "Start the model server and check that ProdSpan can reach its address and port. Localhost refers to the ProdSpan server.")}
+                            : savedIsLocalCli
+                              ? "Check that the CLI is installed on this computer and the selected project folder exists, then test again."
+                              : agent
+                                ? "Start the bridge in your terminal. If the code has expired, pair this device again."
+                                : cloud
+                                  ? "Check the API key, model access and whether this workspace allows cloud providers."
+                                  : desktop
+                                    ? "Open your model app and check that its local address matches the address here."
+                                    : "Start the model server and check that ProdSpan can reach its address and port. Localhost refers to the ProdSpan server.")}
                     </p>
                     <div className="ps-line">
                       <button type="button" className="btn primary" onClick={() => test(current ?? saved)}>
@@ -601,7 +654,11 @@ export function ConnectionSetup({
                           })
                         }
                       >
-                        {agent ? "Pair again" : "Edit connection"}
+                        {savedIsLocalCli
+                          ? "Edit folder & settings"
+                          : agent
+                            ? "Pair again"
+                            : "Edit connection"}
                       </button>
                     </div>
                   ) : (

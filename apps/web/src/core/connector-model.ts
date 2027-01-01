@@ -106,6 +106,8 @@ export type Connector = {
   status: string;
   config: Config;
   has_credentials: boolean;
+  auth_method?: "oauth" | "token" | null;
+  oauth_account?: string | null;
   last_synced_at: string | null;
   last_webhook_at: string | null;
   last_webhook_accepted: number | null;
@@ -118,8 +120,182 @@ export type SyncRun = {
   signals_ingested: number;
   signals_deduped: number;
   signals_dlq: number;
+  error_summary?: string | null;
 };
 export type ConnectorDetail = Connector & { runs: SyncRun[] };
+
+export type OAuthFlow = "authorization_code" | "device_code";
+export type OAuthResourceKind = "project" | "repos" | "channels" | null;
+export type OAuthProviderCapability = {
+  provider: Provider;
+  supported: boolean;
+  enabled: boolean;
+  mode: "dcr" | "client" | "device" | "none";
+  flows: OAuthFlow[];
+  zero_config: boolean;
+  needs_client_config: boolean;
+  pkce: boolean;
+  supports_refresh: boolean;
+  requires_region: boolean;
+  requires_subdomain: boolean;
+  resource_kind: OAuthResourceKind;
+  scopes: string[];
+  env_vars: string[];
+};
+export type OAuthProvidersResponse = {
+  providers: Partial<Record<Provider, OAuthProviderCapability>>;
+};
+export type OAuthResource = {
+  id: string;
+  name: string;
+  description?: string | null;
+  private?: boolean;
+};
+export type OAuthStartResponse = {
+  provider: Provider;
+  flow: "authorization_code";
+  authorize_url: string;
+  state: string;
+  redirect_uri: string;
+  expires_at: string;
+};
+export type OAuthExchangeResult = {
+  ok: true;
+  provider: Provider;
+  grant_id: string | null;
+  expires_at: string | null;
+  account_label: string | null;
+  region?: "us" | "eu" | null;
+  subdomain?: string | null;
+  connector_id?: string | null;
+  connector_updated?: boolean;
+  resource_kind: OAuthResourceKind;
+  resources: OAuthResource[];
+  resources_error: string | null;
+};
+export type OAuthDeviceStartResponse = {
+  provider: "github";
+  flow: "device_code";
+  device_session_id: string;
+  user_code: string;
+  verification_uri: string;
+  interval_sec: number;
+  expires_at: string;
+};
+export type OAuthDevicePollResponse =
+  | {
+      status: "pending" | "slow_down" | "expired" | "denied";
+      interval_sec?: number;
+      error?: string;
+    }
+  | ({ status: "authorized" } & OAuthExchangeResult);
+export type OAuthResourcesResponse = {
+  provider: Provider;
+  resource_kind: OAuthResourceKind;
+  account_label?: string | null;
+  resources: OAuthResource[];
+};
+
+export type DesktopOAuthOpenOutcome =
+  { ok: true; result: OAuthExchangeResult } | { ok: false; canceled?: boolean; error: string; code?: string };
+
+export type DesktopWorkspaceBridge = {
+  oauth?: {
+    begin: () => Promise<{ sessionId: string; redirectUri: string; expiresAt: string }>;
+    open: (params: {
+      sessionId: string;
+      authorizeUrl: string;
+      state: string;
+    }) => Promise<DesktopOAuthOpenOutcome>;
+    cancel: (sessionId?: string) => Promise<void>;
+    openVerificationUrl?: (url: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  };
+  pickDirectory?: (options?: { defaultPath?: string }) => Promise<string | null>;
+};
+
+export function getDesktopWorkspace(): DesktopWorkspaceBridge | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (window as Window & { prodspanWorkspace?: DesktopWorkspaceBridge }).prodspanWorkspace;
+}
+
+export function isValidZendeskSubdomain(value: string) {
+  const tenant = value.trim().toLowerCase();
+  return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(tenant);
+}
+
+export function preferredOAuthFlow(cap?: OAuthProviderCapability): OAuthFlow | null {
+  if (!cap || !cap.supported || !cap.enabled || !cap.flows.length) return null;
+  if (cap.mode === "device" && cap.flows.includes("device_code")) return "device_code";
+  if (cap.flows.includes("authorization_code")) return "authorization_code";
+  if (cap.flows.includes("device_code")) return "device_code";
+  return cap.flows[0] ?? null;
+}
+
+export type ParsedOAuthPopupMessage =
+  { ok: true; result: OAuthExchangeResult } | { ok: false; error: string; code?: string };
+
+export function parseOAuthPopupMessage(
+  data: unknown,
+  expectedState: string,
+  expectedProvider?: Provider,
+): ParsedOAuthPopupMessage | null {
+  if (!expectedState || !data || typeof data !== "object") return null;
+  const record = data as Record<string, unknown>;
+  if (record.type !== "prodspan:oauth:result") return null;
+  if (typeof record.state !== "string" || record.state !== expectedState) return null;
+  if (record.ok === true) {
+    const payload = record.payload;
+    if (!payload || typeof payload !== "object") return null;
+    const result = payload as Partial<OAuthExchangeResult>;
+    if (expectedProvider && result.provider && result.provider !== expectedProvider) return null;
+    if (typeof result.grant_id !== "string" && result.connector_updated !== true) return null;
+    return { ok: true, result: result as OAuthExchangeResult };
+  }
+  if (record.ok === false) {
+    const rawError = record.error;
+    const message =
+      typeof rawError === "string"
+        ? rawError
+        : rawError &&
+            typeof rawError === "object" &&
+            typeof (rawError as { message?: unknown }).message === "string"
+          ? (rawError as { message: string }).message
+          : "Authorization did not complete.";
+    const code =
+      typeof record.code === "string"
+        ? record.code
+        : rawError &&
+            typeof rawError === "object" &&
+            typeof (rawError as { code?: unknown }).code === "string"
+          ? (rawError as { code: string }).code
+          : undefined;
+    return { ok: false, error: message, code };
+  }
+  return null;
+}
+
+export function syncFailureSummary(record: Pick<ConnectorDetail, "last_error" | "runs">): string | null {
+  const direct = record.last_error?.trim();
+  if (direct) return direct;
+  const latest = record.runs[0];
+  if (latest && (latest.status === "failed" || latest.status === "partial")) {
+    const runError = latest.error_summary?.trim();
+    if (runError) return runError;
+  }
+  return null;
+}
+
+export function defaultConnectorName(
+  provider: Provider,
+  accountLabel?: string | null,
+  resourceName?: string | null,
+): string {
+  const base = providers[provider].name;
+  const suffix = resourceName?.trim() || accountLabel?.trim();
+  if (!suffix) return base;
+  if (suffix.toLowerCase().includes(base.toLowerCase())) return suffix.slice(0, 120);
+  return `${base} · ${suffix}`.slice(0, 120);
+}
 
 export class ConnectorInputError extends Error {
   field: string;
@@ -140,12 +316,30 @@ function list(raw: string | undefined) {
   ];
 }
 
-export function connectorPayload(provider: Provider, values: Record<string, string>, existing?: Connector) {
+export type ConnectorPayloadOptions = {
+  oauthGrantId?: string;
+  oauthConnected?: boolean;
+};
+
+export function connectorPayload(
+  provider: Provider,
+  values: Record<string, string>,
+  existing?: Connector,
+  options?: ConnectorPayloadOptions,
+) {
   const name = values.name?.trim();
   if (!name || name.length > 120)
     throw new ConnectorInputError("name", "Use a name between 1 and 120 characters.");
   const config: Config = { surface_slug: values.surface || undefined };
   const credentials = providers[provider].token ? values.credentials?.trim() || undefined : undefined;
+  const oauth_grant_id = providers[provider].token
+    ? (options?.oauthGrantId ?? values.oauth_grant_id)?.trim() || undefined
+    : undefined;
+  if (oauth_grant_id && credentials)
+    throw new ConnectorInputError(
+      "credentials",
+      "Choose either OAuth authorization or a manual token, not both.",
+    );
   if (
     providers[provider].token &&
     values.credentials &&
@@ -193,19 +387,23 @@ export function connectorPayload(provider: Provider, values: Record<string, stri
   }
   if (provider === "zendesk") {
     const tenant = values.subdomain?.trim().toLowerCase();
-    if (!tenant || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(tenant))
+    if (!tenant || !isValidZendeskSubdomain(tenant))
       throw new ConnectorInputError("subdomain", "Enter only the part before .zendesk.com.");
     config.subdomain = tenant;
   }
-  if (
-    (credentials || existing?.has_credentials) &&
-    providers[provider].token &&
-    values.minutes !== "manual"
-  ) {
+  const hasAuth = !!(credentials || oauth_grant_id || options?.oauthConnected || existing?.has_credentials);
+  if (hasAuth && providers[provider].token && values.minutes !== "manual") {
     const minutes = Number(values.minutes ?? "15");
     if (!Number.isInteger(minutes) || minutes < 5 || minutes > 1440)
       throw new ConnectorInputError("minutes", "Choose a whole number of minutes from 5 to 1,440.");
     config.poll_interval_sec = minutes * 60;
   }
-  return { provider, name, config, credentials, webhook_secret };
+  return {
+    provider,
+    name,
+    config,
+    credentials,
+    ...(oauth_grant_id ? { oauth_grant_id } : {}),
+    webhook_secret,
+  };
 }
