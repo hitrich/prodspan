@@ -1,7 +1,17 @@
 "use client";
 
-import { CircleAlert, CircleCheck, FolderOpen, RefreshCw, ShieldCheck, Terminal } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import {
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  FolderOpen,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Terminal,
+  X,
+} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { getDesktopWorkspace } from "../core/connector-model";
 import { desktop, TeamAccess } from "../desktop";
 import { api, ApiError, useApp, useData } from "../shared";
@@ -10,11 +20,30 @@ import { recordName } from "./change-review";
 import { CopyButton, Detail, Field, type Options, Select, Submit, type useTask } from "./ui";
 import {
   activeAssistantConnection as findActiveAssistantConnection,
+  buildListModelsPayload,
+  type CatalogModel,
+  catalogModelsForProvider,
   type Connection,
+  connectionModelsUrl,
   type CopilotConnectionState,
+  filterAndGroupModels,
+  findCatalogModel,
+  formatRateInputs,
+  hasCompleteRates,
+  initialCloudModelState,
+  isProbeModelUnlisted,
+  type ListModelsPayload,
+  type LiveModelsResponse,
   type LocalCliAgent,
   type LocalCliDiscovery,
+  localModelPlaceholder,
+  type ModelCatalog,
+  modelCatalogUrl,
+  modelTierLabel,
   type Probe,
+  ratesMatchCatalog,
+  recommendedCatalogModel,
+  resolveRatesOnModelChange,
   type Route,
   type Routing,
   cliNames,
@@ -36,10 +65,15 @@ import {
 } from "./connection-model";
 
 export {
+  type CatalogModel,
   type Connection,
   type CopilotConnectionState,
+  findCatalogModel,
+  isProbeModelUnlisted,
   type LocalCliAgent,
   type LocalCliDiscovery,
+  type ModelCatalog,
+  modelCatalogUrl,
   type Probe,
   type Route,
   type Routing,
@@ -93,69 +127,514 @@ export function connectionError(message: string, isDesktop = desktop): string {
   return formatConnectionError(message, isDesktop);
 }
 
-// USD per million input, cached input and output tokens. These are starting
-// estimates for standard text requests, editable by the desktop owner.
-const examples: Record<string, { model: string; rates: number[] }> = {
-  // https://developers.openai.com/api/docs/models/gpt-5.4-mini
-  openai: { model: "gpt-5.4-mini", rates: [0.75, 0.075, 4.5] },
-  // https://openrouter.ai/openai/gpt-5.4-mini
-  openrouter: { model: "openai/gpt-5.4-mini", rates: [0.75, 0.075, 4.5] },
-  // https://platform.claude.com/docs/en/about-claude/pricing
-  anthropic: { model: "claude-haiku-5-5", rates: [0.1, 0.01, 0.5] },
-  // https://aistudio.google.com/docs/pricing
-  google_gemini: { model: "gemini-3.5-flash-lite", rates: [0.3, 0.03, 2.5] },
-};
+function formatApiError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.body && typeof err.body === "object") {
+      const code = (err.body as { code?: unknown }).code;
+      if (typeof code === "string") {
+        const mapped = connectionError(code);
+        if (mapped !== code) return mapped;
+      }
+    }
+    return connectionError(err.message);
+  }
+  return err instanceof Error ? connectionError(err.message) : "Couldn’t load models.";
+}
 
-function CloudModel({ provider, initial }: { provider: string; initial?: Connection }) {
-  const example = examples[provider];
-  const [model, setModel] = useState(initial?.default_model_id ?? example?.model ?? "");
-  const saved = model.trim() === initial?.default_model_id ? initial.estimated_prices : undefined;
-  const rates = saved ?? (model.trim() === example?.model ? example.rates : undefined);
+function useLiveModels({
+  kind,
+  provider,
+  initial,
+  endpointUrl,
+  apiKey,
+}: {
+  kind: "byok_api" | "local_openai_compat";
+  provider: string;
+  initial?: Connection;
+  endpointUrl?: string;
+  apiKey?: string;
+}) {
+  const [data, setData] = useState<LiveModelsResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const requestSeq = useRef(0);
+
+  useEffect(() => {
+    setError("");
+  }, [apiKey, endpointUrl]);
+
+  async function load(): Promise<LiveModelsResponse | null> {
+    let payload: ListModelsPayload;
+    try {
+      payload = buildListModelsPayload({ kind, provider, initial, endpointUrl, apiKey });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Enter connection details before loading models.");
+      return null;
+    }
+    const seq = ++requestSeq.current;
+    setLoading(true);
+    setError("");
+    try {
+      const response = await api<LiveModelsResponse>(connectionModelsUrl, payload, "POST");
+      if (seq !== requestSeq.current) return null;
+      const normalized: LiveModelsResponse = {
+        models: Array.isArray(response?.models) ? response.models : [],
+        total: typeof response?.total === "number" ? response.total : (response?.models?.length ?? 0),
+      };
+      setData(normalized);
+      return normalized;
+    } catch (err) {
+      if (seq !== requestSeq.current) return null;
+      setError(formatApiError(err));
+      return null;
+    } finally {
+      if (seq === requestSeq.current) setLoading(false);
+    }
+  }
+
+  return { data, loading, error, load };
+}
+
+function CloudModel({
+  provider,
+  providerLabel,
+  initial,
+  apiKey,
+  showRates,
+  guided,
+  disabled,
+}: {
+  provider: string;
+  providerLabel: string;
+  initial?: Connection;
+  apiKey: string;
+  showRates: boolean;
+  guided: boolean;
+  disabled: boolean;
+}) {
+  const catalog = useData<ModelCatalog>(modelCatalogUrl);
+  const curated = catalogModelsForProvider(provider, catalog.data);
+  const [model, setModel] = useState(() => initialCloudModelState(provider, initial, catalog.data).model);
+  const [modelTouched, setModelTouched] = useState(!!initial?.default_model_id);
+  const [rates, setRates] = useState<[string, string, string]>(
+    () => initialCloudModelState(provider, initial, catalog.data).rates,
+  );
+  const [ratesCustom, setRatesCustom] = useState(
+    () => initialCloudModelState(provider, initial, catalog.data).ratesCustom,
+  );
+  const [ratesOpen, setRatesOpen] = useState(
+    () => !hasCompleteRates(initialCloudModelState(provider, initial, catalog.data).rates),
+  );
+  const [filter, setFilter] = useState("");
+  const live = useLiveModels({ kind: "byok_api", provider, initial, apiKey });
+
+  useEffect(() => {
+    if (initial || modelTouched || !catalog.data) return;
+    const recommended = recommendedCatalogModel(provider, catalog.data);
+    if (!recommended) return;
+    setModel(recommended.id);
+    if (!ratesCustom) {
+      setRates(formatRateInputs(recommended.rates));
+    }
+  }, [catalog.data, initial, modelTouched, provider, ratesCustom]);
+
+  function applyModel(nextModelId: string) {
+    setModel(nextModelId);
+    setModelTouched(true);
+    const next = resolveRatesOnModelChange({
+      provider,
+      nextModelId,
+      currentRates: rates,
+      ratesCustom,
+      initial,
+      catalog: catalog.data,
+    });
+    setRates(next.rates);
+    setRatesCustom(next.ratesCustom);
+    if (showRates && !hasCompleteRates(next.rates)) {
+      setRatesOpen(true);
+    }
+  }
+
+  function updateRate(index: 0 | 1 | 2, value: string) {
+    const next: [string, string, string] = [...rates];
+    next[index] = value;
+    setRates(next);
+    setRatesCustom(true);
+  }
+
+  const trimmedModel = model.trim();
+  const matchedCurated = findCatalogModel(provider, trimmedModel, catalog.data);
+  const ratesComplete = hasCompleteRates(rates);
+  const canResetRates =
+    showRates && ratesCustom && !!matchedCurated && !ratesMatchCatalog(rates, matchedCurated.rates);
+  const liveModels = live.data?.models ?? [];
+  const grouped = filterAndGroupModels(curated, liveModels, filter);
+  const liveSelectValue =
+    grouped.curatedMatches.some((m) => m.id === trimmedModel) ||
+    grouped.extraLiveMatches.some((m) => m.id === trimmedModel)
+      ? trimmedModel
+      : "";
+
   return (
     <>
-      <Field label="Model ID" hint="Use a model available with your API key.">
+      <div className="ps-model-picker">
+        <div className="ps-model-picker-head">
+          <span className="ps-model-picker-label">Latest models</span>
+          <button
+            type="button"
+            className="btn ps-load-models-btn"
+            disabled={disabled || live.loading}
+            aria-busy={live.loading}
+            onClick={() => void live.load()}
+          >
+            <RefreshCw size={14} className={live.loading ? "spinning" : ""} aria-hidden="true" />
+            {live.loading ? "Loading models…" : live.data ? "Refresh live models" : "Load live models"}
+          </button>
+        </div>
+
+        {curated.length > 0 && (
+          <div className="ps-model-pills" role="group" aria-label={"Latest " + providerLabel + " models"}>
+            {curated.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="ps-model-pill"
+                aria-pressed={trimmedModel === item.id}
+                disabled={disabled}
+                title={item.id}
+                onClick={() => applyModel(item.id)}
+              >
+                <span>{item.label}</span>
+                <span className="ps-model-tier" data-tier={item.recommended ? "recommended" : item.tier}>
+                  {modelTierLabel(item.tier, item.recommended)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {live.error && (
+          <p role="alert" className="ps-critical ps-model-status">
+            {live.error}
+          </p>
+        )}
+
+        {live.data && (
+          <div className="ps-live-models">
+            <small role="status" className="ps-muted ps-model-status">
+              {liveModels.length === 0
+                ? "No chat models were returned for this API key. You can still enter a custom model ID below."
+                : live.data.total > liveModels.length
+                  ? `Showing ${liveModels.length} newest of ${live.data.total} chat models from ${providerLabel}.`
+                  : `Loaded ${liveModels.length} latest chat ${liveModels.length === 1 ? "model" : "models"} from ${providerLabel}.`}
+            </small>
+            {liveModels.length > 0 && (
+              <>
+                {liveModels.length > 8 && (
+                  <div className="ps-model-filter">
+                    <Search size={14} aria-hidden="true" />
+                    <input
+                      type="search"
+                      aria-label={"Filter live " + providerLabel + " models"}
+                      placeholder={`Filter ${liveModels.length} loaded models…`}
+                      value={filter}
+                      disabled={disabled}
+                      onChange={(e) => setFilter(e.target.value)}
+                    />
+                    {filter && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="Clear model filter"
+                        onClick={() => setFilter("")}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                )}
+                <select
+                  className="field"
+                  aria-label={"Choose a " + providerLabel + " model"}
+                  disabled={disabled}
+                  value={liveSelectValue}
+                  onChange={(e) => {
+                    if (e.target.value) applyModel(e.target.value);
+                  }}
+                >
+                  <option value="">
+                    {grouped.totalMatches === 0
+                      ? "No loaded models match your filter"
+                      : "Choose from latest or live models…"}
+                  </option>
+                  {grouped.curatedMatches.length > 0 && (
+                    <optgroup label="Latest recommended">
+                      {grouped.curatedMatches.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label} ({m.id}) · {modelTierLabel(m.tier, m.recommended)}
+                          {grouped.liveIdSet.has(m.id) ? " · Available" : ""}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {grouped.extraLiveMatches.length > 0 && (
+                    <optgroup label="Live models from your account (newest first)">
+                      {grouped.extraLiveMatches.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.id}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <Field
+        label="Model ID"
+        hint={
+          !showRates && guided
+            ? "Ask your administrator to set pricing for this model before sending requests."
+            : "Pick a latest model above, load live models from your key, or enter any valid model ID."
+        }
+      >
         <input
           name="model"
           required
           pattern=".*\S.*"
           maxLength={160}
+          spellCheck={false}
+          autoCapitalize="none"
+          placeholder={curated[0]?.id ?? "Model name as listed by the provider"}
           value={model}
-          onChange={(event) => setModel(event.target.value)}
+          onChange={(event) => applyModel(event.target.value)}
         />
       </Field>
-      <Detail heading="Estimated rates in USD per million tokens" initial={!rates}>
-        <p className="ps-muted">
-          Copilot uses these estimates to limit spending. Check your provider’s prices and update them here.
-          Your actual bill may differ.
-        </p>
-        <div className="ps-field-grid" key={rates?.join() ?? "custom"}>
-          {["Input", "Cached input", "Output"].map((label, index) => (
-            <Field key={label} label={label}>
-              <input
-                name={"rate" + index}
-                type="number"
-                min="0"
-                step="any"
-                required
-                defaultValue={rates?.[index]}
-              />
-            </Field>
-          ))}
-        </div>
-      </Detail>
+
+      {showRates && (
+        <details
+          className="ps-detail"
+          open={ratesOpen}
+          onToggle={(event) => setRatesOpen(event.currentTarget.open)}
+        >
+          <summary>
+            <ChevronRight />
+            {ratesComplete
+              ? `Estimated rates (USD / 1M tokens) · $${rates[0]} / $${rates[1]} / $${rates[2]}`
+              : "Estimated rates in USD per million tokens · Required"}
+          </summary>
+          <div>
+            <p className="ps-muted">
+              Copilot uses these estimates to limit spending. Check your provider’s prices and update them
+              here. Your actual bill may differ.
+            </p>
+            {canResetRates && matchedCurated && (
+              <div className="ps-rates-note">
+                <small>Keeping your custom rates.</small>
+                <button
+                  type="button"
+                  className="ps-link"
+                  disabled={disabled}
+                  onClick={() => {
+                    setRates(formatRateInputs(matchedCurated.rates));
+                    setRatesCustom(false);
+                  }}
+                >
+                  Use catalog estimate (${matchedCurated.rates[0]} / ${matchedCurated.rates[1]} / $
+                  {matchedCurated.rates[2]})
+                </button>
+              </div>
+            )}
+            <div className="ps-field-grid">
+              {(["Input", "Cached input", "Output"] as const).map((label, index) => (
+                <Field key={label} label={label}>
+                  <input
+                    name={"rate" + index}
+                    type="number"
+                    min="0"
+                    step="any"
+                    required
+                    value={rates[index]}
+                    onInvalid={() => setRatesOpen(true)}
+                    onChange={(e) => updateRate(index as 0 | 1 | 2, e.target.value)}
+                  />
+                </Field>
+              ))}
+            </div>
+          </div>
+        </details>
+      )}
     </>
   );
 }
 
+function LocalModel({
+  provider,
+  providerLabel,
+  initial,
+  endpointUrl,
+  apiKey,
+  disabled,
+}: {
+  provider: string;
+  providerLabel: string;
+  initial?: Connection;
+  endpointUrl: string;
+  apiKey: string;
+  disabled: boolean;
+}) {
+  const [model, setModel] = useState(initial?.default_model_id ?? "");
+  const [filter, setFilter] = useState("");
+  const live = useLiveModels({ kind: "local_openai_compat", provider, initial, endpointUrl, apiKey });
+  const liveModels = live.data?.models ?? [];
+  const trimmedModel = model.trim();
+  const q = filter.trim().toLowerCase();
+  const filteredModels = liveModels.filter((m) => !q || m.id.toLowerCase().includes(q));
+
+  async function handleLoad() {
+    const result = await live.load();
+    if (result && result.models.length === 1 && !model.trim()) {
+      setModel(result.models[0]!.id);
+    }
+  }
+
+  return (
+    <div className="ps-stack tight">
+      <div className="ps-model-picker">
+        <div className="ps-model-picker-head">
+          <span className="ps-model-picker-label">Installed models</span>
+          <button
+            type="button"
+            className="btn ps-load-models-btn"
+            disabled={disabled || live.loading}
+            aria-busy={live.loading}
+            onClick={() => void handleLoad()}
+          >
+            <RefreshCw size={14} className={live.loading ? "spinning" : ""} aria-hidden="true" />
+            {live.loading ? "Loading models…" : live.data ? "Refresh models" : "Load models"}
+          </button>
+        </div>
+
+        {live.error && (
+          <p role="alert" className="ps-critical ps-model-status">
+            {live.error}
+          </p>
+        )}
+
+        {live.data && (
+          <div className="ps-live-models">
+            <small role="status" className="ps-muted ps-model-status">
+              {liveModels.length === 0
+                ? `Server reachable, but ${providerLabel} didn’t list any models. Pull or load a model and try again.`
+                : liveModels.length <= 8
+                  ? `Found ${liveModels.length} ${liveModels.length === 1 ? "model" : "models"} on ${providerLabel}. Click one to select it:`
+                  : `Loaded ${liveModels.length}${live.data.total > liveModels.length ? " of " + live.data.total : ""} models from ${providerLabel}.`}
+            </small>
+            {liveModels.length > 0 && liveModels.length <= 8 && (
+              <div
+                className="ps-model-pills"
+                role="group"
+                aria-label={"Installed " + providerLabel + " models"}
+              >
+                {liveModels.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="ps-model-pill ps-model-pill-mono"
+                    aria-pressed={trimmedModel === item.id}
+                    disabled={disabled}
+                    onClick={() => setModel(item.id)}
+                  >
+                    {item.id}
+                  </button>
+                ))}
+              </div>
+            )}
+            {liveModels.length > 8 && (
+              <>
+                <div className="ps-model-filter">
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label={"Filter installed " + providerLabel + " models"}
+                    placeholder={`Filter ${liveModels.length} models…`}
+                    value={filter}
+                    disabled={disabled}
+                    onChange={(e) => setFilter(e.target.value)}
+                  />
+                  {filter && (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label="Clear model filter"
+                      onClick={() => setFilter("")}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+                <select
+                  className="field"
+                  aria-label={"Choose an installed " + providerLabel + " model"}
+                  disabled={disabled}
+                  value={filteredModels.some((m) => m.id === trimmedModel) ? trimmedModel : ""}
+                  onChange={(e) => {
+                    if (e.target.value) setModel(e.target.value);
+                  }}
+                >
+                  <option value="">
+                    {filteredModels.length === 0
+                      ? "No models match your filter"
+                      : "Choose an installed model…"}
+                  </option>
+                  {filteredModels.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.id}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <Field
+        label="Model ID"
+        hint="Click Load models to pick an installed model, or enter its exact model name."
+      >
+        <input
+          name="model"
+          required
+          pattern=".*\S.*"
+          maxLength={160}
+          spellCheck={false}
+          autoCapitalize="none"
+          placeholder={localModelPlaceholder[provider] ?? "Model name as listed by the server"}
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+        />
+      </Field>
+    </div>
+  );
+}
+
 const setupHelp: Options = {
-  ollama: "Start Ollama and run ollama list in your terminal. Copy the full model name, including its tag.",
-  lm_studio: "Load a model, then start the local server in LM Studio. Copy its address and model ID.",
-  vllm: "Start your vLLM server. Use the model name it serves and the address reachable from ProdSpan.",
-  openai: "Create a project key in OpenAI and choose a model that the project can use.",
-  anthropic: "Create a key in the Anthropic Console and copy the model ID for the Claude version you want.",
+  ollama:
+    "Start Ollama, confirm the address below, and click Load models — or enter an installed model name with its tag.",
+  lm_studio:
+    "Load a model and start the local server in LM Studio, then click Load models or enter the model ID.",
+  vllm: "Start your vLLM server, confirm its address below, and click Load models or enter the served model name.",
+  openai: "Create a project key in OpenAI, choose a latest model, or load live models from your key.",
+  anthropic:
+    "Create a key in the Anthropic Console, choose a latest Claude model, or load live models from your account.",
   google_gemini:
-    "Create a Gemini API key in Google AI Studio. Enter the model ID without the models/ prefix.",
-  openrouter: "Create a key in OpenRouter. Include both the publisher and model in the model ID.",
+    "Create a Gemini API key in Google AI Studio. Choose a latest Gemini model or load live models without the models/ prefix.",
+  openrouter: "Create a key in OpenRouter, choose a latest model, or load live models from your account.",
 };
 
 function LocalCliForm({
@@ -596,82 +1075,87 @@ function Pair({
   );
 }
 
-export function ConnectionFields({
+function ModelConnectionForm({
   initial,
   kind,
-  preferred,
+  provider,
+  choices,
+  select,
+  allowed,
+  setAllowed,
   task,
   done,
-  guided = false,
+  guided,
+  credentialsLocked,
 }: {
   initial?: Connection;
-  kind: keyof typeof kinds;
-  preferred?: string;
+  kind: "byok_api" | "local_openai_compat";
+  provider: string;
+  choices: Options;
+  select: (provider: string) => void;
+  allowed: string[];
+  setAllowed: (next: string[]) => void;
   task: ReturnType<typeof useTask>;
   done: (connection: Connection) => void;
-  guided?: boolean;
+  guided: boolean;
+  credentialsLocked: boolean;
 }) {
-  const { session } = useApp();
-  const [selected, select] = useState(initial?.provider_or_agent || preferred || "");
-  const [allowed, setAllowed] = useState(
-    initial?.allowed_entity_scopes ?? ["spec_document", "issue_evidence_link", "clustered_issue"],
+  const cloud = kind === "byok_api";
+  const [endpoint, setEndpoint] = useState(
+    initial?.endpoint_url ?? (!cloud && desktop ? (localExample[provider] ?? "") : ""),
   );
-  const choices = providers[kind] ?? {};
-  const provider = selected in choices ? selected : Object.keys(choices)[0] || "";
-  const cloud = kind === "byok_api",
-    localDesktopCli = desktop && kind === "cli_agent_bridge",
-    bridge = (kind === "cli_agent_bridge" && !desktop) || kind === "mcp_external_client";
-  const credentialsLocked = !!initial && session.role !== "owner" && initial.created_by !== session.user.id;
-  return localDesktopCli ? (
-    <LocalCliForm
-      key={kind}
-      agent={provider}
-      change={select}
-      choices={choices}
-      initial={initial}
-      allowed={allowed}
-      setAllowed={setAllowed}
-      task={task}
-      done={done}
-      guided={guided}
-    />
-  ) : bridge ? (
-    <Pair
-      key={kind}
-      agent={provider}
-      change={select}
-      choices={choices}
-      initial={initial}
-      task={task}
-      done={done}
-      guided={guided}
-    />
-  ) : (
+  const [apiKey, setApiKey] = useState("");
+  const providerLabel = choices[provider] ?? provider;
+
+  const keyField = !credentialsLocked && (
+    <Field
+      label={initial ? "Replace API key" : cloud ? "API key" : "API key (optional)"}
+      hint={initial ? "Leave blank to keep the current key." : "Stored in the workspace vault."}
+    >
+      <input
+        type="password"
+        autoComplete="new-password"
+        name="key"
+        maxLength={4096}
+        pattern=".*\S.*"
+        required={!initial && cloud}
+        value={apiKey}
+        onChange={(e) => setApiKey(e.target.value)}
+      />
+    </Field>
+  );
+
+  return (
     <form
       className="ps-stack ps-connection-editor"
       aria-busy={task.busy}
-      key={provider}
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         void task.run(
           async () => {
-            const key = f.get("key");
-            const saved = await api<Connection>(
-              url + (initial ? "/" + initial.id : ""),
-              {
-                name: f.get("name"),
-                endpoint_url: f.get("endpoint") || undefined,
-                default_model_id: f.get("model") || undefined,
-                estimated_prices:
-                  desktop && cloud ? [0, 1, 2].map((i) => Number(f.get("rate" + i))) : undefined,
-                ...(initial ? {} : { connection_kind: kind, provider_or_agent: provider }),
-                credentials: key ? { api_key: key } : undefined,
-                allowed_entity_scopes: allowed,
-              },
-              initial ? "PATCH" : "POST",
-            );
-            done(saved);
+            const key = String(f.get("key") ?? "").trim();
+            const rawModel = String(f.get("model") ?? "").trim();
+            const rawEndpoint = String(f.get("endpoint") ?? "").trim();
+            try {
+              const saved = await api<Connection>(
+                url + (initial ? "/" + initial.id : ""),
+                {
+                  name: f.get("name"),
+                  endpoint_url: rawEndpoint || undefined,
+                  default_model_id: rawModel || undefined,
+                  estimated_prices:
+                    desktop && cloud ? [0, 1, 2].map((i) => Number(f.get("rate" + i))) : undefined,
+                  ...(initial ? {} : { connection_kind: kind, provider_or_agent: provider }),
+                  credentials: key ? { api_key: key } : undefined,
+                  allowed_entity_scopes: allowed,
+                },
+                initial ? "PATCH" : "POST",
+              );
+              done(saved);
+            } catch (err) {
+              throw new Error(formatApiError(err));
+            }
           },
           guided ? undefined : "Connection saved",
         );
@@ -687,7 +1171,6 @@ export function ConnectionFields({
         )}
         <Field label="Connection name">
           <input
-            key={provider}
             name="name"
             required
             maxLength={120}
@@ -695,7 +1178,7 @@ export function ConnectionFields({
             defaultValue={initial?.name ?? choices[provider]}
           />
         </Field>
-        {kind === "local_openai_compat" && (
+        {!cloud && (
           <Field
             label="Endpoint"
             hint={
@@ -713,46 +1196,33 @@ export function ConnectionFields({
               maxLength={300}
               readOnly={credentialsLocked}
               placeholder={localExample[provider]}
-              defaultValue={initial?.endpoint_url ?? (desktop ? localExample[provider] : undefined)}
+              value={endpoint}
+              onChange={(e) => setEndpoint(e.target.value)}
             />
           </Field>
         )}
-        {desktop && cloud ? (
-          <CloudModel provider={provider} initial={initial} />
+        {cloud && keyField}
+        {cloud ? (
+          <CloudModel
+            provider={provider}
+            providerLabel={providerLabel}
+            initial={initial}
+            apiKey={apiKey}
+            showRates={desktop}
+            guided={guided}
+            disabled={task.busy}
+          />
         ) : (
-          <Field
-            label="Model ID"
-            hint={
-              guided && cloud
-                ? "Ask your administrator to set pricing for this model before sending requests."
-                : undefined
-            }
-          >
-            <input
-              name="model"
-              required
-              pattern=".*\S.*"
-              maxLength={160}
-              placeholder="Model name as listed by the provider"
-              defaultValue={initial?.default_model_id}
-            />
-          </Field>
+          <LocalModel
+            provider={provider}
+            providerLabel={providerLabel}
+            initial={initial}
+            endpointUrl={endpoint}
+            apiKey={apiKey}
+            disabled={task.busy}
+          />
         )}
-        {!credentialsLocked && (
-          <Field
-            label={initial ? "Replace API key" : cloud ? "API key" : "API key (optional)"}
-            hint={initial ? "Leave blank to keep the current key." : "Stored in the workspace vault."}
-          >
-            <input
-              type="password"
-              autoComplete="new-password"
-              name="key"
-              maxLength={4096}
-              pattern=".*\S.*"
-              required={!initial && cloud}
-            />
-          </Field>
-        )}
+        {!cloud && keyField}
         <Detail heading={"Records this connection can use · " + allowed.length}>
           <p className="ps-muted">Choose up to 12 kinds of records.</p>
           <div className="ps-field-grid">
@@ -781,5 +1251,72 @@ export function ConnectionFields({
         <Submit busy={task.busy}>{guided ? "Save and test" : "Save connection"}</Submit>
       </div>
     </form>
+  );
+}
+
+export function ConnectionFields({
+  initial,
+  kind,
+  preferred,
+  task,
+  done,
+  guided = false,
+}: {
+  initial?: Connection;
+  kind: keyof typeof kinds;
+  preferred?: string;
+  task: ReturnType<typeof useTask>;
+  done: (connection: Connection) => void;
+  guided?: boolean;
+}) {
+  const { session } = useApp();
+  const [selected, select] = useState(initial?.provider_or_agent || preferred || "");
+  const [allowed, setAllowed] = useState(
+    initial?.allowed_entity_scopes ?? ["spec_document", "issue_evidence_link", "clustered_issue"],
+  );
+  const choices = providers[kind] ?? {};
+  const provider = selected in choices ? selected : Object.keys(choices)[0] || "";
+  const localDesktopCli = desktop && kind === "cli_agent_bridge",
+    bridge = (kind === "cli_agent_bridge" && !desktop) || kind === "mcp_external_client";
+  const credentialsLocked = !!initial && session.role !== "owner" && initial.created_by !== session.user.id;
+  return localDesktopCli ? (
+    <LocalCliForm
+      key={kind}
+      agent={provider}
+      change={select}
+      choices={choices}
+      initial={initial}
+      allowed={allowed}
+      setAllowed={setAllowed}
+      task={task}
+      done={done}
+      guided={guided}
+    />
+  ) : bridge ? (
+    <Pair
+      key={kind}
+      agent={provider}
+      change={select}
+      choices={choices}
+      initial={initial}
+      task={task}
+      done={done}
+      guided={guided}
+    />
+  ) : (
+    <ModelConnectionForm
+      key={`${kind}:${provider}:${initial?.id ?? "new"}`}
+      initial={initial}
+      kind={kind as "byok_api" | "local_openai_compat"}
+      provider={provider}
+      choices={choices}
+      select={select}
+      allowed={allowed}
+      setAllowed={setAllowed}
+      task={task}
+      done={done}
+      guided={guided}
+      credentialsLocked={credentialsLocked}
+    />
   );
 }

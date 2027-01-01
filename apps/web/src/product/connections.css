@@ -1537,3 +1537,184 @@
     justify-self: start;
   }
 }
+
+/* Latest & live model picker inside connection editors and setup recovery */
+.ps-model-picker {
+  display: grid;
+  gap: 10px;
+}
+.ps-model-picker-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ps-model-picker-label {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--text-primary);
+}
+.ps-load-models-btn {
+  min-height: 32px;
+  font-size: 12.5px;
+  padding: 5px 10px;
+}
+.ps-model-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ps-model-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 520;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ps-model-pill-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.ps-model-pill[aria-pressed="true"] {
+  background: var(--bg-selected);
+  border-color: var(--border-focus);
+  font-weight: 600;
+}
+.ps-model-tier {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 580;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+.ps-model-tier[data-tier="recommended"] {
+  background: var(--status-verified-win-bg);
+  color: var(--status-verified-win-text);
+}
+.ps-model-tier[data-tier="reasoning"] {
+  background: var(--status-opportunity-bg);
+  color: var(--status-opportunity-text);
+}
+.ps-model-id-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.ps-model-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+}
+.ps-live-models {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+.ps-model-status {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.ps-model-filter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--border-default);
+  border-radius: 9px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+.ps-model-filter:focus-within {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.ps .ps-model-filter input[type="search"] {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 34px;
+  border: 0;
+  padding: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.ps .ps-model-filter input[type="search"]:focus-visible {
+  outline: none;
+}
+.ps-model-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+.ps-live-models select optgroup {
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.ps-rates-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-block: 6px 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+@media (hover: hover) {
+  .ps-model-pill:enabled:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
+  .ps-model-pill[aria-pressed="true"]:enabled:hover {
+    background: var(--bg-selected);
+    border-color: var(--border-focus);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-model-pill {
+    transition:
+      background-color 140ms var(--ease),
+      border-color 140ms var(--ease);
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .ps-model-pill,
+  .ps-load-models-btn,
+  .ps-model-filter input[type="search"] {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .ps-model-pill[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

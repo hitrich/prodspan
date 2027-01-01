@@ -33,6 +33,114 @@ export const providers: Record<keyof typeof kinds, Options> = {
 export const url = "/v1/ai/connections";
 export const routingUrl = "/v1/ai/routing";
 export const localClisUrl = "/v1/ai/local-clis";
+export const modelCatalogUrl = "/v1/ai/model-catalog";
+export const connectionModelsUrl = "/v1/ai/connections/models";
+
+export type CloudProviderId = "openai" | "anthropic" | "google_gemini" | "openrouter";
+export type ModelTier = "flagship" | "fast" | "reasoning";
+
+export type CatalogModel = {
+  id: string;
+  label: string;
+  tier: ModelTier;
+  rates: [number, number, number];
+  recommended?: boolean;
+};
+
+export type ModelCatalog = {
+  updated_at: string;
+  providers: Record<CloudProviderId, CatalogModel[]>;
+};
+
+export type LiveModel = {
+  id: string;
+  created?: number | null;
+};
+
+export type LiveModelsResponse = {
+  models: LiveModel[];
+  total: number;
+};
+
+export type ListModelsPayload =
+  | {
+      connection_id: string;
+      endpoint_url?: string;
+      credentials?: { api_key: string };
+    }
+  | {
+      connection_kind: "byok_api" | "local_openai_compat";
+      provider_or_agent: string;
+      endpoint_url?: string;
+      credentials?: { api_key: string };
+    };
+
+// Verified fallback matching GET /v1/ai/model-catalog so the model picker
+// renders instantaneously before SWR resolves. Rates are USD per 1M tokens:
+// [input, cachedInput, output].
+export const fallbackModelCatalog: ModelCatalog = {
+  updated_at: "2027-01-01",
+  providers: {
+    openai: [
+      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol", tier: "flagship", rates: [2, 0.1, 10], recommended: true },
+      { id: "gpt-6.3-astra", label: "GPT-6.3 Astra", tier: "reasoning", rates: [8, 0.4, 40] },
+      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra", tier: "fast", rates: [1, 0.05, 5] },
+      { id: "gpt-6-luna", label: "GPT-6 Luna", tier: "fast", rates: [0.1, 0.01, 0.5] },
+    ],
+    anthropic: [
+      {
+        id: "claude-sonnet-5-6",
+        label: "Claude Sonnet 5.6",
+        tier: "flagship",
+        rates: [2, 0.1, 10],
+        recommended: true,
+      },
+      { id: "claude-opus-5-6", label: "Claude Opus 5.6", tier: "reasoning", rates: [4, 0.2, 20] },
+      { id: "claude-fable-5-2", label: "Claude Fable 5.2", tier: "reasoning", rates: [8, 0.2, 40] },
+      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", tier: "fast", rates: [0.1, 0.01, 0.5] },
+    ],
+    google_gemini: [
+      {
+        id: "gemini-helium",
+        label: "Gemini Helium",
+        tier: "flagship",
+        rates: [1.5, 0.075, 7.5],
+        recommended: true,
+      },
+      { id: "gemini-4-neon", label: "Gemini 4 Neon", tier: "flagship", rates: [3, 0.15, 15] },
+      { id: "gemini-4-carbon", label: "Gemini 4 Carbon", tier: "reasoning", rates: [4, 0.2, 20] },
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", tier: "fast", rates: [0.3, 0.03, 2.5] },
+    ],
+    openrouter: [
+      {
+        id: "anthropic/claude-sonnet-5.6",
+        label: "Claude Sonnet 5.6",
+        tier: "flagship",
+        rates: [2, 0.1, 10],
+        recommended: true,
+      },
+      { id: "openai/gpt-6.2-sol", label: "GPT-6.2 Sol", tier: "flagship", rates: [2, 0.1, 10] },
+      { id: "google/gemini-helium", label: "Gemini Helium", tier: "flagship", rates: [1.5, 0.075, 7.5] },
+      { id: "anthropic/claude-opus-5.6", label: "Claude Opus 5.6", tier: "reasoning", rates: [4, 0.2, 20] },
+      { id: "openai/gpt-6.3-astra", label: "GPT-6.3 Astra", tier: "reasoning", rates: [8, 0.4, 40] },
+      { id: "google/gemini-4-carbon", label: "Gemini 4 Carbon", tier: "reasoning", rates: [4, 0.2, 20] },
+      { id: "openai/gpt-6-luna", label: "GPT-6 Luna", tier: "fast", rates: [0.1, 0.01, 0.5] },
+      { id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", tier: "fast", rates: [0.1, 0.01, 0.5] },
+      {
+        id: "deepseek/deepseek-v4.1-flash-1214",
+        label: "DeepSeek V4.1 Flash",
+        tier: "fast",
+        rates: [0.15, 0.003, 0.6],
+      },
+    ],
+  },
+};
+
+export const localModelPlaceholder: Options = {
+  ollama: "e.g. gemma4:12b or qwen3.5:9b",
+  lm_studio: "e.g. gemma-4-12b-it",
+  vllm: "e.g. google/gemma-4-12b-it",
+};
 
 export type LocalCliAgent = {
   agent: string;
@@ -84,6 +192,7 @@ export type Routing = {
 
 export type Probe = {
   model_priced?: boolean;
+  model_found?: boolean;
   reachable: boolean;
   latency_ms: number;
   models: string[];
@@ -261,9 +370,244 @@ export function connectionError(message: string, isDesktop = false): string {
     "local cwd disallowed":
       "Choose a specific project repository folder. Your home folder, system directories, and ProdSpan’s own data folder can’t be used.",
     "pair with device code": "This connection type requires remote bridge pairing.",
+    "missing api key": "Enter your API key first to load live models.",
+    "provider auth failed": "The provider rejected this API key. Check the key and try again.",
+    "provider unavailable":
+      "Couldn’t reach the provider right now. Check the endpoint or network and try again.",
+    "connection revoked": "This connection has been revoked.",
+    "invalid connection kind": "Model listing is only available for cloud API and local model connections.",
+    "session required": "Sign in with a workspace session to load live models.",
+    "local only": "Cloud connections are disabled because this workspace is in local-only mode.",
+    "local only mode": "Cloud connections are disabled because this workspace is in local-only mode.",
+    "connection owner required":
+      "Only the connection creator or a workspace owner can change the endpoint or API key.",
+    "local endpoint required": "Enter a local model server address (for example, http://localhost:11434/v1).",
   };
   const normalized = message.trim().toLowerCase().replaceAll("_", " ");
   return advice[normalized] ?? message;
+}
+
+function normalizeModelForMatch(provider: string, modelId: string): string {
+  const trimmed = modelId.trim();
+  if (provider === "google_gemini" && trimmed.startsWith("models/")) {
+    return trimmed.slice("models/".length);
+  }
+  return trimmed;
+}
+
+export function catalogModelsForProvider(provider: string, catalog?: ModelCatalog | null): CatalogModel[] {
+  const key = provider as CloudProviderId;
+  const live = catalog?.providers?.[key];
+  if (Array.isArray(live) && live.length > 0) return live;
+  return fallbackModelCatalog.providers[key] ?? [];
+}
+
+export function recommendedCatalogModel(
+  provider: string,
+  catalog?: ModelCatalog | null,
+): CatalogModel | undefined {
+  const models = catalogModelsForProvider(provider, catalog);
+  return models.find((m) => m.recommended) ?? models[0];
+}
+
+export function findCatalogModel(
+  provider: string,
+  modelId: string,
+  catalog?: ModelCatalog | null,
+): CatalogModel | undefined {
+  const trimmed = modelId.trim();
+  if (!trimmed) return undefined;
+  const models = catalogModelsForProvider(provider, catalog);
+  const exact = models.find((m) => m.id === trimmed);
+  if (exact) return exact;
+  const normalized = normalizeModelForMatch(provider, trimmed);
+  if (normalized !== trimmed) {
+    return models.find((m) => m.id === normalized);
+  }
+  return undefined;
+}
+
+export function formatRateInputs(rates?: readonly [number, number, number] | null): [string, string, string] {
+  if (rates && rates.length === 3 && rates.every((n) => typeof n === "number" && Number.isFinite(n))) {
+    return [String(rates[0]), String(rates[1]), String(rates[2])];
+  }
+  return ["", "", ""];
+}
+
+export function hasCompleteRates(rates: readonly [string, string, string]): boolean {
+  return rates.every((value) => {
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    const num = Number(trimmed);
+    return Number.isFinite(num) && num >= 0;
+  });
+}
+
+export function ratesMatchCatalog(
+  rates: readonly [string, string, string],
+  catalogRates: readonly [number, number, number],
+): boolean {
+  if (!hasCompleteRates(rates)) return false;
+  return (
+    Number(rates[0]) === catalogRates[0] &&
+    Number(rates[1]) === catalogRates[1] &&
+    Number(rates[2]) === catalogRates[2]
+  );
+}
+
+export function initialCloudModelState(
+  provider: string,
+  initial?: Connection,
+  catalog?: ModelCatalog | null,
+): { model: string; rates: [string, string, string]; ratesCustom: boolean } {
+  const recommended = recommendedCatalogModel(provider, catalog);
+  const model = initial?.default_model_id ?? recommended?.id ?? "";
+  const matched = findCatalogModel(provider, model, catalog);
+  if (
+    initial?.estimated_prices &&
+    initial.estimated_prices.length === 3 &&
+    initial.estimated_prices.every((n) => typeof n === "number" && Number.isFinite(n))
+  ) {
+    const rates = formatRateInputs(initial.estimated_prices);
+    const ratesCustom = !matched || !ratesMatchCatalog(rates, matched.rates);
+    return { model, rates, ratesCustom };
+  }
+  const rates = matched ? formatRateInputs(matched.rates) : (["", "", ""] as [string, string, string]);
+  return { model, rates, ratesCustom: false };
+}
+
+export function resolveRatesOnModelChange({
+  provider,
+  nextModelId,
+  currentRates,
+  ratesCustom,
+  initial,
+  catalog,
+}: {
+  provider: string;
+  nextModelId: string;
+  currentRates: [string, string, string];
+  ratesCustom: boolean;
+  initial?: Connection;
+  catalog?: ModelCatalog | null;
+}): { rates: [string, string, string]; ratesCustom: boolean } {
+  if (ratesCustom) {
+    return { rates: currentRates, ratesCustom: true };
+  }
+  const matched = findCatalogModel(provider, nextModelId, catalog);
+  if (matched) {
+    return { rates: formatRateInputs(matched.rates), ratesCustom: false };
+  }
+  if (
+    initial?.default_model_id &&
+    nextModelId.trim() === initial.default_model_id &&
+    initial.estimated_prices
+  ) {
+    return { rates: formatRateInputs(initial.estimated_prices), ratesCustom: false };
+  }
+  return { rates: ["", "", ""], ratesCustom: false };
+}
+
+export function modelTierLabel(tier: ModelTier, recommended?: boolean): string {
+  if (recommended) return "Recommended";
+  if (tier === "flagship") return "Flagship";
+  if (tier === "reasoning") return "Reasoning";
+  return "Fast";
+}
+
+export function filterAndGroupModels(
+  curated: CatalogModel[],
+  live: LiveModel[],
+  query: string,
+): {
+  curatedMatches: CatalogModel[];
+  extraLiveMatches: LiveModel[];
+  liveIdSet: Set<string>;
+  totalMatches: number;
+} {
+  const q = query.trim().toLowerCase();
+  const liveIdSet = new Set(live.map((m) => m.id));
+  const curatedIdSet = new Set(curated.map((m) => m.id));
+  const curatedMatches = curated.filter(
+    (m) =>
+      !q ||
+      m.id.toLowerCase().includes(q) ||
+      m.label.toLowerCase().includes(q) ||
+      m.tier.toLowerCase().includes(q),
+  );
+  const extraLiveMatches = live.filter(
+    (m) => !curatedIdSet.has(m.id) && (!q || m.id.toLowerCase().includes(q)),
+  );
+  return {
+    curatedMatches,
+    extraLiveMatches,
+    liveIdSet,
+    totalMatches: curatedMatches.length + extraLiveMatches.length,
+  };
+}
+
+export function buildListModelsPayload({
+  kind,
+  provider,
+  initial,
+  endpointUrl,
+  apiKey,
+}: {
+  kind: "byok_api" | "local_openai_compat";
+  provider: string;
+  initial?: Connection;
+  endpointUrl?: string;
+  apiKey?: string;
+}): ListModelsPayload {
+  const cleanKey = apiKey?.trim() ?? "";
+  const cleanEndpoint = endpointUrl?.trim() ?? "";
+
+  if (initial?.id) {
+    if (kind === "local_openai_compat" && endpointUrl !== undefined && !cleanEndpoint) {
+      throw new Error("Enter your local server endpoint first to load models.");
+    }
+    const payload: Extract<ListModelsPayload, { connection_id: string }> = {
+      connection_id: initial.id,
+    };
+    if (
+      kind === "local_openai_compat" &&
+      cleanEndpoint &&
+      cleanEndpoint !== (initial.endpoint_url ?? "").trim()
+    ) {
+      payload.endpoint_url = cleanEndpoint;
+    }
+    if (cleanKey) {
+      payload.credentials = { api_key: cleanKey };
+    }
+    return payload;
+  }
+
+  if (kind === "byok_api") {
+    if (!cleanKey) {
+      throw new Error("Enter your API key first to load live models.");
+    }
+    return {
+      connection_kind: "byok_api",
+      provider_or_agent: provider,
+      credentials: { api_key: cleanKey },
+    };
+  }
+
+  if (!cleanEndpoint) {
+    throw new Error("Enter your local server endpoint first to load models.");
+  }
+  return {
+    connection_kind: "local_openai_compat",
+    provider_or_agent: provider,
+    endpoint_url: cleanEndpoint,
+    ...(cleanKey ? { credentials: { api_key: cleanKey } } : {}),
+  };
+}
+
+export function isProbeModelUnlisted(probe?: Probe, defaultModelId?: string): boolean {
+  if (!probe?.reachable || !defaultModelId?.trim()) return false;
+  if (typeof probe.model_found === "boolean") return !probe.model_found;
+  return !probe.models.includes(defaultModelId.trim());
 }
 
 export function localCliPayload({

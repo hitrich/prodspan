@@ -25,11 +25,15 @@ import {
   ConnectionFields,
   connectionLabel,
   cliNames,
+  findCatalogModel,
   isLocalCliConnection,
+  isProbeModelUnlisted,
   kindLabel,
   localClisUrl,
   localExample,
   type LocalCliDiscovery,
+  type ModelCatalog,
+  modelCatalogUrl,
   type Probe,
   providers,
   type Routing,
@@ -446,11 +450,16 @@ export function ConnectionSetup({
   const [attempt, retry] = useState(0);
   const [busy, pending] = useState(false);
   const [acceptAlias, confirmAlias] = useState(false);
+  const [switchingModel, setSwitchingModel] = useState("");
+  const [switchError, setSwitchError] = useState("");
+  const catalog = useData<ModelCatalog>(!agent ? modelCatalogUrl : null);
   const test = (connection: Connection, approved = false) => {
     save(connection);
     wait(approved && connection.connection_kind === "cli_agent_bridge" && !isLocalCliConnection(connection));
     report(undefined);
     confirmAlias(false);
+    setSwitchingModel("");
+    setSwitchError("");
     setError("");
     retry((n) => n + 1);
   };
@@ -504,12 +513,7 @@ export function ConnectionSetup({
   const savedIsLocalCli = isLocalCliConnection(saved);
   const choiceIsLocalCli = desktop && choice?.kind === "cli_agent_bridge";
   const isLocalCliFlow = localDesktopAgent || savedIsLocalCli || choiceIsLocalCli;
-  const unlisted =
-    !agent &&
-    !savedIsLocalCli &&
-    result?.reachable &&
-    saved?.default_model_id &&
-    !result.models.includes(saved.default_model_id);
+  const unlisted = !agent && !savedIsLocalCli && isProbeModelUnlisted(result, saved?.default_model_id);
   const ready = result?.reachable && !changed && priced && (!unlisted || acceptAlias);
   const step = saved ? (ready ? 3 : 2) : choice ? 1 : 0;
   const steps = isLocalCliFlow
@@ -532,6 +536,8 @@ export function ConnectionSetup({
     choose(next);
     save(undefined);
     report(undefined);
+    setSwitchingModel("");
+    setSwitchError("");
     setError("");
   };
   const owner = session.role === "owner";
@@ -544,6 +550,37 @@ export function ConnectionSetup({
       ? owner || own
       : own
     : owner || (!cloud && (own || session.role === "product_lead"));
+  const switchToSuggestedModel = async (modelId: string) => {
+    if (!saved || switchingModel) return;
+    const base = current ?? saved;
+    const matched = cloud ? findCatalogModel(saved.provider_or_agent, modelId, catalog.data) : undefined;
+    if (desktop && cloud && !matched) {
+      configure({
+        kind: saved.connection_kind,
+        provider: saved.provider_or_agent,
+        initial: { ...base, default_model_id: modelId, estimated_prices: null },
+      });
+      return;
+    }
+    setSwitchingModel(modelId);
+    setSwitchError("");
+    try {
+      const updated = await api<Connection>(
+        url + "/" + saved.id,
+        {
+          default_model_id: modelId,
+          ...(desktop && cloud && matched ? { estimated_prices: matched.rates } : {}),
+        },
+        "PATCH",
+      );
+      query.reload();
+      test(updated);
+    } catch (e) {
+      setSwitchError(e instanceof Error ? e.message : "Couldn’t switch the model.");
+    } finally {
+      setSwitchingModel("");
+    }
+  };
   const name = choice && providers[choice.kind][choice.provider];
   const fromSettings =
     params.get("returnTo") === "connections" || !["owner", "product_lead"].includes(session.role);
@@ -699,18 +736,65 @@ export function ConnectionSetup({
                   </>
                 )}
                 {unlisted && !changed && !acceptAlias && (
-                  <div className="ps-stack tight">
+                  <div className="ps-stack tight ps-unlisted-model">
                     <p>
-                      The provider didn’t list <code>{saved.default_model_id}</code> in its first 100 models.
-                      Check the ID before routing questions.
+                      The provider didn’t list <code>{saved.default_model_id}</code> among its available
+                      models. Check the ID
+                      {canEdit && result?.models.length
+                        ? " or switch to one of the latest models below."
+                        : " before routing questions."}
                     </p>
                     {!!result?.models.length && (
-                      <small>Available IDs include {result.models.slice(0, 4).join(", ")}.</small>
+                      <div className="ps-stack tight">
+                        <small>
+                          {canEdit
+                            ? "Latest available models (click to switch):"
+                            : "Latest available models:"}
+                        </small>
+                        <div className="ps-model-pills" role="group" aria-label="Latest available models">
+                          {result.models.slice(0, 6).map((modelId) => {
+                            const catalogMatch = cloud
+                              ? findCatalogModel(saved.provider_or_agent, modelId, catalog.data)
+                              : undefined;
+                            return canEdit ? (
+                              <button
+                                key={modelId}
+                                type="button"
+                                className="ps-model-pill ps-model-pill-mono"
+                                disabled={!!switchingModel}
+                                aria-busy={switchingModel === modelId}
+                                title={catalogMatch ? `${catalogMatch.label} (${modelId})` : modelId}
+                                onClick={() => void switchToSuggestedModel(modelId)}
+                              >
+                                {switchingModel === modelId && <Spinner size="sm" aria-hidden="true" />}
+                                <span>{catalogMatch ? catalogMatch.label : modelId}</span>
+                                {catalogMatch && <code className="ps-model-id-tag">{modelId}</code>}
+                              </button>
+                            ) : (
+                              <code key={modelId} className="ps-model-chip">
+                                {modelId}
+                              </code>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {switchError && (
+                      <p role="alert" className="ps-critical">
+                        {switchError}
+                      </p>
                     )}
                     {priced && (
-                      <button type="button" className="btn" onClick={() => confirmAlias(true)}>
-                        Keep this custom model ID
-                      </button>
+                      <div className="ps-line">
+                        <button
+                          type="button"
+                          className="btn"
+                          disabled={!!switchingModel}
+                          onClick={() => confirmAlias(true)}
+                        >
+                          Keep this custom model ID
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -721,6 +805,7 @@ export function ConnectionSetup({
                       <button
                         type="button"
                         className="btn"
+                        disabled={!!switchingModel}
                         onClick={() =>
                           configure({
                             kind: saved.connection_kind,
