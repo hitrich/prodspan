@@ -39,6 +39,7 @@ import { allowLetters } from "../core/url";
 import { usePages, useSearchTerm } from "./pages";
 import { triage } from "./ui";
 import { api, refreshData, type Session, timeAgo, useApp, useData } from "../shared";
+import { desktop } from "../desktop";
 import { Guidance } from "../guidance";
 import { useHelpers } from "../helpers/companions";
 import type { Connection } from "./connections";
@@ -1489,7 +1490,9 @@ function FirstChanges() {
           ? "When someone suggests a change, you’ll see what it affects, why it matters and who approved it."
           : online
             ? "Ask an expert for a suggestion. Compare it with the current version here and decide whether to apply it."
-            : "Connect an agent or model to suggest product changes. Review the impact here before anything is applied."
+            : desktop
+              ? "Connect your local CLI or a model to suggest product changes. Review the impact here before anything is applied."
+              : "Connect an agent or model to suggest product changes. Review the impact here before anything is applied."
       }
       action={
         !canAdd ? (
@@ -1501,8 +1504,22 @@ function FirstChanges() {
             Open expert
           </button>
         ) : (
-          <button className="btn primary" onClick={() => go("/settings/ai", { copilot: null })}>
-            {connections.data?.length || connections.error ? "Check AI connections" : "Connect an agent"}
+          <button
+            className="btn primary"
+            onClick={() =>
+              go(
+                desktop && !connections.data?.length && !connections.error
+                  ? "/settings/ai?setup=agent&returnTo=connections"
+                  : "/settings/ai",
+                { copilot: null },
+              )
+            }
+          >
+            {connections.data?.length || connections.error
+              ? "Check AI connections"
+              : desktop
+                ? "Connect local CLI"
+                : "Connect an agent"}
           </button>
         )
       }

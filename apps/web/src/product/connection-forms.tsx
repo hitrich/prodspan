@@ -9,7 +9,9 @@ import { entities } from "./inbox";
 import { recordName } from "./change-review";
 import { CopyButton, Detail, Field, type Options, Select, Submit, type useTask } from "./ui";
 import {
+  activeAssistantConnection as findActiveAssistantConnection,
   type Connection,
+  type CopilotConnectionState,
   type LocalCliAgent,
   type LocalCliDiscovery,
   type Probe,
@@ -18,19 +20,24 @@ import {
   cliNames,
   connectionError as formatConnectionError,
   connectionLabel,
+  copilotConnectionState as buildCopilotConnectionState,
   isLocalCliConnection as checkLocalCliConnection,
   kindLabel as formatKindLabel,
   kinds,
   localCliPayload,
   localClisUrl,
   localExample,
+  modelDisplayName,
   providers,
   routingUrl,
+  setupKindOrder as getSetupKindOrder,
+  sortCliProviders,
   url,
 } from "./connection-model";
 
 export {
   type Connection,
+  type CopilotConnectionState,
   type LocalCliAgent,
   type LocalCliDiscovery,
   type Probe,
@@ -42,8 +49,10 @@ export {
   localCliPayload,
   localClisUrl,
   localExample,
+  modelDisplayName,
   providers,
   routingUrl,
+  sortCliProviders,
   url,
 };
 
@@ -56,6 +65,28 @@ export function isLocalCliConnection(
   isDesktop = desktop,
 ): boolean {
   return checkLocalCliConnection(c, isDesktop);
+}
+
+export function setupKindOrder(agent: boolean, isDesktop = desktop): Array<keyof typeof kinds> {
+  return getSetupKindOrder(agent, isDesktop);
+}
+
+export function activeAssistantConnection(
+  connections?: Connection[],
+  isDesktop = desktop,
+): Connection | undefined {
+  return findActiveAssistantConnection(connections, isDesktop);
+}
+
+export function copilotConnectionState(
+  connections: Connection[] | undefined,
+  options: { role: string; readOnly?: boolean; isDesktop?: boolean },
+): CopilotConnectionState {
+  return buildCopilotConnectionState(connections, {
+    role: options.role,
+    readOnly: options.readOnly,
+    isDesktop: options.isDesktop ?? desktop,
+  });
 }
 
 export function connectionError(message: string, isDesktop = desktop): string {
@@ -347,8 +378,8 @@ function LocalCliForm({
 
         <div className="ps-notice">
           <ShieldCheck />
-          Runs stay on this computer in read-only planning mode — no team server needed. ProdSpan shows
-          proposed work for your review before any changes are applied.
+          Runs stay on this computer in read-only planning mode — no team server needed. Powers Ask expert and
+          plan reviews, and shows proposed work for your review before any changes are applied.
         </div>
 
         <Detail heading={"Records this connection can use · " + allowed.length}>
@@ -410,8 +441,8 @@ function Pair({
   if (desktop) {
     return (
       <TeamAccess>
-        The agent bridge needs a team address for pairing. You can use Copilot on this computer without
-        pairing an agent.
+        External MCP clients need a team address for pairing. On this computer, connect your own local coding
+        CLI directly instead.
       </TeamAccess>
     );
   }

@@ -36,20 +36,20 @@ import {
   Plus,
   Search,
   Square,
+  Terminal,
   Trash2,
   X,
 } from "lucide-react";
 import { type CSSProperties, Fragment, useEffect, useRef, useState } from "react";
 import { ranges } from "../core/time";
 import { defaultFrom } from "../core/url";
-import { desktop } from "../desktop";
 import { Guidance } from "../guidance";
 import { ExpertCompanion, Mascot, useExpertHelper, useHelpers } from "../helpers/companions";
 import { crew, type Id } from "../helpers/crew";
 import { api, requestHeaders, useApp, useData, useMedia } from "../shared";
 import { ExpertAnswer } from "./expert-answer";
 import { answerText } from "./answer-text";
-import type { Connection } from "./connections";
+import { type Connection, copilotConnectionState } from "./connection-forms";
 import { betForQuestion, capture } from "./context";
 import { LiveLookups, type Lookup, recordLookup } from "./copilot-activity";
 import { LensPicker, lenses } from "./copilot-lens";
@@ -423,7 +423,17 @@ function voiceColor(id?: Id) {
   return id ? ({ "--ps-voice": crew[id].accent } as CSSProperties) : undefined;
 }
 
-function Reply({ turn: t, edit, compact }: { turn: Turn; edit?: () => void; compact: boolean }) {
+function Reply({
+  turn: t,
+  edit,
+  compact,
+  needsLocalCliSetup,
+}: {
+  turn: Turn;
+  edit?: () => void;
+  compact: boolean;
+  needsLocalCliSetup?: boolean;
+}) {
   const cards = Object.values(t.cards);
   const text = Object.values(t.blocks)
     .map((block) => block.text)
@@ -450,6 +460,7 @@ function Reply({ turn: t, edit, compact }: { turn: Turn; edit?: () => void; comp
           actions={t.actions}
           model={model}
           local={model === "deterministic"}
+          needsLocalCliSetup={needsLocalCliSetup}
           blocked={!!t.meta.verdict && t.meta.verdict !== "verified_pass"}
           unverified={Number(t.audit.unverifiedCount) > 0}
         />
@@ -467,7 +478,15 @@ function Reply({ turn: t, edit, compact }: { turn: Turn; edit?: () => void; comp
     </div>
   );
 }
-function SavedTurn({ row, compact }: { row: Row; compact?: boolean }) {
+function SavedTurn({
+  row,
+  compact,
+  needsLocalCliSetup,
+}: {
+  row: Row;
+  compact?: boolean;
+  needsLocalCliSetup?: boolean;
+}) {
   if (row.role === "user")
     return <strong className="ps-question">{str(row.content_markdown ?? row.content)}</strong>;
   const helper = speakerId(row.helper_id);
@@ -482,6 +501,7 @@ function SavedTurn({ row, compact }: { row: Row; compact?: boolean }) {
         actions={array(row.pending_actions).map(rec)}
         model={str(row.model_id)}
         local={row.model_id === "deterministic"}
+        needsLocalCliSetup={needsLocalCliSetup}
         unverified={Number(row.unverified_claim_count) > 0}
       />
     </div>
@@ -623,17 +643,13 @@ export function Copilot() {
   const saved = useData<Thread>(savedId ? threads + "/" + encodeURIComponent(savedId) : null);
   const savedMessages = new Set(saved.data?.messages?.map((m) => str(m.id)).filter(Boolean));
   const connections = useData<Connection[]>(sandbox ? null : "/v1/ai/connections");
-  const online = connections.data?.find((x) => x.status === "connected");
-  const onDevice = desktop && connections.data?.every((c) => c.status === "revoked");
-  const setupModel = !desktop && !!connections.data && !connections.data.length && session.role === "owner";
+  const ai = copilotConnectionState(connections.data, {
+    role: session.role,
+    readOnly: session.read_only,
+  });
   const singleSpeaker =
     turns.every((t) => t.helperId === helperId) &&
     !saved.data?.messages?.some((m) => m.role === "assistant" && m.helper_id !== helperId);
-  const connectionLabel = onDevice
-    ? "On device"
-    : desktop
-      ? "AI settings"
-      : online?.name || (setupModel ? "Connect model" : "AI connections");
   const editor = useRef<HTMLTextAreaElement>(null);
   const composer = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -1100,35 +1116,46 @@ export function Copilot() {
             ) : (
               <button
                 className="ps-agent"
+                data-prompt={ai.needsLocalCliSetup || undefined}
                 style={{ visibility: connections.loading ? "hidden" : undefined }}
                 type="button"
-                title={
-                  onDevice
-                    ? "Qwen answers from workspace evidence on this computer. Open AI settings to use another model."
-                    : setupModel
-                      ? "Set up a model for AI replies. Local analysis works without one."
-                      : connectionLabel
-                }
-                aria-label={connectionLabel}
-                onClick={() =>
-                  go(setupModel ? "/settings/ai?setup=assistant&returnTo=connections" : "/settings/ai", {
-                    copilot: null,
-                  })
-                }
+                title={ai.title}
+                aria-label={ai.label}
+                onClick={() => go(ai.href, { copilot: null })}
               >
+                {ai.isLocalCli && <Terminal size={12} aria-hidden="true" />}
                 <span className="ps-cut">
-                  {setupModel ? (
+                  {ai.needsLocalCliSetup ? (
+                    <>
+                      Connect<span className="ps-agent-noun"> local CLI</span>
+                    </>
+                  ) : ai.setupModel ? (
                     <>
                       Connect<span className="ps-agent-noun"> model</span>
                     </>
                   ) : (
-                    connectionLabel
+                    ai.label
                   )}
                 </span>
                 <ArrowUpRight size={13} />
               </button>
             )}
           </div>
+          {!sandbox && ai.needsLocalCliSetup && (
+            <div className="ps-notice ps-cli-prompt" role="status">
+              <Terminal size={15} aria-hidden="true" />
+              <div className="ps-grow">
+                <strong>Connect your local CLI</strong>
+                <p>
+                  Use Antigravity, Claude Code, Codex CLI, Gemini CLI, or Cursor to power Ask expert — or add
+                  an API key.
+                </p>
+              </div>
+              <button type="button" className="btn" onClick={() => go(ai.href, { copilot: null })}>
+                Connect CLI
+              </button>
+            </div>
+          )}
           {scope && <ContextDetails scope={scope} close={() => inspectScope(undefined)} />}
           {contextChanged && previous && (
             <div className="ps-notice ps-split" role="status">
@@ -1259,7 +1286,12 @@ export function Copilot() {
               <Load query={saved}>
                 <>
                   {saved.data?.messages?.map((m, i) => (
-                    <SavedTurn key={i} row={m} compact={singleSpeaker} />
+                    <SavedTurn
+                      key={i}
+                      row={m}
+                      compact={singleSpeaker}
+                      needsLocalCliSetup={ai.needsLocalCliSetup}
+                    />
                   ))}
                 </>
               </Load>
@@ -1307,6 +1339,7 @@ export function Copilot() {
                   key={i}
                   turn={t}
                   compact={singleSpeaker}
+                  needsLocalCliSetup={ai.needsLocalCliSetup}
                   edit={t === latest && !busy && (!input || input === t.question) ? () => edit(t) : undefined}
                 />
               ),

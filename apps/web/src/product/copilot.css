@@ -197,6 +197,41 @@
   border-radius: 6px;
   text-align: right;
 }
+.ps-context .ps-agent[data-prompt="true"] {
+  color: var(--accent-text);
+  font-weight: 550;
+}
+.ps-cli-prompt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.ps-cli-prompt > svg {
+  flex: none;
+  color: var(--accent-text);
+}
+.ps-cli-prompt > .ps-grow {
+  min-width: 0;
+}
+.ps-cli-prompt strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.ps-cli-prompt p {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+}
+.ps-cli-prompt > .btn {
+  flex: none;
+  min-height: 32px;
+  padding-inline: 10px;
+  font-size: 12.5px;
+}
 .ps-scope {
   background: var(--ps-tint);
   padding: 3px;

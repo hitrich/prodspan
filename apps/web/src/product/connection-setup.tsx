@@ -34,6 +34,8 @@ import {
   providers,
   type Routing,
   routingUrl,
+  setupKindOrder,
+  sortCliProviders,
   url,
 } from "./connection-forms";
 import { GrowthHandoff } from "./playbook";
@@ -58,16 +60,17 @@ function ChoiceList({
 }) {
   const { session } = useApp();
   const owner = session.role === "owner";
-  const localDesktopAgent = agent && desktop;
-  const localClis = useData<LocalCliDiscovery>(localDesktopAgent ? localClisUrl : null);
-  const detectedByAgent = new Map((localClis.data?.agents ?? []).map((item) => [item.agent, item]));
-  const kinds: Choice["kind"][] = agent ? ["cli_agent_bridge"] : ["local_openai_compat", "byok_api"];
+  const localClis = useData<LocalCliDiscovery>(desktop ? localClisUrl : null);
+  const detectedAgents = localClis.data?.agents ?? [];
+  const detectedByAgent = new Map(detectedAgents.map((item) => [item.agent, item]));
+  const installedCount = detectedAgents.filter((item) => item.installed).length;
+  const kinds = setupKindOrder(agent, desktop);
   const existing = connections.filter(
     (c) =>
       kinds.includes(c.connection_kind) &&
       c.status !== "revoked" &&
       c.enabled !== false &&
-      (!agent || owner || c.created_by === session.user.id),
+      (c.connection_kind !== "cli_agent_bridge" || owner || c.created_by === session.user.id),
   );
   return (
     <>
@@ -95,34 +98,53 @@ function ChoiceList({
         </section>
       )}
       {kinds.map((kind) => {
+        const isCli = kind === "cli_agent_bridge";
+        const isDesktopCli = isCli && desktop;
         const cloud = kind === "byok_api";
-        const Mark = agent ? Terminal : cloud ? KeyRound : Cpu;
+        const Mark = isCli ? Terminal : cloud ? KeyRound : Cpu;
+        const entries = isDesktopCli ? sortCliProviders(detectedAgents) : Object.entries(providers[kind]);
         return (
           <section className="ps-stack tight" key={kind}>
-            <div>
-              <h3 className="ps-row">
-                <Mark size={17} aria-hidden="true" />
-                {localDesktopAgent
-                  ? "Installed on this computer"
-                  : agent
-                    ? "From your terminal"
-                    : cloud
-                      ? "Cloud API"
-                      : desktop
-                        ? "On this computer"
-                        : "Self-hosted model"}
-              </h3>
-              <p className="ps-muted">
-                {localDesktopAgent
-                  ? "Choose a local coding CLI on this computer. Runs stay local in read-only plan mode — no team server required."
-                  : agent
-                    ? "Choose an agent you can run from your project folder."
-                    : cloud
-                      ? "Use a provider key. Requests may share customer reports with the provider and incur charges."
-                      : desktop
-                        ? "Use a different model installed on this computer."
-                        : "Run a model on a server that ProdSpan can reach."}
-              </p>
+            <div className={isDesktopCli ? "ps-split" : undefined}>
+              <div>
+                <h3 className="ps-row">
+                  <Mark size={17} aria-hidden="true" />
+                  {isDesktopCli
+                    ? agent
+                      ? "Installed on this computer"
+                      : "Your local CLI (Recommended)"
+                    : isCli
+                      ? "From your terminal"
+                      : cloud
+                        ? "Cloud API"
+                        : desktop
+                          ? "Local model server"
+                          : "Self-hosted model"}
+                </h3>
+                <p className="ps-muted">
+                  {isDesktopCli
+                    ? installedCount > 0
+                      ? `${installedCount} local ${installedCount === 1 ? "CLI" : "CLIs"} detected on this computer. Runs locally in read-only mode to power Ask expert and plan reviews.`
+                      : "Use your own installed coding CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI, or Cursor) in read-only mode — no separate API key needed."
+                    : isCli
+                      ? "Choose an agent you can run from your project folder."
+                      : cloud
+                        ? "Use a provider key. Requests may share customer reports with the provider and incur charges."
+                        : desktop
+                          ? "Connect a local OpenAI-compatible server such as Ollama, LM Studio, or vLLM."
+                          : "Run a model on a server that ProdSpan can reach."}
+                </p>
+              </div>
+              {isDesktopCli && (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={localClis.refreshing}
+                  onClick={localClis.reload}
+                >
+                  <RefreshCw className={localClis.refreshing ? "spinning" : ""} /> Rescan
+                </button>
+              )}
             </div>
             {cloud && !owner ? (
               <p className="ps-row ps-muted">
@@ -130,10 +152,10 @@ function ChoiceList({
               </p>
             ) : (
               <div className="ps-ai-choices">
-                {Object.entries(providers[kind]).map(([provider, name]) => {
+                {entries.map(([provider, name]) => {
                   const host = localExample[provider];
-                  const detected = localDesktopAgent ? detectedByAgent.get(provider) : undefined;
-                  const cue = agent ? "$ " + cliNames[provider] : host ? "Port " + new URL(host).port : "";
+                  const detected = isDesktopCli ? detectedByAgent.get(provider) : undefined;
+                  const cue = isCli ? "$ " + cliNames[provider] : host ? "Port " + new URL(host).port : "";
                   return (
                     <button
                       key={provider}
@@ -141,7 +163,7 @@ function ChoiceList({
                       className="ps-ai-choice"
                       aria-description={
                         cue
-                          ? agent
+                          ? isCli
                             ? "Terminal command " +
                               cliNames[provider] +
                               (detected ? (detected.installed ? ", installed" : ", not found") : "")
@@ -150,7 +172,10 @@ function ChoiceList({
                       }
                       onClick={() => choose({ kind, provider })}
                     >
-                      <span className="ps-grow">{name}</span>
+                      <span className="ps-grow">
+                        {name}
+                        {detected?.installed && detected.binary_path && <small>{detected.binary_path}</small>}
+                      </span>
                       {detected && (
                         <Status state={detected.installed ? "connected" : "disconnected"}>
                           {detected.installed ? "Installed" : "Not found"}
@@ -232,6 +257,7 @@ function Activation({ connection, agent }: { connection: Connection; agent: bool
   const { session, ask, go } = useApp();
   const routing = useData<Routing>(routingUrl);
   const task = useTask();
+  const localCli = isLocalCliConnection(connection);
   const canRoute = ["owner", "product_lead"].includes(session.role) && !session.read_only;
   const capability = agent ? "code_aware_spec" : "deep_product_strategy";
   const primary = routing.data?.capability_routes[capability]?.primary_connection_id;
@@ -273,25 +299,51 @@ function Activation({ connection, agent }: { connection: Connection; agent: bool
     }, "Capability routing saved");
   return (
     <>
-      {agent && <AgentHandoff name={connectionLabel(connection)} />}
+      {localCli && (
+        <div className="ps-stack tight">
+          <h3>Ready in Ask expert</h3>
+          <p role="status">
+            {connectionLabel(connection)} is connected and automatically powers interactive Ask expert
+            questions on this computer in read-only mode.
+          </p>
+          <div className="ps-line">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => ask(helper.question, { lens: helper.lens, draft: true })}
+            >
+              Ask a question <ArrowRight />
+            </button>
+          </div>
+        </div>
+      )}
+      {(agent || localCli) && <AgentHandoff name={connectionLabel(connection)} />}
       <Load query={routing} rows={2}>
         <div className="ps-stack tight">
-          <h3>{agent ? "Use this agent for specs" : "Use this model in Ask expert"}</h3>
+          <h3>
+            {localCli
+              ? "Pin for specific tasks (optional)"
+              : agent
+                ? "Use this agent for specs"
+                : "Use this model in Ask expert"}
+          </h3>
           {active ? (
             <>
               <p role="status">
                 {connectionLabel(connection)} is the primary connection for {human(capability).toLowerCase()}.
-                Review the sample question before sending it.
+                {!localCli && " Review the sample question before sending it."}
               </p>
-              <div className="ps-line">
-                <button
-                  type="button"
-                  className={agent ? "btn" : "btn primary"}
-                  onClick={() => ask(helper.question, { lens: helper.lens, draft: true })}
-                >
-                  Preview a question <ArrowRight />
-                </button>
-              </div>
+              {!localCli && (
+                <div className="ps-line">
+                  <button
+                    type="button"
+                    className={agent ? "btn" : "btn primary"}
+                    onClick={() => ask(helper.question, { lens: helper.lens, draft: true })}
+                  >
+                    Preview a question <ArrowRight />
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -306,19 +358,21 @@ function Activation({ connection, agent }: { connection: Connection; agent: bool
                       " for " +
                       human(capability).toLowerCase() +
                       "."
-                    : agent
-                      ? desktop
-                        ? "Optional. Route spec and evaluation requests to this local CLI in read-only plan mode."
-                        : "Optional. Route the workspace’s spec and evaluation requests to your terminal for review."
-                      : "Make " +
-                        connectionLabel(connection) +
-                        " the first choice for product strategy questions across this workspace. Other capabilities stay unchanged."}
+                    : localCli
+                      ? "Optional. Pin this local CLI as the explicit first choice for " +
+                        human(capability).toLowerCase() +
+                        " if you connect additional providers later."
+                      : agent
+                        ? "Optional. Route the workspace’s spec and evaluation requests to your terminal for review."
+                        : "Make " +
+                          connectionLabel(connection) +
+                          " the first choice for product strategy questions across this workspace. Other capabilities stay unchanged."}
               </p>
               {!primary && canRoute && (
                 <div className="ps-line">
                   <button
                     type="button"
-                    className={agent ? "btn" : "btn primary"}
+                    className={agent || localCli ? "btn" : "btn primary"}
                     onClick={activate}
                     disabled={task.busy || !routing.data || routing.refreshing}
                     aria-busy={task.busy}
@@ -394,7 +448,7 @@ export function ConnectionSetup({
   const [acceptAlias, confirmAlias] = useState(false);
   const test = (connection: Connection, approved = false) => {
     save(connection);
-    wait(approved && agent && !isLocalCliConnection(connection));
+    wait(approved && connection.connection_kind === "cli_agent_bridge" && !isLocalCliConnection(connection));
     report(undefined);
     confirmAlias(false);
     setError("");
@@ -446,17 +500,30 @@ export function ConnectionSetup({
     (current?.status !== "connected" ||
       current?.default_model_id !== saved?.default_model_id ||
       current?.endpoint_url !== saved?.endpoint_url);
-  const unlisted =
-    !agent && result?.reachable && saved?.default_model_id && !result.models.includes(saved.default_model_id);
-  const ready = result?.reachable && !changed && priced && (!unlisted || acceptAlias);
   const localDesktopAgent = agent && desktop;
   const savedIsLocalCli = isLocalCliConnection(saved);
+  const choiceIsLocalCli = desktop && choice?.kind === "cli_agent_bridge";
+  const isLocalCliFlow = localDesktopAgent || savedIsLocalCli || choiceIsLocalCli;
+  const unlisted =
+    !agent &&
+    !savedIsLocalCli &&
+    result?.reachable &&
+    saved?.default_model_id &&
+    !result.models.includes(saved.default_model_id);
+  const ready = result?.reachable && !changed && priced && (!unlisted || acceptAlias);
   const step = saved ? (ready ? 3 : 2) : choice ? 1 : 0;
-  const steps = localDesktopAgent
-    ? ["Choose an agent", "Choose project folder", "Verify local CLI", "Hand off a plan"]
+  const steps = isLocalCliFlow
+    ? [
+        agent ? "Choose a local CLI" : "Choose your AI",
+        "Choose project folder",
+        "Verify local CLI",
+        agent ? "Hand off a plan" : "Use in Ask expert",
+      ]
     : agent
       ? ["Choose an agent", "Pair your device", "Verify the bridge", "Hand off a plan"]
-      : ["Choose a provider", "Add model details", "Test the connection", "Set up Ask expert"];
+      : desktop
+        ? ["Choose your AI", "Add model details", "Test the connection", "Set up Ask expert"]
+        : ["Choose a provider", "Add model details", "Test the connection", "Set up Ask expert"];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (step || attempt) heading.current?.focus();
@@ -470,7 +537,13 @@ export function ConnectionSetup({
   const owner = session.role === "owner";
   const own = saved?.created_by === session.user.id;
   const cloud = saved?.connection_kind === "byok_api";
-  const canEdit = agent ? own : owner || (!cloud && (own || session.role === "product_lead"));
+  const savedIsBridge =
+    saved?.connection_kind === "cli_agent_bridge" || saved?.connection_kind === "mcp_external_client";
+  const canEdit = savedIsBridge
+    ? savedIsLocalCli
+      ? owner || own
+      : own
+    : owner || (!cloud && (own || session.role === "product_lead"));
   const name = choice && providers[choice.kind][choice.provider];
   const fromSettings =
     params.get("returnTo") === "connections" || !["owner", "product_lead"].includes(session.role);
@@ -481,10 +554,12 @@ export function ConnectionSetup({
       <Head
         title={
           localDesktopAgent
-            ? "Connect a local coding agent"
+            ? "Connect a local CLI"
             : agent
               ? "Pair a coding agent"
-              : "Connect an AI model"
+              : desktop
+                ? "Connect your AI"
+                : "Connect an AI model"
         }
       >
         <button type="button" className="btn" onClick={returnToSetup} disabled={busy}>
@@ -507,11 +582,11 @@ export function ConnectionSetup({
             />
             <p>
               {localDesktopAgent
-                ? "Run your installed coding CLIs directly on this computer in read-only plan mode. Review every result before making changes."
+                ? "Connect your installed coding CLI on this computer in read-only plan mode to power Ask expert and plan reviews."
                 : agent
                   ? "Review each plan on your computer before sharing the result with ProdSpan."
                   : desktop
-                    ? "Qwen is built in. To use another model, connect it here and choose which tasks it handles."
+                    ? "Connect your own local CLI — such as Antigravity, Claude Code, Codex CLI, Gemini CLI, or Cursor — to power Ask expert on this computer, or use an API key or local Ollama server."
                     : "Connect a model so Ask expert can explain customer feedback and suggest what to do next."}
             </p>
             <ol aria-label="Connection steps">
@@ -530,7 +605,7 @@ export function ConnectionSetup({
               </h2>
               {(choice || saved) && (
                 <button type="button" className="ps-link" onClick={() => configure()} disabled={busy}>
-                  <ArrowLeft size={14} /> {agent ? "Choose agent" : "Choose provider"}
+                  <ArrowLeft size={14} /> {agent ? "Choose CLI" : desktop ? "Choose AI" : "Choose provider"}
                 </button>
               )}
             </div>

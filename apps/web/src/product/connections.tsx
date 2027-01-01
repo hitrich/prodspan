@@ -43,11 +43,14 @@ import {
   isLocalCliConnection,
   kindLabel,
   kinds,
+  type LocalCliDiscovery,
+  localClisUrl,
   type Probe,
   providers,
   type Route,
   type Routing,
   routingUrl,
+  sortCliProviders,
   url,
 } from "./connection-forms";
 import { SettingBreakdown } from "./connection-preview";
@@ -80,7 +83,7 @@ const descriptions = {
 };
 function kindDescription(kind: keyof typeof kinds) {
   if (desktop && kind === "cli_agent_bridge") {
-    return "Run installed coding CLIs on this computer in read-only plan mode.";
+    return "Recommended on Desktop. Power Ask expert and review plans using your installed coding CLIs in read-only mode.";
   }
   return descriptions[kind];
 }
@@ -464,8 +467,8 @@ function RoutingEditor({
         <>
           {usable.length ? (
             <p className="ps-muted">
-              Choose a model for each task and add up to three backups. For routine analysis and independent
-              checks, available local models take priority.
+              Choose a local CLI or model for each task and add up to three backups. For routine analysis and
+              independent checks, available local models take priority.
             </p>
           ) : (
             <div className="ps-notice ps-routing-empty">
@@ -1078,6 +1081,10 @@ export function Connections() {
   const setup = params.get("setup");
   const canAdd = !session.read_only && session.role !== "viewer";
   const q = useData<Connection[]>(url);
+  const localClis = useData<LocalCliDiscovery>(desktop && canAdd ? localClisUrl : null);
+  const detectedAgents = localClis.data?.agents ?? [];
+  const installedClis = detectedAgents.filter((a) => a.installed);
+  const installedCliIds = new Set(installedClis.map((a) => a.agent));
   const tab =
     params.get("tab") === "mcp_lock"
       ? "mcp"
@@ -1093,19 +1100,31 @@ export function Connections() {
   const finder = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const allKinds = Object.keys(kinds) as Array<keyof typeof kinds>;
-  const providerGroups: Record<string, typeof allKinds> = {
-    All: allKinds,
-    Models: ["local_openai_compat", "byok_api"],
-    Agents: ["cli_agent_bridge", "mcp_external_client"],
-  };
+  const providerGroups: Record<string, typeof allKinds> = desktop
+    ? {
+        All: allKinds,
+        "Local CLIs": ["cli_agent_bridge"],
+        "API & servers": ["byok_api", "local_openai_compat"],
+      }
+    : {
+        All: allKinds,
+        Models: ["local_openai_compat", "byok_api"],
+        Agents: ["cli_agent_bridge", "mcp_external_client"],
+      };
   const term = search.trim().toLowerCase();
   const matches = new Map(
-    allKinds.map((kind) => [
-      kind,
-      Object.entries(providers[kind]).filter(([, label]) =>
-        (label + " " + kinds[kind] + " " + kindLabel(kind)).toLowerCase().includes(term),
-      ),
-    ]),
+    allKinds.map((kind) => {
+      const entries =
+        desktop && kind === "cli_agent_bridge"
+          ? sortCliProviders(detectedAgents)
+          : Object.entries(providers[kind]);
+      return [
+        kind,
+        entries.filter(([, label]) =>
+          (label + " " + kinds[kind] + " " + kindLabel(kind)).toLowerCase().includes(term),
+        ),
+      ];
+    }),
   );
   const families = (providerGroups[providerFilter] ?? allKinds).filter((k) => matches.get(k)?.length);
   const matchCount = families.reduce((n, k) => n + (matches.get(k)?.length ?? 0), 0);
@@ -1199,21 +1218,27 @@ export function Connections() {
                 </div>
               ) : (
                 <>
-                  {canAdd && !desktop && <ProviderPaths kindsInView={families} />}
+                  {canAdd && <ProviderPaths kindsInView={families} />}
                   <Guidance
                     compact
                     helper={canAdd ? "forge" : undefined}
                     icon={canAdd ? undefined : LockKeyhole}
                     title={
-                      desktop
-                        ? "Qwen is ready on this computer"
+                      desktop && canAdd
+                        ? installedClis.length
+                          ? "Connect your local CLI"
+                          : "Connect your own AI CLI"
                         : canAdd
                           ? "Connect your first agent or model"
                           : "No AI connections yet"
                     }
                     description={
-                      desktop
-                        ? "Copilot uses the built-in Qwen2.5 model to answer questions about your workspace. No key is needed. If you choose a cloud model, it receives your question and relevant workspace evidence and may charge for use."
+                      desktop && canAdd
+                        ? installedClis.length
+                          ? "Detected on this computer: " +
+                            installedClis.map((cli) => cli.label).join(", ") +
+                            ". Connect a local CLI in seconds to power Ask expert and plan reviews, or add an API key or Ollama server."
+                          : "Connect Antigravity, Claude Code, Codex CLI, Gemini CLI, or Cursor installed on this computer to power Ask expert and plan reviews. You can also connect a cloud API key or a local Ollama / LM Studio server."
                         : canAdd
                           ? "Connect a model to answer questions, or pair an agent to carry out work you approve."
                           : session.read_only
@@ -1221,25 +1246,60 @@ export function Connections() {
                             : "Ask an engineer to pair a local agent, or a workspace owner to connect a cloud provider."
                     }
                   />
+                  {desktop && canAdd && installedClis.length > 0 && (
+                    <div className="ps-detected-clis" role="group" aria-label="Detected local CLIs">
+                      {installedClis.map((cli) => (
+                        <button
+                          key={cli.agent}
+                          type="button"
+                          className="ps-detected-cli"
+                          aria-haspopup="dialog"
+                          onClick={() => setEdit({ kind: "cli_agent_bridge", preferred: cli.agent })}
+                        >
+                          <Terminal size={14} aria-hidden="true" />
+                          <span>{cli.label}</span>
+                          <span className="ps-detected-badge">Installed</span>
+                          <ChevronRight size={13} aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </>
               )}
               <div className="ps-line">
-                {canAdd && !live.length && (
-                  <>
-                    <button
-                      className="btn"
-                      onClick={() => go("/settings/ai?setup=assistant&returnTo=connections")}
-                    >
-                      <Cpu aria-hidden="true" /> {desktop ? "Choose another model" : "Set up a model"}
-                    </button>
-                    <button
-                      className="btn"
-                      onClick={() => go("/settings/ai?setup=agent&returnTo=connections")}
-                    >
-                      <Bot aria-hidden="true" /> {desktop ? "Connect a local agent" : "Pair an agent"}
-                    </button>
-                  </>
-                )}
+                {canAdd &&
+                  !live.length &&
+                  (desktop ? (
+                    <>
+                      <button
+                        className="btn primary"
+                        onClick={() => go("/settings/ai?setup=agent&returnTo=connections")}
+                      >
+                        <Terminal aria-hidden="true" /> Connect a local CLI
+                      </button>
+                      <button
+                        className="btn"
+                        onClick={() => go("/settings/ai?setup=assistant&returnTo=connections")}
+                      >
+                        <KeyRound aria-hidden="true" /> API key or Ollama
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        className="btn"
+                        onClick={() => go("/settings/ai?setup=assistant&returnTo=connections")}
+                      >
+                        <Cpu aria-hidden="true" /> Set up a model
+                      </button>
+                      <button
+                        className="btn"
+                        onClick={() => go("/settings/ai?setup=agent&returnTo=connections")}
+                      >
+                        <Bot aria-hidden="true" /> Pair an agent
+                      </button>
+                    </>
+                  ))}
                 {live.length > 0 && !session.read_only && (
                   <button className="btn" onClick={() => ask()}>
                     Open expert
@@ -1248,11 +1308,14 @@ export function Connections() {
                 <button
                   type="button"
                   className="btn"
-                  disabled={q.refreshing}
-                  aria-busy={q.refreshing}
-                  onClick={q.reload}
+                  disabled={q.refreshing || localClis.refreshing}
+                  aria-busy={q.refreshing || localClis.refreshing}
+                  onClick={() => {
+                    q.reload();
+                    if (desktop && canAdd) localClis.reload();
+                  }}
                 >
-                  <RefreshCw className={q.refreshing ? "spinning" : ""} />
+                  <RefreshCw className={q.refreshing || localClis.refreshing ? "spinning" : ""} />
                   Refresh
                 </button>
               </div>
@@ -1407,17 +1470,24 @@ export function Connections() {
                               {options.map(([, label]) => label).join(" · ")}
                             </span>
                           ) : (
-                            options.map(([id, name]) => (
-                              <button
-                                type="button"
-                                className="ps-row"
-                                key={id}
-                                aria-haspopup="dialog"
-                                onClick={() => setEdit({ kind: k, preferred: id })}
-                              >
-                                {name} <ChevronRight size={13} />
-                              </button>
-                            ))
+                            options.map(([id, name]) => {
+                              const detected = desktop && k === "cli_agent_bridge" && installedCliIds.has(id);
+                              return (
+                                <button
+                                  type="button"
+                                  className="ps-row"
+                                  key={id}
+                                  aria-haspopup="dialog"
+                                  title={detected ? name + " detected on this computer" : undefined}
+                                  onClick={() => setEdit({ kind: k, preferred: id })}
+                                >
+                                  {detected && <span className="ps-installed-dot" aria-hidden="true" />}
+                                  {name}
+                                  {detected && <span className="ps-visually-hidden"> (installed)</span>}
+                                  <ChevronRight size={13} />
+                                </button>
+                              );
+                            })
                           )}
                         </div>
                       </div>
