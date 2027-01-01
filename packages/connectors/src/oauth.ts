@@ -901,7 +901,7 @@ export async function discoverProviderResources(
           const purpose = object(ch.purpose).value;
           resources.push({
             id,
-            name: "#" + String(ch.name || id),
+            name: String(ch.name || id).replace(/^#/, ""),
             ...(typeof purpose === "string" && purpose.trim()
               ? { description: purpose.trim().slice(0, 140) }
               : {}),
@@ -1565,13 +1565,14 @@ export function registerOAuthRoutes(app: FastifyInstance, hooks: ApiHooks, deps:
       });
     }
     const stored = JSON.parse(raw) as StoredOAuthState;
-    if (stored.workspace_id !== params.actor.workspace_id || stored.user_id !== params.actor.user_id) {
+    if (stored.user_id !== params.actor.user_id) {
       throw Object.assign(error(403, "OAuth state does not belong to the active user session"), {
         code: "OAUTH_STATE_FORBIDDEN",
       });
     }
 
     const env = getEnv();
+    let effectiveActor: Principal = params.actor;
     if (params.fromWebCallback) {
       const webOrigins = allowedWebOrigins(env);
       if (stored.redirect_kind !== "web" || !webOrigins.includes(stored.origin)) {
@@ -1579,7 +1580,39 @@ export function registerOAuthRoutes(app: FastifyInstance, hooks: ApiHooks, deps:
           code: "INVALID_REDIRECT_URI",
         });
       }
+      let targetRole: Principal["role"] | undefined;
+      if (stored.workspace_id === params.actor.workspace_id) {
+        targetRole = params.actor.role;
+      } else {
+        const member = await runInWorkspace(
+          stored.workspace_id,
+          async (db) =>
+            (
+              await db.query<{ role: Principal["role"] }>(
+                "SELECT role FROM workspace_members WHERE workspace_id=$1 AND user_id=$2 AND deleted_at IS NULL",
+                [stored.workspace_id, params.actor.user_id],
+              )
+            ).rows[0],
+        );
+        targetRole = member?.role;
+      }
+      if (!targetRole || !["owner", "product_lead"].includes(targetRole)) {
+        throw Object.assign(error(403, "Requires product lead access in the target workspace"), {
+          code: "FORBIDDEN_ROLE",
+          targetOrigin: stored.origin,
+        });
+      }
+      effectiveActor = {
+        ...params.actor,
+        workspace_id: stored.workspace_id,
+        role: targetRole,
+      };
     } else {
+      if (stored.workspace_id !== params.actor.workspace_id) {
+        throw Object.assign(error(403, "OAuth state does not belong to the active user session"), {
+          code: "OAUTH_STATE_FORBIDDEN",
+        });
+      }
       if (!params.redirectUri || params.redirectUri !== stored.redirect_uri) {
         throw Object.assign(
           error(400, "OAuth redirect_uri does not match the original authorization request"),
@@ -1724,7 +1757,7 @@ export function registerOAuthRoutes(app: FastifyInstance, hooks: ApiHooks, deps:
     };
 
     const result = await finalizeOAuthCredentials({
-      actor: params.actor,
+      actor: effectiveActor,
       provider: stored.provider,
       credential,
       region: stored.region,
@@ -1903,40 +1936,53 @@ export function registerOAuthRoutes(app: FastifyInstance, hooks: ApiHooks, deps:
   });
 
   app.get("/v1/connectors/oauth/callback", async (req, reply) => {
-    const actor = interactiveOwner(req);
-    const q = z
-      .object({
-        state: z.string().min(16).max(256).optional(),
-        code: z.string().max(4096).optional(),
-        error: z.string().max(256).optional(),
-        error_description: z.string().max(512).optional(),
-      })
-      .parse(req.query ?? {});
-
+    const actor = hooks.auth(req, "signals:read");
     const fallbackOrigin = allowedWebOrigins(getEnv())[0] ?? "";
-    if (!q.state) {
-      return sendCallbackHtml(reply, 400, {
-        ok: false,
-        title: "Authorization incomplete",
-        body: "Missing OAuth state parameter. Close this window and try connecting again.",
-        targetOrigin: fallbackOrigin,
-        message: {
-          type: "prodspan:oauth:result",
-          ok: false,
-          state: null,
-          error: "Missing OAuth state parameter.",
-          code: "OAUTH_STATE_INVALID",
-        },
-      });
-    }
+    let stateForReply: string | null = null;
 
     try {
+      if (actor.api_key_id || actor.agent_id) {
+        throw Object.assign(error(403, "Use an interactive browser session for OAuth"), {
+          code: "SESSION_REQUIRED",
+        });
+      }
+      if (getEnv().PRODSPAN_READ_ONLY === "true") {
+        throw Object.assign(error(403, "This workspace is read only"), { code: "READ_ONLY" });
+      }
+
+      const rawQuery = object(req.query);
+      const pick = (key: string) => {
+        const value = rawQuery[key];
+        return typeof value === "string" ? value : undefined;
+      };
+      const state = pick("state");
+      const code = pick("code");
+      const providerError = pick("error")?.slice(0, 256);
+      const providerErrorDescription = pick("error_description")?.slice(0, 512);
+
+      if (!state || state.length < 16 || state.length > 256) {
+        return sendCallbackHtml(reply, 400, {
+          ok: false,
+          title: "Authorization incomplete",
+          body: "Missing or invalid OAuth state parameter. Close this window and try connecting again.",
+          targetOrigin: fallbackOrigin,
+          message: {
+            type: "prodspan:oauth:result",
+            ok: false,
+            state: null,
+            error: "Missing or invalid OAuth state parameter.",
+            code: "OAUTH_STATE_INVALID",
+          },
+        });
+      }
+      stateForReply = state;
+
       const { result, stored } = await exchangeStoredState({
         actor,
-        state: q.state,
-        code: q.code,
-        providerError: q.error,
-        providerErrorDescription: q.error_description,
+        state,
+        code,
+        providerError,
+        providerErrorDescription,
         fromWebCallback: true,
       });
       return sendCallbackHtml(reply, 200, {
@@ -1947,7 +1993,7 @@ export function registerOAuthRoutes(app: FastifyInstance, hooks: ApiHooks, deps:
         message: {
           type: "prodspan:oauth:result",
           ok: true,
-          state: q.state,
+          state,
           payload: result,
         },
       });
@@ -1969,7 +2015,7 @@ export function registerOAuthRoutes(app: FastifyInstance, hooks: ApiHooks, deps:
         message: {
           type: "prodspan:oauth:result",
           ok: false,
-          state: q.state,
+          state: stateForReply,
           error: safeMessage,
           code: err.code ?? "OAUTH_EXCHANGE_FAILED",
         },

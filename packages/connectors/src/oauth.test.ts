@@ -588,14 +588,125 @@ describe("OAuth HTTP routes (PostHog DCR + PKCE, Web callback, GitHub Device Flo
     expect(cb.body).not.toContain("phx_web_secret_999");
     expect(cb.body).not.toContain("</script><img"); // Escaped inline JSON!
 
-    // Provider access_denied callback consumes state and returns error HTML
+    // Provider access_denied callback with >512-char error_description still renders HTML (never raw JSON)
+    const longDesc = "x".repeat(700);
     const denied = await app.inject({
       method: "GET",
-      url: `/v1/connectors/oauth/callback?state=${encodeURIComponent(start2.state)}&error=access_denied`,
+      url: `/v1/connectors/oauth/callback?state=${encodeURIComponent(start2.state)}&error=access_denied&error_description=${longDesc}`,
     });
     expect(denied.statusCode).toBe(400);
+    expect(denied.headers["content-type"]).toContain("text/html");
     expect(denied.body).toContain('"OAUTH_DENIED"');
     expect(denied.body).toContain(start2.state);
+    await app.close();
+  });
+
+  it("handles multi-workspace web OAuth callback (authorized switched workspace vs unauthorized member)", async () => {
+    const wsDefault = randomUUID();
+    const wsTarget = randomUUID();
+    const user = randomUUID();
+    let targetMembershipRole: Principal["role"] | null = "owner";
+
+    const mockWithWorkspace = (async (
+      wsId: string,
+      fn: (db: { query: (sql: unknown, params?: unknown[]) => Promise<unknown> }) => Promise<unknown>,
+    ) =>
+      fn({
+        query: async (sql: unknown) => {
+          const text = String(sql);
+          if (text.includes("SELECT role FROM workspace_members")) {
+            return {
+              rows: wsId === wsTarget && targetMembershipRole ? [{ role: targetMembershipRole }] : [],
+            };
+          }
+          return { rows: [], rowCount: 0 };
+        },
+      })) as unknown as NonNullable<OAuthRouteDeps["withWorkspaceFn"]>;
+
+    const store = createMemoryStore();
+    const app = Fastify();
+    let currentActor: Principal = { workspace_id: wsTarget, user_id: user, role: "owner" };
+    const hooks: ApiHooks = {
+      auth: () => currentActor,
+      encrypt,
+      decrypt,
+      audit: async () => {},
+      propose: async (_, input) => input,
+    };
+    registerOAuthRoutes(app, hooks, {
+      store: () => store,
+      env: () => ({ PRODSPAN_DESKTOP: "false", PRODSPAN_ORIGIN: "https://app.prodspan.dev" }),
+      withWorkspaceFn: mockWithWorkspace,
+      request: async (url) => {
+        if (url === "https://us.posthog.com/oauth/register/")
+          return jsonRes({ client_id: "ph_mw_1" }, 201, url);
+        if (url === "https://us.posthog.com/oauth/token/") {
+          return jsonRes({ access_token: "phx_mw_secret", expires_in: 3600 }, 200, url);
+        }
+        return jsonRes({ results: [{ id: 101, name: "Switched WS Project" }] }, 200, url);
+      },
+    });
+
+    // User starts OAuth while switched to wsTarget (where they are owner)
+    const start1 = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/connectors/oauth/posthog/start",
+        payload: { region: "us" },
+      })
+    ).json();
+
+    // Browser redirect GET /callback arrives without X-ProdSpan-Workspace-Id, so session resolves wsDefault where user is only viewer!
+    currentActor = { workspace_id: wsDefault, user_id: user, role: "viewer" };
+    const cbOk = await app.inject({
+      method: "GET",
+      url: `/v1/connectors/oauth/callback?state=${encodeURIComponent(start1.state)}&code=mw-code-1`,
+    });
+    expect(cbOk.statusCode, cbOk.body).toBe(200);
+    expect(cbOk.headers["content-type"]).toContain("text/html");
+    expect(cbOk.body).toContain("Switched WS Project");
+    expect(cbOk.body).not.toContain("phx_mw_secret");
+
+    // Extract grant_id from callback message and confirm grant is bound to wsTarget (NOT wsDefault!)
+    const grantMatch = /"grant_id":"([^"]+)"/.exec(cbOk.body);
+    expect(grantMatch?.[1]).toBeTruthy();
+    const { readOAuthGrant } = await import("./oauth.js");
+    const grantTarget = await readOAuthGrant(
+      grantMatch![1]!,
+      { workspace_id: wsTarget, user_id: user, role: "owner" },
+      { provider: "posthog", region: "us" },
+      decrypt,
+      store,
+    );
+    expect(grantTarget.credentials.access_token).toBe("phx_mw_secret");
+    await expect(
+      readOAuthGrant(
+        grantMatch![1]!,
+        { workspace_id: wsDefault, user_id: user, role: "owner" },
+        { provider: "posthog", region: "us" },
+        decrypt,
+        store,
+      ),
+    ).rejects.toThrow("session");
+
+    // Now start another flow in wsTarget, then downgrade user to viewer in wsTarget before callback -> 403 HTML!
+    currentActor = { workspace_id: wsTarget, user_id: user, role: "owner" };
+    const start2 = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/connectors/oauth/posthog/start",
+        payload: { region: "us" },
+      })
+    ).json();
+    targetMembershipRole = "viewer";
+    currentActor = { workspace_id: wsDefault, user_id: user, role: "owner" };
+    const cbDenied = await app.inject({
+      method: "GET",
+      url: `/v1/connectors/oauth/callback?state=${encodeURIComponent(start2.state)}&code=mw-code-2`,
+    });
+    expect(cbDenied.statusCode).toBe(403);
+    expect(cbDenied.headers["content-type"]).toContain("text/html");
+    expect(cbDenied.body).toContain('"FORBIDDEN_ROLE"');
     await app.close();
   });
 
@@ -767,7 +878,7 @@ describe("OAuth HTTP routes (PostHog DCR + PKCE, Web callback, GitHub Device Flo
       provider: "slack",
       account_label: "Acme HQ",
       resource_kind: "channels",
-      resources: [{ id: "C01ABC", name: "#product-feedback", description: "Customer notes", private: false }],
+      resources: [{ id: "C01ABC", name: "product-feedback", description: "Customer notes", private: false }],
     });
 
     // Zendesk rejects invalid subdomain and accepts valid single-label subdomain
