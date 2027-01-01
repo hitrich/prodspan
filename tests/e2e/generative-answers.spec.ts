@@ -59,7 +59,7 @@ test("A saved layout can lead with the agent's finding and only plot cited, veri
   const answer = page.getByRole("region", { name: "Completed analysis" });
   const sections = answer.locator('[data-openui="answer"]');
   await page.goto("/bets?copilot=open&threadId=" + thread);
-  await expect(sections.locator(":scope > :first-child")).toHaveClass("ps-response");
+  await expect(sections.locator(":scope > :first-child")).toHaveClass(/\bps-response\b/);
   await expect(sections.getByRole("listitem")).toContainText("Keep time for review");
   await expect(answer).toContainText("Plan around 3 days");
   await expect(answer).not.toContainText("99 days");

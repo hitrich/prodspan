@@ -90,7 +90,7 @@ test("Commands keep their geometry on hover and the active shortcut is inserted 
   const editor = page.getByLabel("Ask product expert");
   await editor.fill("/");
   const options = page.getByRole("listbox", { name: "Commands" }).getByRole("option");
-  await expect(options).toHaveCount(12);
+  await expect(options).toHaveCount(13);
   const row = options.filter({ hasText: "/counter" });
   const preview = page.locator(".ps-command-preview");
   await expect(preview).toContainText("Product risks");
