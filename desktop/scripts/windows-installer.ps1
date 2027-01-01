@@ -3,6 +3,7 @@
 param([switch] $Bootstrap)
 
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 if (-not $IsWindows) { throw 'Build the Windows installer on a Windows host.' }
 $desktop = Split-Path -Parent $PSScriptRoot
 $version = (Get-Content -Raw -LiteralPath "$desktop\package.json" | ConvertFrom-Json).version
@@ -36,7 +37,9 @@ if ($Bootstrap) {
     }
     Write-Host 'Extracting portable Inno Setup compiler...'
     $flags = '/PORTABLE=1 /CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="{0}\compiler"' -f $tools
-    $process = Start-Process -FilePath $setup -ArgumentList $flags -PassThru
+    $setupOut = Join-Path $tools 'inno-setup.out.log'
+    $setupErr = Join-Path $tools 'inno-setup.err.log'
+    $process = Start-Process -FilePath $setup -ArgumentList $flags -RedirectStandardOutput $setupOut -RedirectStandardError $setupErr -NoNewWindow -PassThru
     if (-not $process.WaitForExit(120000)) {
         try { $process.Kill($true) } catch {}
         throw 'Inno Setup portable extraction timed out after 120 seconds.'
@@ -49,6 +52,19 @@ if ($Bootstrap) {
 }
 
 Write-Host "Compiling ProdSpan Windows installer v$version..."
-& $compiler /Qp "/DProductVersion=$version" "$desktop\installer\windows.iss"
-if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with code $LASTEXITCODE." }
+$isccOut = Join-Path $env:TEMP ("prodspan-iscc-" + [guid]::NewGuid() + ".out.log")
+$isccErr = Join-Path $env:TEMP ("prodspan-iscc-" + [guid]::NewGuid() + ".err.log")
+$isccArgs = '/Qp "/DProductVersion={0}" "{1}\installer\windows.iss"' -f $version, $desktop
+$iscc = Start-Process -FilePath $compiler -ArgumentList $isccArgs -RedirectStandardOutput $isccOut -RedirectStandardError $isccErr -NoNewWindow -PassThru
+if (-not $iscc.WaitForExit(180000)) {
+    try { $iscc.Kill($true) } catch {}
+    if (Test-Path -LiteralPath $isccOut) { Get-Content -LiteralPath $isccOut | Write-Host }
+    if (Test-Path -LiteralPath $isccErr) { Get-Content -LiteralPath $isccErr | Write-Host }
+    throw 'Inno Setup compilation timed out after 180 seconds.'
+}
+$iscc.WaitForExit()
+if (Test-Path -LiteralPath $isccOut) { Get-Content -LiteralPath $isccOut | Write-Host }
+if (Test-Path -LiteralPath $isccErr) { Get-Content -LiteralPath $isccErr | Write-Host }
+if ($iscc.ExitCode -ne 0) { throw "Inno Setup compilation failed with code $($iscc.ExitCode)." }
+Remove-Item -LiteralPath $isccOut, $isccErr -Force -ErrorAction SilentlyContinue
 Get-FileHash -Algorithm SHA256 -LiteralPath "$desktop\dist\ProdSpan-Windows-x64-Setup.exe"

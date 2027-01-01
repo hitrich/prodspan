@@ -22,7 +22,7 @@ const child = spawn(exe, [
   "--remote-debugging-address=127.0.0.1",
   "--remote-debugging-port=0",
   "--disable-gpu",
-], { stdio: ["ignore", "ignore", "pipe"] });
+], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
 const diagnostics = process.env.PRODSPAN_DIAGNOSTICS === "1";
 const log = (...args) => {
   if (diagnostics) console.log(`[installed-smoke:${phase}]`, ...args);
@@ -54,6 +54,7 @@ async function localPage() {
   throw new Error("Installed app did not open a local workspace. " + output.slice(-1200));
 }
 
+let failed = false;
 try {
   log("launching", exe);
   const page = await localPage();
@@ -75,6 +76,9 @@ try {
     assert.equal(child.exitCode, 0, "The installed app did not close normally.");
   }
   log("app exited cleanly with code", child.exitCode);
+} catch (error) {
+  failed = true;
+  console.error(error);
 } finally {
   if (process.platform === "darwin" && child.exitCode === null) {
     await Promise.race([exited, delay(15000, null, { ref: false })]);
@@ -96,3 +100,6 @@ try {
   child.stderr?.destroy();
   child.unref();
 }
+// Exit explicitly after cleanup so Playwright's internal driver process cannot
+// keep Node alive after the installed app has already exited on Windows.
+process.exit(failed ? 1 : 0);

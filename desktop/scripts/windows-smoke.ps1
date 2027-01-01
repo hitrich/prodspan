@@ -19,9 +19,11 @@ foreach ($path in (@($key, $appDir) + $shortcuts)) {
 
 function Invoke-ProdSpanSetup([string] $File, [string] $Step) {
     $logFile = '{0}\prodspan-{1}.log' -f $env:TEMP, $Step
+    $outLog = '{0}\prodspan-{1}.out.log' -f $env:TEMP, $Step
+    $errLog = '{0}\prodspan-{1}.err.log' -f $env:TEMP, $Step
     $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="{0}"' -f $logFile
     Write-Host "Running Windows setup step: $Step"
-    $process = Start-Process -FilePath $File -ArgumentList $arguments -PassThru
+    $process = Start-Process -FilePath $File -ArgumentList $arguments -RedirectStandardOutput $outLog -RedirectStandardError $errLog -NoNewWindow -PassThru
     if (-not $process.WaitForExit(180000)) {
         try { $process.Kill($true) } catch {}
         if (Test-Path -LiteralPath $logFile) {
@@ -38,6 +40,7 @@ function Invoke-ProdSpanSetup([string] $File, [string] $Step) {
         }
         throw "$Step failed with code $($process.ExitCode)."
     }
+    Remove-Item -LiteralPath $outLog, $errLog -Force -ErrorAction SilentlyContinue
 }
 
 function Assert-ProdSpanInstalled {
@@ -64,8 +67,27 @@ function Assert-ProdSpanInstalled {
 
 function Test-ProdSpanLaunch([string] $Phase) {
     Write-Host "Running installed app launch test: $Phase"
-    & node "$PSScriptRoot\installed-smoke.mjs" $exe $profileDir $Phase
-    if ($LASTEXITCODE -ne 0) { throw "Installed app failed the $Phase launch test." }
+    $outLog = Join-Path $env:TEMP ("prodspan-launch-$Phase-" + [guid]::NewGuid() + ".out.log")
+    $errLog = Join-Path $env:TEMP ("prodspan-launch-$Phase-" + [guid]::NewGuid() + ".err.log")
+    $argString = '"{0}" "{1}" "{2}" "{3}"' -f "$PSScriptRoot\installed-smoke.mjs", $exe, $profileDir, $Phase
+    # Redirect stdio to files so neither node nor ProdSpan subprocesses can
+    # inherit the CI runner's stdout/stderr pipe handles on Windows.
+    $process = Start-Process -FilePath 'node' -ArgumentList $argString -RedirectStandardOutput $outLog -RedirectStandardError $errLog -NoNewWindow -PassThru
+    try {
+        if (-not $process.WaitForExit(240000)) {
+            try { $process.Kill($true) } catch {}
+            Get-Process -Name 'ProdSpan' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            throw "Installed app launch test '$Phase' timed out after 240 seconds."
+        }
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) {
+            throw "Installed app failed the $Phase launch test (exit $($process.ExitCode))."
+        }
+    } finally {
+        if (Test-Path -LiteralPath $outLog) { Get-Content -LiteralPath $outLog | Write-Host }
+        if (Test-Path -LiteralPath $errLog) { Get-Content -LiteralPath $errLog | Write-Host }
+        Remove-Item -LiteralPath $outLog, $errLog -Force -ErrorAction SilentlyContinue
+    }
 }
 
 $profileDir = Join-Path $env:TEMP ("prodspan-installed-" + [guid]::NewGuid())
@@ -84,6 +106,7 @@ try {
         throw 'The uninstaller removed local projects.'
     }
 } finally {
-    if (Test-Path -LiteralPath $profileDir) { Remove-Item -LiteralPath $profileDir -Recurse -Force }
+    Get-Process -Name 'ProdSpan' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $profileDir) { Remove-Item -LiteralPath $profileDir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 Write-Host 'Verified per-user install, both shortcuts, offline edits, persistence across reinstall and removal.'
