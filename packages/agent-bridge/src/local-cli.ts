@@ -110,7 +110,7 @@ export class LocalCliValidationError extends Error {
 }
 
 export type LocalCliPathOptions = {
-  env?: NodeJS.ProcessEnv;
+  env?: Record<string, string | undefined>;
   platform?: NodeJS.Platform;
   homeDir?: string;
 };
@@ -290,9 +290,9 @@ export function buildLocalCliPath(options: LocalCliPathOptions = {}): string {
  * Constructs a strictly allowlisted child environment for spawning local CLIs.
  * Prevents leaking ProdSpan secrets (PRODSPAN_VAULT_KEY, PRODSPAN_SESSION_SECRET, DB/Redis URLs).
  */
-export function buildSafeChildEnv(options: LocalCliPathOptions = {}): NodeJS.ProcessEnv {
+export function buildSafeChildEnv(options: LocalCliPathOptions = {}): Record<string, string | undefined> {
   const source = options.env ?? process.env;
-  const env: NodeJS.ProcessEnv = {};
+  const env: Record<string, string | undefined> = {};
   for (const key of SAFE_CHILD_ENV_KEYS) {
     const value = source[key];
     if (typeof value === "string" && value.length > 0) env[key] = value;
@@ -593,7 +593,7 @@ export type LocalCliRunOptions = {
   prompt: string;
   timeoutMs?: number;
   signal?: AbortSignal;
-  env?: NodeJS.ProcessEnv;
+  env?: Record<string, string | undefined>;
   platform?: NodeJS.Platform;
   homeDir?: string;
   blockedDirs?: string[];
@@ -690,7 +690,7 @@ export async function runLocalCliTask(options: LocalCliRunOptions): Promise<Loca
     const child = spawn(execCommand, execArgs, {
       shell: false,
       cwd: canonicalCwd,
-      env: childEnv,
+      env: childEnv as NodeJS.ProcessEnv,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });
