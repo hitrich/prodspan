@@ -1,11 +1,21 @@
 import { compilePql } from "@prodspan/query-lang";
 import { digest } from "../calculators/duration-model.js";
-import { capabilities } from "@prodspan/agent-bridge";
+import { capabilities, LocalCliValidationError } from "@prodspan/agent-bridge";
 import type { ApiHooks } from "@prodspan/domain";
 import { z } from "zod";
 import { AutonomyTierSchema, MutableEntityTypeSchema } from "../schemas.js";
 import { sanitize, fence, injected } from "../grounding/injection-guard.js";
-import { connectionSql, fail, id, isBridge, isDesktopLocalCli, one, rows, type Connection } from "./store.js";
+import {
+  connectionSql,
+  fail,
+  id,
+  isBridge,
+  isDesktop,
+  isDesktopLocalCli,
+  one,
+  rows,
+  type Connection,
+} from "./store.js";
 import type { Bridge } from "./bridge.js";
 import { Budget, modelPrice, zeroUsage } from "./budget.js";
 
@@ -114,7 +124,13 @@ class ProviderRejection extends Error {
   }
 }
 
-type AnswerOptions = { programs?: string[]; sources?: string[]; interactive?: boolean };
+type AnswerOptions = {
+  programs?: string[];
+  sources?: string[];
+  interactive?: boolean;
+  allowPlainText?: boolean;
+  signal?: AbortSignal;
+};
 function answerFormat({ programs, sources }: { programs: string[]; sources: string[] }) {
   return {
     type: "json_schema",
@@ -170,6 +186,64 @@ const usage = z.record(z.unknown());
 export function parseAgentOutput(raw: string) {
   const stripped = raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
   return z.record(z.unknown()).parse(JSON.parse(stripped));
+}
+function extractJsonObject(raw: string): Record<string, unknown> | null {
+  try {
+    return parseAgentOutput(raw);
+  } catch {
+    // Fall through to extract fenced or embedded JSON objects from local CLI output.
+  }
+  const blocks = [...raw.matchAll(/```(json)?\s*([\s\S]*?)```/gi)].sort(
+    (a, b) => Number(!!b[1]) - Number(!!a[1]),
+  );
+  for (const block of blocks) {
+    try {
+      return z.record(z.unknown()).parse(JSON.parse((block[2] ?? "").trim()));
+    } catch {
+      // Try the next fenced block.
+    }
+  }
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start !== -1 && end > start) {
+    try {
+      return z.record(z.unknown()).parse(JSON.parse(raw.slice(start, end + 1)));
+    } catch {
+      // Not a valid JSON object.
+    }
+  }
+  return null;
+}
+function parseCompletionOutput(
+  c: Connection,
+  raw: string,
+  validate?: (result: Record<string, unknown>) => void,
+  allowPlainText = false,
+): Record<string, unknown> {
+  if (!isDesktopLocalCli(c)) {
+    const result = parseAgentOutput(raw);
+    validate?.(result);
+    return result;
+  }
+  const extracted = extractJsonObject(raw);
+  if (extracted) {
+    try {
+      validate?.(extracted);
+      return extracted;
+    } catch (error) {
+      const trimmed = raw.trim();
+      if (!allowPlainText || !trimmed || /^\s*[{[]/.test(trimmed)) throw error;
+    }
+  }
+  const trimmed = raw.trim();
+  if (allowPlainText && trimmed && !/^\s*[{[]/.test(trimmed)) {
+    const fallback = { answer: trimmed };
+    validate?.(fallback);
+    return fallback;
+  }
+  const result = parseAgentOutput(raw);
+  validate?.(result);
+  return result;
 }
 const asCount = (a: unknown) => (typeof a === "number" && a >= 0 && Number.isFinite(a) ? Math.round(a) : 0);
 // Offline replay is opt-in. Never switch to a hosted model, a bridge, or a
@@ -255,39 +329,72 @@ export class Router {
     const configured = [route?.primary_connection_id, ...(route?.fallback_connection_ids ?? [])].filter(
       (x): x is string => !!x,
     );
-    if (override && !configured.includes(override)) fail("INVALID_PROVIDER_OVERRIDE", 403);
-    const ids = override ? [override] : configured;
-    if (!ids.length) return [];
-    const all = await rows<Connection>(
-      ws,
-      connectionSql +
-        " AND id=ANY($1::uuid[]) AND mcp_quarantined_at IS NULL AND revoked_at IS NULL AND status<>'revoked'",
-      [ids],
-    );
-    if (
-      !override &&
-      [
-        "fast_extraction",
-        "signal_clustering",
-        "context_compaction",
-        "entailment_and_routing",
-        "independent_verifier",
-      ].includes(capability)
-    ) {
-      const priority = (id: string) =>
-        all.find((c) => c.id === id)?.connection_kind === "local_openai_compat" ? 0 : 1;
-      ids.sort((a, b) => priority(a) - priority(b));
+    if (configured.length) {
+      if (override && !configured.includes(override)) fail("INVALID_PROVIDER_OVERRIDE", 403);
+      const ids = override ? [override] : configured;
+      const all = await rows<Connection>(
+        ws,
+        connectionSql +
+          " AND id=ANY($1::uuid[]) AND mcp_quarantined_at IS NULL AND revoked_at IS NULL AND status<>'revoked'",
+        [ids],
+      );
+      if (
+        !override &&
+        [
+          "fast_extraction",
+          "signal_clustering",
+          "context_compaction",
+          "entailment_and_routing",
+          "independent_verifier",
+        ].includes(capability)
+      ) {
+        const priority = (id: string) =>
+          all.find((c) => c.id === id)?.connection_kind === "local_openai_compat" ? 0 : 1;
+        ids.sort((a, b) => priority(a) - priority(b));
+      }
+      return ids
+        .flatMap((i) =>
+          all.filter(
+            (c) =>
+              c.id === i &&
+              (!localOnly() || c.connection_kind !== "byok_api") &&
+              (interactive || !isDesktopLocalCli(c)),
+          ),
+        )
+        .map((c) => ({ ...c, routeMs: route?.max_latency_ms }));
     }
-    return ids
-      .flatMap((i) =>
-        all.filter(
-          (c) =>
-            c.id === i &&
-            (!localOnly() || c.connection_kind !== "byok_api") &&
-            (interactive || !isDesktopLocalCli(c)),
-        ),
+    // On Desktop, an available local CLI powers interactive Ask expert and
+    // playbook turns automatically when no explicit capability route is set.
+    // Unattended/background jobs (interactive=false) and independent verification
+    // never auto-select a local CLI.
+    if (!isDesktop() || !interactive || capability === "independent_verifier") {
+      if (override) fail("INVALID_PROVIDER_OVERRIDE", 403);
+      return [];
+    }
+    const candidates = (
+      await rows<Connection>(
+        ws,
+        connectionSql +
+          " AND connection_kind='cli_agent_bridge' AND mcp_quarantined_at IS NULL AND revoked_at IS NULL AND status<>'revoked' ORDER BY (status='connected') DESC, created_at DESC",
       )
-      .map((c) => ({ ...c, routeMs: route?.max_latency_ms }));
+    )
+      .filter(
+        (c) =>
+          !c.revoked_at &&
+          c.status !== "revoked" &&
+          !c.mcp_quarantined_at &&
+          isDesktopLocalCli(c) &&
+          (typeof this.bridge?.available === "function"
+            ? this.bridge.available(c)
+            : c.status === "connected"),
+      )
+      .sort((a, b) => Number(b.status === "connected") - Number(a.status === "connected"));
+    if (override) {
+      const selected = candidates.find((c) => c.id === override);
+      if (!selected) fail("INVALID_PROVIDER_OVERRIDE", 403);
+      return [{ ...selected, routeMs: route?.max_latency_ms }];
+    }
+    return candidates.map((c) => ({ ...c, routeMs: route?.max_latency_ms }));
   }
   async run(
     ws: string,
@@ -301,6 +408,7 @@ export class Router {
   ) {
     const chain = await this.chain(ws, capability, override, options?.interactive ?? false);
     for (const c of chain.slice(0, 4)) {
+      if (options?.signal?.aborted) return undefined;
       if (localOnly() && c.connection_kind === "byok_api") continue;
       try {
         const { raw, tokenUsage } = await this.complete(
@@ -313,8 +421,7 @@ export class Router {
           options,
         );
         budget.charge(tokenUsage);
-        const result = parseAgentOutput(raw);
-        validate?.(result);
+        const result = parseCompletionOutput(c, raw, validate, options?.allowPlainText ?? false);
         if (c.status !== "connected")
           await rows(
             ws,
@@ -323,17 +430,24 @@ export class Router {
           );
         return { result, tokenUsage, connection: c };
       } catch (error) {
-        if ((error as { code?: string }).code === "BUDGET_EXCEEDED") continue;
+        const code = (error as { code?: string }).code;
+        if (options?.signal?.aborted || code === "ABORTED") return undefined;
+        if (code === "BUDGET_EXCEEDED" || code === "HANDOFF_IN_PROGRESS" || code === "TOO_MANY_LOCAL_RUNS")
+          continue;
+        const localUnavailable = isDesktopLocalCli(c) && error instanceof LocalCliValidationError;
         await rows(
           ws,
-          `UPDATE ai_connections SET status='degraded',last_error=$2 WHERE id=$1 AND revoked_at IS NULL`,
+          `UPDATE ai_connections SET status=$2,last_error=$3 WHERE id=$1 AND revoked_at IS NULL`,
           [
             c.id,
-            (error as { code?: string }).code === "MODEL_PRICE_REQUIRED"
+            localUnavailable ? "disconnected" : "degraded",
+            code === "MODEL_PRICE_REQUIRED"
               ? process.env.PRODSPAN_DESKTOP === "true"
                 ? "Enter estimated rates in the model’s connection settings."
                 : "Set PRODSPAN_MODEL_PRICES for this hosted model"
-              : "Invocation failed or returned an invalid response",
+              : localUnavailable
+                ? error.message
+                : "Invocation failed or returned an invalid response",
           ],
         );
       }
@@ -362,6 +476,7 @@ export class Router {
           remaining,
           digest(system),
           options?.interactive ?? false,
+          options?.signal,
         ),
         tokenUsage: zeroUsage,
       };

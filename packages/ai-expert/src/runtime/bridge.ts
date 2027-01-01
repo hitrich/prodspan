@@ -360,15 +360,19 @@ export class Bridge {
     timeoutMs = 35000,
     promptPrefixHash?: string,
     interactive = false,
+    signal?: AbortSignal,
   ) {
     if (isDesktopLocalCli(c)) {
       if (!interactive) fail("INTERACTIVE_SESSION_REQUIRED", 403);
       if (c.revoked_at) fail("BRIDGE_DISCONNECTED", 503);
+      if (signal?.aborted) fail("ABORTED", 499);
       this.assertLocalCapacity(c.id);
       const info = this.probeLocal(c);
       const agent = localCliAgents.parse(c.provider_or_agent);
       const runId = randomUUID();
       const controller = new AbortController();
+      const onAbort = () => controller.abort();
+      signal?.addEventListener("abort", onAbort, { once: true });
       this.localRuns.set(runId, { connId: c.id, controller });
       try {
         const res = await runLocalCliTask({
@@ -379,8 +383,10 @@ export class Bridge {
           signal: controller.signal,
         });
         if (res.status === "completed" && res.text.trim()) return res.text;
+        if (res.status === "cancelled") fail("ABORTED", 499);
         throw new Error(res.error || "Local CLI declined or unavailable");
       } finally {
+        signal?.removeEventListener("abort", onAbort);
         this.localRuns.delete(runId);
       }
     }
