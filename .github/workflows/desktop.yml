@@ -66,6 +66,7 @@ jobs:
         run: npm run ${{ matrix.package }} -- ${{ matrix.arch }}
       - name: Build and test the Windows installer
         if: runner.os == 'Windows'
+        timeout-minutes: 10
         shell: pwsh
         run: |
           ./scripts/windows-installer.ps1 -Bootstrap

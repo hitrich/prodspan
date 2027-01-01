@@ -23,6 +23,10 @@ const child = spawn(exe, [
   "--remote-debugging-port=0",
   "--disable-gpu",
 ], { stdio: ["ignore", "ignore", "pipe"] });
+const diagnostics = process.env.PRODSPAN_DIAGNOSTICS === "1";
+const log = (...args) => {
+  if (diagnostics) console.log(`[installed-smoke:${phase}]`, ...args);
+};
 const exited = once(child, "exit");
 let output = "";
 child.stderr.on("data", (data) => { output += data; });
@@ -37,7 +41,10 @@ async function localPage() {
       const match = port !== previousPort && port.match(/^(\d+)\r?\n(\/devtools\/browser\/[\w-]+)$/);
       const url = output.match(/DevTools listening on (ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[\w-]+)/)?.[1]
         || (match && "ws://127.0.0.1:" + match[1] + match[2]);
-      if (url) browser = await chromium.connectOverCDP(url, { timeout: 10000 });
+      if (url) {
+        log("connecting over CDP", url);
+        browser = await chromium.connectOverCDP(url, { timeout: 10000 });
+      }
     }
     const page = browser?.contexts().flatMap((context) => context.pages())
       .find((p) => p.url().startsWith("https://workspace.prodspan.invalid/overview"));
@@ -48,21 +55,44 @@ async function localPage() {
 }
 
 try {
+  log("launching", exe);
   const page = await localPage();
+  log("opened /overview, running verifyFullWorkspace");
   await verifyFullWorkspace(page, profile, phase);
-  await page.close();
-  if (process.platform === "darwin") child.kill("SIGTERM");
-  if (process.platform !== "darwin") {
+  log("verifyFullWorkspace passed, closing window");
+  if (process.platform === "darwin") {
+    await page.close();
+    child.kill("SIGTERM");
+  } else {
+    // Closing the last window on Windows triggers window-all-closed -> app.quit(),
+    // which can close the CDP transport before Page.close acknowledges.
+    await Promise.race([
+      page.close().catch(() => {}),
+      exited,
+      delay(15000, null, { ref: false }),
+    ]);
     await Promise.race([exited, delay(15000, null, { ref: false })]);
     assert.equal(child.exitCode, 0, "The installed app did not close normally.");
   }
+  log("app exited cleanly with code", child.exitCode);
 } finally {
   if (process.platform === "darwin" && child.exitCode === null) {
     await Promise.race([exited, delay(15000, null, { ref: false })]);
   }
-  await browser?.close().catch(() => {});
+  await Promise.race([
+    browser?.close().catch(() => {}),
+    delay(5000, null, { ref: false }),
+  ]);
   if (child.exitCode === null && !child.signalCode) child.kill();
-  const kill = setTimeout(() => child.kill("SIGKILL"), 5000);
-  await exited;
-  clearTimeout(kill);
+  if (child.exitCode === null && !child.signalCode) {
+    const kill = setTimeout(() => child.kill("SIGKILL"), 5000);
+    kill.unref();
+    await Promise.race([exited, delay(10000, null, { ref: false })]);
+    clearTimeout(kill);
+  }
+  // Destroy the stderr pipe so inherited handles in Windows subprocesses
+  // (e.g. crashpad_handler) cannot keep the Node event loop alive after exit.
+  child.stderr?.removeAllListeners();
+  child.stderr?.destroy();
+  child.unref();
 }

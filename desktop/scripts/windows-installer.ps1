@@ -20,18 +20,35 @@ if ($Bootstrap) {
     $setup = Join-Path $tools 'innosetup-6.7.4.exe'
     $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
     $digest = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
-    Invoke-WebRequest -Uri $url -OutFile $setup
+    Write-Host 'Downloading Inno Setup 6.7.4...'
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $setup -TimeoutSec 120
+            break
+        } catch {
+            if ($attempt -eq 3) { throw }
+            Write-Warning "Inno Setup download attempt $attempt failed: $_"
+            Start-Sleep -Seconds 3
+        }
+    }
     if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne $digest) {
         throw 'The compiler download failed the pinned SHA-256 check.'
     }
+    Write-Host 'Extracting portable Inno Setup compiler...'
     $flags = '/PORTABLE=1 /CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="{0}\compiler"' -f $tools
-    $process = Start-Process -FilePath $setup -ArgumentList $flags -Wait -PassThru
+    $process = Start-Process -FilePath $setup -ArgumentList $flags -PassThru
+    if (-not $process.WaitForExit(120000)) {
+        try { $process.Kill($true) } catch {}
+        throw 'Inno Setup portable extraction timed out after 120 seconds.'
+    }
+    $process.WaitForExit()
     if ($process.ExitCode -ne 0) { throw "Compiler setup failed with code $($process.ExitCode)." }
     $compiler = Join-Path $tools 'compiler\ISCC.exe'
 } else {
     $compiler = (Get-Command ISCC.exe -CommandType Application -ErrorAction Stop).Source
 }
 
+Write-Host "Compiling ProdSpan Windows installer v$version..."
 & $compiler /Qp "/DProductVersion=$version" "$desktop\installer\windows.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with code $LASTEXITCODE." }
 Get-FileHash -Algorithm SHA256 -LiteralPath "$desktop\dist\ProdSpan-Windows-x64-Setup.exe"

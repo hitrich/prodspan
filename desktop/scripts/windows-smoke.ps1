@@ -18,9 +18,26 @@ foreach ($path in (@($key, $appDir) + $shortcuts)) {
 }
 
 function Invoke-ProdSpanSetup([string] $File, [string] $Step) {
-    $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="{0}\prodspan-{1}.log"' -f $env:TEMP, $Step
-    $process = Start-Process -FilePath $File -ArgumentList $arguments -PassThru -Wait
-    if ($process.ExitCode -ne 0) { throw "$Step failed with code $($process.ExitCode)." }
+    $logFile = '{0}\prodspan-{1}.log' -f $env:TEMP, $Step
+    $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="{0}"' -f $logFile
+    Write-Host "Running Windows setup step: $Step"
+    $process = Start-Process -FilePath $File -ArgumentList $arguments -PassThru
+    if (-not $process.WaitForExit(180000)) {
+        try { $process.Kill($true) } catch {}
+        if (Test-Path -LiteralPath $logFile) {
+            Write-Host "=== Tail of $logFile ==="
+            Get-Content -LiteralPath $logFile -Tail 80 | Write-Host
+        }
+        throw "$Step timed out after 180 seconds."
+    }
+    $process.WaitForExit()
+    if ($process.ExitCode -ne 0) {
+        if (Test-Path -LiteralPath $logFile) {
+            Write-Host "=== Tail of $logFile ==="
+            Get-Content -LiteralPath $logFile -Tail 80 | Write-Host
+        }
+        throw "$Step failed with code $($process.ExitCode)."
+    }
 }
 
 function Assert-ProdSpanInstalled {
@@ -46,6 +63,7 @@ function Assert-ProdSpanInstalled {
 }
 
 function Test-ProdSpanLaunch([string] $Phase) {
+    Write-Host "Running installed app launch test: $Phase"
     & node "$PSScriptRoot\installed-smoke.mjs" $exe $profileDir $Phase
     if ($LASTEXITCODE -ne 0) { throw "Installed app failed the $Phase launch test." }
 }
