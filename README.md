@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <strong>AI Copilot is included.</strong> Open the app and work offline. No account, API key, Docker or server setup.<br>
+  <strong>Local workspace, your own AI.</strong> Open the app and work offline with no account, Docker or server setup. Connect your local AI CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI or Cursor), an API key or Ollama.<br>
   <a href="desktop/README.md#install">Installation guide</a> · <a href="https://github.com/hitrich/prodspan/releases/tag/desktop-v0.3.0">What’s new in 0.3.0</a>
 </p>
 
@@ -38,7 +38,7 @@
 
 The Mac app isn’t notarized by Apple and the Windows installer is unsigned. Your computer may show a warning or block installation. [Get installation help](desktop/README.md#if-your-computer-blocks-installation).
 
-The download includes a small AI model that runs on your computer. Open ProdSpan and follow the guide, or choose **Skip guide** to go straight to your workspace.
+Open ProdSpan and follow the guide, or choose **Skip guide** to go straight to your workspace. To power **Ask expert** and AI workflows, connect your own local AI CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI or Cursor), an API key or a local Ollama server in **AI connections**.
 
 ## Why can’t customers finish checkout?
 
@@ -86,9 +86,9 @@ Choose **View sources** to read the reports. All four customers had just edited 
 
 ## What runs on your computer?
 
-The desktop app includes all 15 workspace pages and ten AI helpers. Explore requests in **Idea Radar**, compare alternatives in **Competitors**, set **Check rules** and review proposed changes in the **AI inbox**. **Ask expert** uses the built-in Qwen model by default. Check its answers against the linked reports.
+The desktop app includes all 15 workspace pages and ten AI helpers. Explore requests in **Idea Radar**, compare alternatives in **Competitors**, set **Check rules** and review proposed changes in the **AI inbox**. There is no bundled AI model—connect your own local AI CLI (**Antigravity**, **Claude Code**, **Codex CLI**, **Gemini CLI** or **Cursor**), an API key or a local Ollama server in **AI connections** to power **Ask expert**. Always check AI answers against the linked reports.
 
-Your projects and conversations stay on this computer. Automated checks run while ProdSpan is open. Connecting a service can send data to that service. Some advanced AI tasks, such as translating a question into a search filter, need a separate model connection. [See what’s included and how to back up your work](desktop/README.md#keep-a-backup).
+Your projects and conversations stay on this computer. Automated checks run while ProdSpan is open, and workspace evidence lookups work offline even before you connect an AI provider. Connecting an AI CLI, API key or external service sends only the data needed for your request to that provider. [See what’s included and how to back up your work](desktop/README.md#keep-a-backup).
 
 **Upgrading from 0.2?** ProdSpan copies your own projects into the new workspace once. Find them in **Surfaces**. **File → Open 0.2 Projects** opens the originals, including the old sample. Later edits stay separate.
 

@@ -1,6 +1,6 @@
 # ProdSpan Desktop
 
-**Your product workspace and AI Copilot run on your computer.** Import customer feedback, compare designs and plan a launch. The installer includes the AI model and local storage. You don’t need a server, Docker, an account or an API key.
+**Your product workspace runs on your computer and connects directly to your own AI.** Import customer feedback, compare designs and plan a launch with local storage—no server, Docker or account required. Connect your own local AI CLI (**Antigravity**, **Claude Code**, **Codex CLI**, **Gemini CLI** or **Cursor**), an API key or a local Ollama server.
 
 ## Install
 
@@ -33,18 +33,18 @@ Open ProdSpan and follow the guide, or choose **Skip guide**. A new personal wor
 
 1. Go to **Data sources → Add surface**. A surface can be your whole product or one part of it, like **Checkout**. Name it and choose **Create surface**.
 2. Paste a few customer comments or select **CSV** under **Try a sample**. Select your product surface, choose **Import signals**, then **View latest signals**. [Try four example reports](../README.md#why-cant-customers-finish-checkout).
-3. Open **Ask expert**. Choose **Scout** and ask *“What problems do these customers have in common?”* Use **View sources** to read the original reports. A first answer can take longer while your computer loads the model.
+3. Open **AI connections** to connect your local AI CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI or Cursor), an API key or a local Ollama server—or try **Ask expert** right away for evidence-grounded workspace lookups. Choose **Scout** and ask *“What problems do these customers have in common?”* Use **View sources** to read the original reports.
 4. Try **Map possible solutions**. Ask what you could change and how to test it. Use **Strategic bets** to describe the change and **Launch** to plan the rollout.
 
-![Scout answering a question with the built-in model while the original reports stay visible.](../docs/readme/desktop-copilot.png)
+![Scout answering a question while the original reports stay visible.](../docs/readme/desktop-copilot.png)
 
-## What works offline?
+## What works offline and with your AI?
 
-**Ask expert** includes ten helpers. The built-in Qwen2.5-0.5B-Instruct model runs on this computer. It works best with specific questions about a few reports. Check its conclusions before you act. If it can’t ground a reply in your evidence, ProdSpan can fall back to a summary or ask for more information.
+**Ask expert** includes ten helpers and does not bundle an AI model. Open **AI connections** to connect directly to a local AI CLI already installed on your machine (**Antigravity**, **Claude Code**, **Codex CLI**, **Gemini CLI** or **Cursor**), an API key or a local OpenAI-compatible server such as **Ollama** or **LM Studio**. Check AI conclusions against the linked reports before you act. Without an AI connection configured, **Ask expert** still runs deterministic workspace evidence lookups.
 
 You can work with your local product data, review evidence and proposed edits, write specifications, plan releases and track outcomes offline. Automated checks run while the desktop app is open. Desktop analytics use a local database. Some estimates can differ slightly from a team workspace.
 
-**AI connections** lets you choose another model. Translating a question into search filters, extracting competitor details with AI and generating playbook rationales need a configured provider. Online services may receive the data needed for your request and may charge you. A shared workspace is required for invitations, live shared links, external agents that need to reach ProdSpan and incoming webhooks.
+Tasks that require LLM generation—such as translating a question into search filters, extracting competitor details with AI and generating playbook rationales—use the provider you configure in **AI connections**. Online services and hosted CLI accounts may receive the data needed for your request and may charge you. A shared workspace is required for invitations, live shared links, external agents that need to reach ProdSpan and incoming webhooks.
 
 ## Keep a backup
 
@@ -87,14 +87,14 @@ Save a backup before uninstalling. On a shared computer, sign out and choose **F
 
 - Your local workspace uses embedded PostgreSQL and SQLite in the `workspace` folder. Product records are stored on disk. ProdSpan uses your operating system’s key store to protect the keys for saved credentials. Keep your computer account private. Older 0.2 projects remain in `local-workspace`.
 - The desktop app reads local data only for the local workspace. Team pages have no desktop bridge. Each team origin has a separate browser partition. The optional `connection.json` contains the last team address and whether to reopen the local workspace.
-- Local mode loads the interface, fonts and model from the app. The desktop shell denies requests for clipboard reads, media recording, location and notifications.
+- Local mode loads the interface and fonts from the app. The desktop shell denies requests for clipboard reads, media recording, location and notifications.
 - Team workspace navigation stays on the chosen origin. External HTTPS links ask for confirmation before opening in the system browser. Non-HTTPS external links and custom protocol launches are blocked.
 - Single sign-on opens a separate login window. Confirm the provider only if you recognize its hostname. The supported flow uses one HTTPS provider origin with a callback to the same ProdSpan origin. A provider that rejects embedded browsers or changes domains during sign-in may require signing in through the web browser instead. The browser and desktop app maintain separate sessions.
 - The packaged builds enable [Electron’s cookie encryption and ASAR integrity checks](https://www.electronjs.org/docs/latest/tutorial/fuses). macOS may ask for Keychain access to the app’s cookie store after an ad hoc rebuild. Verify the app’s source before responding. Setup does not need a password for the Mac or any Keychain changes.
 
 ## Run from source
 
-Use Node.js 22.14 or newer, npm and pnpm 10.30.3. Run these commands from the repository root. The first build downloads the platform runtime and the pinned Qwen model, verifies the model checksum and tests inference. For a cached copy, set `PRODSPAN_GGUF_FILE` to the path of the exact model listed in [prepare.mjs](embedded/copilot/prepare.mjs). Build on the target operating system and processor.
+Use Node.js 22.14 or newer, npm and pnpm 10.30.3. Run these commands from the repository root. Build on the target operating system and processor so native authentication libraries match your platform.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -108,7 +108,7 @@ The local screens use the system appearance and reduced-motion preference. To pr
 
 ## Test
 
-After building, run these in `desktop/`. The full test opens every page with the renderer offline, imports four reports, verifies an answer from the bundled model and reopens the conversation. The local test checks the 0.2 archive. The team test uses two disposable HTTP servers to check switching and recovery.
+After building, run these in `desktop/`. The full test opens every page with the renderer offline, verifies local AI CLI discovery, imports four reports, checks a cited Ask expert response without any configured model and reopens the conversation. The local test checks the 0.2 archive. The team test uses two disposable HTTP servers to check switching and recovery.
 
 ```sh
 npm test
