@@ -6,6 +6,10 @@ const {
   partition,
   target,
   externalURL,
+  constantTimeStringEqual,
+  isLoopbackCallbackURL,
+  oauthAuthorizeURL,
+  oauthVerificationURL,
   providerRedirect,
   loginRedirect,
   isExport,
@@ -184,4 +188,162 @@ test("failed connections provide actionable messages without leaking URLs", () =
   assert.match(messageFor(new DOMException("Timed out", "TimeoutError")), /too long/);
   assert.match(messageFor(Error("ERR_INTERNET_DISCONNECTED")), /network/);
   assert.ok(!messageFor(Error("https://user:password@example.org")).includes("password"));
+});
+
+test("loopback callback URLs are restricted to 127.0.0.1 unprivileged ports on /oauth/callback", () => {
+  assert.equal(isLoopbackCallbackURL("http://127.0.0.1:49152/oauth/callback"), true);
+  assert.equal(isLoopbackCallbackURL("http://127.0.0.1:1024/oauth/callback"), true);
+  assert.equal(isLoopbackCallbackURL("http://127.0.0.1:65535/oauth/callback"), true);
+  for (const invalid of [
+    "",
+    null,
+    "https://127.0.0.1:49152/oauth/callback",
+    "http://localhost:49152/oauth/callback",
+    "http://[::1]:49152/oauth/callback",
+    "http://0.0.0.0:49152/oauth/callback",
+    "http://127.0.0.1:80/oauth/callback",
+    "http://127.0.0.1:1023/oauth/callback",
+    "http://127.0.0.1:65536/oauth/callback",
+    "http://127.0.0.1:04915/oauth/callback",
+    "http://127.0.0.1:49152/oauth/callback/",
+    "http://127.0.0.1:49152/oauth/callback?extra=1",
+    "http://127.0.0.1:49152/oauth/callback#frag",
+    "http://127.0.0.1:49152/other",
+    "http://user@127.0.0.1:49152/oauth/callback",
+  ]) {
+    assert.equal(isLoopbackCallbackURL(invalid), false, String(invalid));
+  }
+});
+
+test("connector OAuth authorize URLs allow only vetted HTTPS provider endpoints and bound parameters", () => {
+  const expectedState = "state_token_with_high_entropy_0123456789abcdef";
+  const expectedRedirectUri = "http://127.0.0.1:54321/oauth/callback";
+  const challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+  const opts = { expectedState, expectedRedirectUri };
+
+  const makeUrl = (base, extra = {}) => {
+    const u = new URL(base);
+    u.searchParams.set("client_id", "client-123");
+    u.searchParams.set("state", expectedState);
+    u.searchParams.set("redirect_uri", expectedRedirectUri);
+    for (const [k, v] of Object.entries(extra)) {
+      if (v === null) u.searchParams.delete(k);
+      else u.searchParams.set(k, v);
+    }
+    return u.href;
+  };
+
+  // All 8 vetted provider authorize endpoints pass with valid parameters.
+  for (const valid of [
+    makeUrl("https://us.posthog.com/oauth/authorize/", {
+      response_type: "code",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+    }),
+    makeUrl("https://eu.posthog.com/oauth/authorize/", {
+      response_type: "code",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+    }),
+    makeUrl("https://github.com/login/oauth/authorize", {
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+    }),
+    makeUrl("https://github.com/login/oauth/authorize", { response_type: "code" }),
+    makeUrl("https://linear.app/oauth/authorize", {
+      response_type: "code",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+    }),
+    makeUrl("https://slack.com/oauth/v2/authorize", { scope: "channels:read" }),
+    makeUrl("https://app.intercom.com/oauth"),
+    makeUrl("https://acme-support.zendesk.com/oauth/authorizations/new", {
+      response_type: "code",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+    }),
+    makeUrl("https://connect.stripe.com/oauth/authorize", { response_type: "code" }),
+  ]) {
+    const parsed = oauthAuthorizeURL(valid, opts);
+    assert.ok(parsed, "Expected allowlisted OAuth URL to pass: " + valid);
+    assert.equal(parsed.href, valid);
+  }
+
+  // Reject unvetted origins, wrong paths, custom ports, HTTP, fragments, userinfo,
+  // missing/wrong state or redirect_uri, duplicate params, and PKCE downgrades.
+  for (const invalid of [
+    makeUrl("https://evil.example.com/oauth/authorize/", { response_type: "code" }),
+    makeUrl("https://us.posthog.com/oauth/authorize", { response_type: "code" }),
+    makeUrl("https://us.posthog.com/oauth/authorize/extra", { response_type: "code" }),
+    makeUrl("http://us.posthog.com/oauth/authorize/", { response_type: "code" }),
+    makeUrl("https://us.posthog.com:8443/oauth/authorize/", { response_type: "code" }),
+    makeUrl("https://us.posthog.com/oauth/authorize/", { response_type: "token" }),
+    makeUrl("https://us.posthog.com/oauth/authorize/"), // missing response_type=code
+    makeUrl("https://linear.app/oauth/authorize"), // missing response_type=code
+    makeUrl("https://connect.stripe.com/oauth/authorize"), // missing response_type=code
+    makeUrl("https://github.com/login/oauth/authorize", { response_type: "token" }),
+    makeUrl("https://github.com/login/oauth/authorize") + "#frag",
+    makeUrl("https://zendesk.com/oauth/authorizations/new", { response_type: "code" }),
+    makeUrl("https://a.b.zendesk.com/oauth/authorizations/new", { response_type: "code" }),
+    makeUrl("https://-bad.zendesk.com/oauth/authorizations/new", { response_type: "code" }),
+    makeUrl("https://acme.zendesk.com.evil.test/oauth/authorizations/new", { response_type: "code" }),
+    makeUrl("https://acme.zendesk.com/oauth/other", { response_type: "code" }),
+    makeUrl("https://us.posthog.com/oauth/authorize/", { response_type: "code", state: "wrong_state_value_0123456789" }),
+    makeUrl("https://us.posthog.com/oauth/authorize/", {
+      response_type: "code",
+      redirect_uri: "http://127.0.0.1:54322/oauth/callback",
+    }),
+    makeUrl("https://us.posthog.com/oauth/authorize/", { response_type: "code", client_id: null }),
+    makeUrl("https://us.posthog.com/oauth/authorize/", { response_type: "code" }) + "&state=duplicate",
+    makeUrl("https://us.posthog.com/oauth/authorize/", { response_type: "code" }) +
+      "&redirect_uri=https://evil.test/cb",
+    makeUrl("https://us.posthog.com/oauth/authorize/", {
+      response_type: "code",
+      code_challenge: challenge,
+      code_challenge_method: "plain",
+    }),
+    makeUrl("https://us.posthog.com/oauth/authorize/", {
+      response_type: "code",
+      code_challenge: "too-short",
+      code_challenge_method: "S256",
+    }),
+    "https://user:pass@github.com/login/oauth/authorize?client_id=c&state=" +
+      expectedState +
+      "&redirect_uri=" +
+      encodeURIComponent(expectedRedirectUri),
+  ]) {
+    assert.equal(oauthAuthorizeURL(invalid, opts), null, "Expected OAuth URL to be rejected: " + invalid);
+  }
+
+  // Reject weak expectedState or non-loopback expectedRedirectUri.
+  const validGithub = makeUrl("https://github.com/login/oauth/authorize");
+  assert.equal(oauthAuthorizeURL(validGithub, { expectedState: "short", expectedRedirectUri }), null);
+  assert.equal(
+    oauthAuthorizeURL(validGithub, {
+      expectedState,
+      expectedRedirectUri: "https://workspace.prodspan.invalid/oauth/callback",
+    }),
+    null,
+  );
+  assert.equal(constantTimeStringEqual("abc", "abc"), true);
+  assert.equal(constantTimeStringEqual("abc", "abd"), false);
+  assert.equal(constantTimeStringEqual("abc", "abcd"), false);
+});
+
+test("OAuth device verification URL allows only exact https://github.com/login/device", () => {
+  assert.equal(oauthVerificationURL("https://github.com/login/device")?.href, "https://github.com/login/device");
+  for (const invalid of [
+    "",
+    null,
+    "http://github.com/login/device",
+    "https://github.com/login/device/",
+    "https://github.com/login/device?user_code=1234",
+    "https://github.com/login/device#top",
+    "https://github.com:8443/login/device",
+    "https://user@github.com/login/device",
+    "https://github.com/login/oauth/authorize",
+    "https://evil.test/login/device",
+  ]) {
+    assert.equal(oauthVerificationURL(invalid), null, String(invalid));
+  }
 });

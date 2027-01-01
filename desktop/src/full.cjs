@@ -3,6 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { randomBytes } = require("node:crypto");
 const { serveWeb } = require("../embedded/web/assets.cjs");
+const { buildWorkerEnv } = require("./env.cjs");
 const { PERSONAL } = require("./policy.cjs");
 
 const assets = path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), "runtime");
@@ -11,6 +12,7 @@ const web = path.join(assets, "web");
 const debug = !app.isPackaged && process.env.PRODSPAN_DIAGNOSTICS === "1";
 let running;
 let child;
+let csrfToken;
 let serial = 0;
 const requests = new Map();
 
@@ -53,6 +55,56 @@ function onReply({ type, id, headers, status, bytes }) {
   } else fail(id);
 }
 
+function sendToWorker({ method, path: reqPath, headers, payload }) {
+  if (!running || !child) return Promise.resolve(new Response(null, { status: 503 }));
+  const id = ++serial;
+  return new Promise((resolve) => {
+    requests.set(id, { resolve, head: method === "HEAD" });
+    child.postMessage({ type: "request", id, headers, method, path: reqPath, payload });
+  });
+}
+
+async function requestApi({ method = "GET", path: reqPath, body } = {}) {
+  if (!running || !child || !csrfToken) throw Error("Workspace API is not ready.");
+  if (typeof reqPath !== "string" || !reqPath.startsWith("/v1/")) throw Error("Invalid internal API path.");
+  const headers = {
+    accept: "application/json",
+    origin: PERSONAL,
+    "sec-fetch-site": "same-origin",
+    "x-prodspan-csrf": csrfToken,
+  };
+  let payload;
+  if (body !== undefined) {
+    headers["content-type"] = "application/json";
+    payload = new Uint8Array(Buffer.from(JSON.stringify(body), "utf8"));
+    if (payload.length > 5 * 1024 * 1024) throw Error("Request payload too large.");
+  }
+  const response = await sendToWorker({ method, path: reqPath, headers, payload });
+  const chunks = [];
+  let total = 0;
+  if (response.body) {
+    for await (const chunk of response.body) {
+      total += chunk.length;
+      if (total > 2 * 1024 * 1024) throw Error("Workspace API response too large.");
+      chunks.push(chunk);
+    }
+  }
+  const text = Buffer.concat(chunks).toString("utf8");
+  let parsed = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = null;
+    }
+  }
+  return {
+    status: response.status,
+    headers: Object.fromEntries(response.headers.entries()),
+    body: parsed,
+  };
+}
+
 async function intercept(request) {
   const url = new URL(request.url);
   if (url.origin !== PERSONAL) return new Response(null, { status: 403 });
@@ -75,11 +127,7 @@ async function intercept(request) {
   headers["sec-fetch-site"] = "same-origin";
   const payload = request.body ? new Uint8Array(await request.arrayBuffer()) : undefined;
   if (payload?.length > 5 * 1024 * 1024) return new Response(null, { status: 413 });
-  const id = ++serial;
-  return new Promise((resolve) => {
-    requests.set(id, { resolve, head: request.method === "HEAD" });
-    child.postMessage({ type: "request", id, headers, method: request.method, path: url.pathname + url.search, payload });
-  });
+  return sendToWorker({ method: request.method, path: url.pathname + url.search, headers, payload });
 }
 
 let installed = false;
@@ -91,11 +139,7 @@ async function start(profile) {
   }
   const secrets = await keys();
   if (running) return running;
-  const env = {};
-  for (const key of ["HOME", "PATH", "LANG", "TMPDIR", "TMP", "TEMP", "SystemRoot", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "WINDIR", "USER", "TZ", "LD_LIBRARY_PATH"]) {
-    if (process.env[key]) env[key] = process.env[key];
-  }
-  if (debug) env.PRODSPAN_DIAGNOSTICS = "1";
+  const env = buildWorkerEnv({ debug });
   running = new Promise((resolve, reject) => {
     const worker = utilityProcess.fork(path.join(assets, "worker.cjs"), [], {
       serviceName: "ProdSpan workspace", env, stdio: debug ? "inherit" : "ignore",
@@ -105,12 +149,14 @@ async function start(profile) {
       if (child === worker) {
         child = undefined;
         running = undefined;
+        csrfToken = undefined;
         for (const key of requests.keys()) fail(key);
       }
       reject(Error("ProdSpan couldn’t open its local data."));
     });
     worker.on("message", (message) => {
       if (message.type === "ready") {
+        csrfToken = message.csrf;
         profile.cookies.set({url: PERSONAL, path:"/", secure:true, sameSite:"strict", name:"prodspan_csrf", value:message.csrf})
           .then(resolve, reject);
       } else if (message.type === "failed") {
@@ -133,4 +179,4 @@ async function shutdown() {
   });
 }
 
-module.exports = { start, shutdown, active: () => Boolean(child) };
+module.exports = { start, shutdown, requestApi, active: () => Boolean(child) };

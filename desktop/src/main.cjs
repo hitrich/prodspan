@@ -1,8 +1,9 @@
-const { app, dialog, ipcMain, Menu, nativeTheme, protocol } = require("electron");
+const { app, dialog, ipcMain, Menu, nativeTheme, protocol, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const full = require("./full.cjs");
 const { registerLocal } = require("./local.cjs");
+const { createOAuthManager } = require("./oauth.cjs");
 const { START, LOCAL, PERSONAL, serverAddress, target, probe, messageFor, webURL } = require("./policy.cjs");
 const { getSession, setupWindow, workspaceWindow } = require("./windows.cjs");
 
@@ -20,6 +21,20 @@ const isPersonal = () => Boolean(local && local !== legacy);
 let state;
 let pending;
 let quitting = false;
+let pickingDirectory = false;
+
+const oauth = createOAuthManager({
+  openExternal: (url) => shell.openExternal(url),
+  focusWindow: () => {
+    if (isPersonal() && local && !local.isDestroyed()) reveal(local);
+  },
+  exchangeWithApi: (payload) =>
+    full.requestApi({
+      method: "POST",
+      path: "/v1/connectors/oauth/exchange",
+      body: payload,
+    }),
+});
 
 function readServer() {
   try {
@@ -143,7 +158,10 @@ async function showLocal(remember = true, archived = false) {
   local = win;
   legacy = archived ? win : null;
   win.once("closed", () => {
-    if (local === win) local = null;
+    if (local === win) {
+      local = null;
+      if (!archived) void oauth.cancel();
+    }
     if (legacy === win) legacy = null;
     menu();
   });
@@ -340,6 +358,7 @@ async function connect(address) {
     track(workspace);
     reveal(workspace);
     old?.destroy();
+    if (isPersonal()) void oauth.cancel();
     local?.destroy();
     win.destroy();
     return { ok: true };
@@ -363,6 +382,53 @@ function handle(channel, fn) {
   });
 }
 
+function handleWorkspace(channel, fn) {
+  ipcMain.handle("workspace:" + channel, (event, ...args) => {
+    const win = isPersonal() ? local : null;
+    const page = win && !win.isDestroyed() ? win.webContents : null;
+    if (
+      !page ||
+      event.sender !== page ||
+      event.senderFrame !== page.mainFrame ||
+      webURL(event.senderFrame.url)?.origin !== PERSONAL
+    ) {
+      throw Error("This command is only available in your personal workspace.");
+    }
+    return fn(win, ...args);
+  });
+}
+
+async function pickDirectory(win, options) {
+  if (pickingDirectory || win.isDestroyed()) return null;
+  pickingDirectory = true;
+  try {
+    let defaultPath;
+    const requested = options && typeof options === "object" ? options.defaultPath : undefined;
+    if (
+      typeof requested === "string" &&
+      requested.length > 0 &&
+      requested.length <= 1024 &&
+      !/[\0\r\n]/.test(requested) &&
+      path.isAbsolute(requested)
+    ) {
+      try {
+        if (fs.statSync(requested).isDirectory()) defaultPath = requested;
+      } catch {
+        // Ignore missing or unreadable defaultPath.
+      }
+    }
+    const result = await dialog.showOpenDialog(win, {
+      title: "Choose a repository folder",
+      properties: ["openDirectory"],
+      ...(defaultPath ? { defaultPath } : {}),
+    });
+    if (result.canceled || !result.filePaths.length || win.isDestroyed()) return null;
+    return result.filePaths[0];
+  } finally {
+    pickingDirectory = false;
+  }
+}
+
 async function launch() {
   if (setup || workspace || local) return reveal(setup || workspace || local);
   const saved = readServer();
@@ -380,6 +446,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("before-quit", (event) => {
+    void oauth.shutdown();
     if (full.active()) {
       event.preventDefault();
       if (!quitting) void full.shutdown().finally(() => app.quit());
@@ -407,6 +474,11 @@ if (!app.requestSingleInstanceLock()) {
     handle("connect", connect);
     handle("cancel", cancel);
     handle("forget", forget);
+    handleWorkspace("oauth:begin", () => oauth.begin());
+    handleWorkspace("oauth:open", (_win, params) => oauth.open(params));
+    handleWorkspace("oauth:cancel", (_win, sessionId) => oauth.cancel(sessionId));
+    handleWorkspace("oauth:openVerificationUrl", (_win, url) => oauth.openVerificationUrl(url));
+    handleWorkspace("pickDirectory", pickDirectory);
     app.on("activate", () => void launch());
     return launch();
   });

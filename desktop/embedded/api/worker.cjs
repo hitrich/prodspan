@@ -20,7 +20,7 @@ async function boot({ data, sessionKey, vaultKey, origin }) {
     PRODSPAN_SESSION_SECRET: sessionKey,
     ARTIFACT_DIR: join(data, "artifacts"),
     EGRESS_PROXY_URL: "desktop:public-crawl",
-    AI_LOCAL_ENDPOINT_ALLOWLIST: "127.0.0.1:11434,localhost:11434,127.0.0.1:1234,localhost:1234,127.0.0.1:8000,localhost:8000",
+    AI_LOCAL_ENDPOINT_ALLOWLIST: "127.0.0.1:11434,localhost:11434,[::1]:11434,127.0.0.1:1234,localhost:1234,[::1]:1234,127.0.0.1:8000,localhost:8000,[::1]:8000",
     REDIS_URL: "redis://desktop.invalid",
   });
   const { start } = await import(pathToFileURL(join(__dirname, "api/engine/index.mjs")).href);
