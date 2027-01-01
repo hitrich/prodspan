@@ -75,15 +75,20 @@ export function normalizeWebsiteUrlInput(raw: string): { url: string | null; err
   if (parsed.username || parsed.password) {
     return { url: null, error: "Remove credentials from the website URL." };
   }
+  if (parsed.port && parsed.port !== "443") {
+    return {
+      url: null,
+      error: "Use standard HTTPS (port 443) for your product website URL.",
+    };
+  }
   if (isPrivateOrLocalHost(parsed.hostname)) {
     return {
       url: null,
       error: "Use a public https:// website address. Local or private network addresses can’t be scanned.",
     };
   }
-  parsed.search = "";
-  parsed.hash = "";
-  const normalized = parsed.toString();
+  const pathname = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/+$/, "");
+  const normalized = parsed.origin + pathname;
   if (normalized.length > MAX_WEBSITE_URL_LENGTH) {
     return { url: null, error: "Website URL must be 2,048 characters or fewer." };
   }

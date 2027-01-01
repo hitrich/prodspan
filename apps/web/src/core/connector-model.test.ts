@@ -5,6 +5,7 @@ import {
   connectorPayload,
   defaultConnectorName,
   isProvider,
+  isValidPosthogEventName,
   isValidZendeskSubdomain,
   type OAuthProviderCapability,
   type Provider,
@@ -353,6 +354,16 @@ describe("connector setup", () => {
         project_id: "99",
         region: "us",
         posthog_events: "bad--event",
+      }),
+    ).toThrow(/PostHog event names/i);
+    expect(isValidPosthogEventName("checkout/start")).toBe(true);
+    expect(isValidPosthogEventName("bad//event")).toBe(false);
+    expect(() =>
+      connectorPayload("posthog", {
+        name: "PostHog",
+        project_id: "99",
+        region: "us",
+        posthog_events: "bad//event",
       }),
     ).toThrow(/PostHog event names/i);
     expect(() =>

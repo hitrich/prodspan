@@ -322,7 +322,7 @@ export function parsePosthogEvents(raw: string | undefined): string[] {
 }
 
 export function isValidPosthogEventName(event: string): boolean {
-  return POSTHOG_EVENT_RE.test(event) && !event.includes("--");
+  return POSTHOG_EVENT_RE.test(event) && !event.includes("--") && !event.includes("//");
 }
 
 function list(raw: string | undefined) {
@@ -408,7 +408,7 @@ export function connectorPayload(
     if (events.length > 25 || events.some((event) => !isValidPosthogEventName(event))) {
       throw new ConnectorInputError(
         "posthog_events",
-        "Enter up to 25 valid PostHog event names separated by commas or new lines (no -- comments).",
+        "Enter up to 25 valid PostHog event names separated by commas or new lines (no -- or //).",
       );
     }
     if (events.length > 0) config.events = events;

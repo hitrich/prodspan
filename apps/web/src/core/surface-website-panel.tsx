@@ -76,12 +76,16 @@ export function SurfaceWebsitePanel({
   const safeDetected = safeExternalHttpsUrl(detectedOrigin);
   const normalizedDraft = normalizeWebsiteUrlInput(input);
   const dirty = (normalizedDraft.url ?? "") !== (safeSaved ?? savedUrl.trim());
-  const matchesDetected = !!safeSaved && !!safeDetected && safeSaved.startsWith(safeDetected);
-  const offerDetected =
-    canManage &&
-    !!safeDetected &&
-    (!safeSaved || !safeSaved.startsWith(safeDetected)) &&
-    input.trim() !== safeDetected;
+  const sameOrigin = (a: string | null, b: string | null) => {
+    if (!a || !b) return false;
+    try {
+      return new URL(a).origin === new URL(b).origin;
+    } catch {
+      return false;
+    }
+  };
+  const matchesDetected = sameOrigin(safeSaved, safeDetected);
+  const offerDetected = canManage && !!safeDetected && !matchesDetected && input.trim() !== safeDetected;
   const busy = saving || scanning;
 
   async function saveUrl(rawValue: string) {

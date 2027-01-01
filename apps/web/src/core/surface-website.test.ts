@@ -62,19 +62,27 @@ const snapshot: ProductWebsiteSnapshot = {
 };
 
 describe("surface website validation and metadata", () => {
-  it("normalizes public HTTPS URLs and strips query strings and fragments", () => {
+  it("normalizes public HTTPS URLs identically to backend (strips query, hash, and trailing slashes)", () => {
     expect(normalizeWebsiteUrlInput("")).toEqual({ url: null });
     expect(normalizeWebsiteUrlInput("   ")).toEqual({ url: null });
-    expect(normalizeWebsiteUrlInput("https://app.acme.example/editor?token=secret#top")).toEqual({
+    expect(normalizeWebsiteUrlInput("https://acme.example/")).toEqual({
+      url: "https://acme.example",
+    });
+    expect(normalizeWebsiteUrlInput("https://acme.example:443/")).toEqual({
+      url: "https://acme.example",
+    });
+    expect(normalizeWebsiteUrlInput("https://app.acme.example/editor/?token=secret#top")).toEqual({
       url: "https://app.acme.example/editor",
     });
     expect(formatWebsiteHost("https://app.acme.example/editor/")).toBe("app.acme.example/editor");
     expect(formatWebsiteHost("https://acme.example/")).toBe("acme.example");
   });
 
-  it("rejects non-HTTPS, credentialed, private, local, and malformed URLs", () => {
+  it("rejects non-HTTPS, non-standard ports, credentialed, private, local, and malformed URLs", () => {
     const unsafe = [
       "http://acme.example",
+      "https://acme.example:8443/",
+      "https://acme.example:8080/app",
       "javascript:alert(1)",
       "data:text/html,<script>alert(1)</script>",
       "vbscript:msgbox(1)",
@@ -132,11 +140,11 @@ describe("surface website validation and metadata", () => {
       config: { ...baseConnector.config, surface_slug: "local", detected_origin: "http://localhost:3000" },
     };
 
-    expect(detectedOriginForSurface([linked, unlinked], "checkout", 2)).toBe("https://pay.acme.example/");
-    expect(detectedOriginForSurface([unlinked], "editor", 1)).toBe("https://app.acme.example/");
+    expect(detectedOriginForSurface([linked, unlinked], "checkout", 2)).toBe("https://pay.acme.example");
+    expect(detectedOriginForSurface([unlinked], "editor", 1)).toBe("https://app.acme.example");
     expect(detectedOriginForSurface([unlinked], "editor", 2)).toBeNull();
     expect(detectedOriginForSurface([unsafe], "local", 1)).toBeNull();
-    expect(anyDetectedPosthogOrigin([unsafe, linked])).toBe("https://pay.acme.example/");
+    expect(anyDetectedPosthogOrigin([unsafe, linked])).toBe("https://pay.acme.example");
   });
 
   it("formats snapshot previews and surface website badges cleanly", () => {
