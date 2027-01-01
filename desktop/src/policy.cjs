@@ -1,4 +1,4 @@
-const { createHash } = require("node:crypto");
+const { createHash, timingSafeEqual } = require("node:crypto");
 const { isIPv4 } = require("node:net");
 
 const START = "prodspan://setup/renderer/index.html";
@@ -8,6 +8,18 @@ const OIDC = "/v1/auth/oidc";
 const CALLBACK = OIDC + "/callback";
 const BAD_ADDRESS = "Enter the address of your ProdSpan server, such as https://prodspan.example.com.";
 const NOT_PRODSPAN = "This address didn’t return ProdSpan’s sign-in options. Check your web app address.";
+const OAUTH_EXACT_RULES = new Map([
+  ["https://us.posthog.com/oauth/authorize/", { requireResponseType: true }],
+  ["https://eu.posthog.com/oauth/authorize/", { requireResponseType: true }],
+  ["https://github.com/login/oauth/authorize", { requireResponseType: false }],
+  ["https://linear.app/oauth/authorize", { requireResponseType: true }],
+  ["https://slack.com/oauth/v2/authorize", { requireResponseType: false }],
+  ["https://app.intercom.com/oauth", { requireResponseType: false }],
+  ["https://connect.stripe.com/oauth/authorize", { requireResponseType: true }],
+]);
+const ZENDESK_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.zendesk\.com$/;
+const LOOPBACK_CALLBACK = /^http:\/\/127\.0\.0\.1:([1-9]\d{3,4})\/oauth\/callback$/;
+const GITHUB_DEVICE_URL = "https://github.com/login/device";
 
 function webURL(value) {
   if (typeof value !== "string" || value.length > 8192 || /[\s\\\p{Cc}]/u.test(value)) return null;
@@ -57,6 +69,77 @@ function target(origin, welcome) {
 function externalURL(value) {
   const url = webURL(value);
   return url?.protocol === "https:" ? url : null;
+}
+
+function constantTimeStringEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const left = Buffer.from(a, "utf8");
+  const right = Buffer.from(b, "utf8");
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
+}
+
+function isLoopbackCallbackURL(value) {
+  if (typeof value !== "string" || value.length > 256 || /[\s\\\p{Cc}]/u.test(value)) return false;
+  const match = LOOPBACK_CALLBACK.exec(value);
+  if (!match) return false;
+  const port = Number(match[1]);
+  return Number.isInteger(port) && port >= 1024 && port <= 65535;
+}
+
+// Allow only vetted HTTPS connector OAuth authorize endpoints bound to the
+// active ephemeral loopback callback and expected single-use state.
+function oauthAuthorizeURL(value, options) {
+  const expectedState = options?.expectedState;
+  const expectedRedirectUri = options?.expectedRedirectUri;
+  if (
+    typeof expectedState !== "string" ||
+    expectedState.length < 16 ||
+    expectedState.length > 512 ||
+    /[\s\p{Cc}]/u.test(expectedState) ||
+    !isLoopbackCallbackURL(expectedRedirectUri)
+  ) {
+    return null;
+  }
+  const url = externalURL(value);
+  if (!url || url.port !== "" || url.hash !== "") return null;
+  let rule = OAUTH_EXACT_RULES.get(url.origin + url.pathname);
+  if (!rule && ZENDESK_HOST.test(url.hostname) && url.pathname === "/oauth/authorizations/new") {
+    rule = { requireResponseType: true };
+  }
+  if (!rule) return null;
+  const query = url.searchParams;
+  const clientIds = query.getAll("client_id");
+  if (clientIds.length !== 1 || !clientIds[0] || clientIds[0].length > 512 || /[\s\p{Cc}]/u.test(clientIds[0])) return null;
+  const states = query.getAll("state");
+  if (states.length !== 1 || !constantTimeStringEqual(states[0], expectedState)) return null;
+  const redirects = query.getAll("redirect_uri");
+  if (redirects.length !== 1 || redirects[0] !== expectedRedirectUri) return null;
+  const responseTypes = query.getAll("response_type");
+  if (rule.requireResponseType) {
+    if (responseTypes.length !== 1 || responseTypes[0] !== "code") return null;
+  } else if (responseTypes.length > 0 && (responseTypes.length !== 1 || responseTypes[0] !== "code")) {
+    return null;
+  }
+  const challenges = query.getAll("code_challenge");
+  const methods = query.getAll("code_challenge_method");
+  if (challenges.length > 0 || methods.length > 0) {
+    if (
+      challenges.length !== 1 ||
+      !/^[A-Za-z0-9_-]{32,256}$/.test(challenges[0]) ||
+      methods.length !== 1 ||
+      methods[0] !== "S256"
+    ) {
+      return null;
+    }
+  }
+  return url;
+}
+
+function oauthVerificationURL(value) {
+  const url = externalURL(value);
+  if (!url || url.port !== "" || url.search !== "" || url.hash !== "") return null;
+  return url.href === GITHUB_DEVICE_URL ? url : null;
 }
 
 // ProdSpan's OIDC start endpoint redirects to a provider and receives a single
@@ -151,6 +234,10 @@ module.exports = {
   target,
   webURL,
   externalURL,
+  constantTimeStringEqual,
+  isLoopbackCallbackURL,
+  oauthAuthorizeURL,
+  oauthVerificationURL,
   providerRedirect,
   loginRedirect,
   isExport,

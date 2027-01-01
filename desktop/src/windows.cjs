@@ -150,7 +150,7 @@ function createWindow(origin, previous, owner, preload) {
     ...(owner && { parent: owner, modal: true, width: 590, height: 740, minWidth: 400, minHeight: 460 }),
     webPreferences: {
       session: getSession(origin),
-      ...(!origin && { preload: path.join(__dirname, preload) }),
+      ...(preload && { preload: path.join(__dirname, preload) }),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -261,7 +261,7 @@ function signIn(owner, origin) {
 }
 
 function workspaceWindow(origin, previous, connectTeam) {
-  const win = createWindow(origin, previous);
+  const win = createWindow(origin, previous, null, origin === PERSONAL ? "workspace-preload.cjs" : null);
   const guard = (event) => {
     const url = webURL(event.url);
     if (url?.origin === origin) {
