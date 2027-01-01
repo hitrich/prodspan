@@ -25,7 +25,7 @@ import { injected } from "./grounding/injection-guard.js";
 import { cleanGrowthText, launches } from "./launch-read.js";
 import { type Row, rows } from "./runtime/store.js";
 import { GtmLaunchBlueprintCardPayloadSchema, UnicornOpportunityCardPayloadSchema } from "./schemas.js";
-import type { ScreenContext, ToolLedger } from "./tools.js";
+import type { ScreenContext, SiteIndexer, ToolLedger } from "./tools.js";
 
 export type GrowthSources = {
   readPull?: (
@@ -33,6 +33,7 @@ export type GrowthSources = {
     workspace: string,
     surface: string,
   ) => Promise<PivotEvidence & { snapshot: Telemetry }>;
+  siteIndexer?: SiteIndexer;
 };
 type GrowthReply = {
   text: string;

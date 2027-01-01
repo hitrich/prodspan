@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import { digest } from "../calculators/duration-model.js";
 import { EvidenceCitationSchema } from "../schemas.js";
-import { sanitize } from "./injection-guard.js";
+import { injected, sanitize } from "./injection-guard.js";
 export type Citation = z.infer<typeof EvidenceCitationSchema>;
 type Binding = Citation["authoritativeNumbers"][number];
 export function cite(
@@ -96,12 +96,10 @@ export function verifyCitations(
       return token;
     });
     const prose = text.replace(/\[\[ev_[\w-]+\]\]/g, "");
-    if (
-      requireCitation &&
-      !proofs.length &&
-      /[\p{L}\p{N}]/u.test(prose) &&
-      !/^\s*(?:hypothesis|recommendation|question)\b/i.test(prose)
-    )
+    const heading = /^\s*#{1,4}\s+[^.!?]{1,100}$/.test(prose) && !/\d|["“”]/.test(prose);
+    const epistemicLabel =
+      /^\s*(?:(?:[-*•]|\d{1,3}[.)])\s*)?(?:\*\*)?(?:hypothesis|recommendation|question)\b/i.test(prose);
+    if (requireCitation && !proofs.length && /[\p{L}\p{N}]/u.test(prose) && !heading && !epistemicLabel)
       errors.add("MISSING_CITATION");
     const subj = ledger
       .flatMap((c) => c.authoritativeNumbers)
@@ -237,4 +235,100 @@ export function abstentionGate(s: {
   if ((s.gini ?? 0) >= 0.7 || (s.qualitative && (s.maxShare ?? 0) >= 0.6)) return "SINGLE_ACCOUNT_BIAS";
   if (s.qualitative ? s.accounts < 3 : s.signals < 30) return "SMALL_SAMPLE_SIZE";
   return null;
+}
+
+const bareEvidenceId = /\bev_[a-z0-9]+_[a-z0-9_-]{4,}\b/gi;
+
+/**
+ * Verifies an AI answer produced in product/site-context or general advisory mode
+ * (when customer report volume is sparse or zero).
+ * Strictly forbids phantom [[ev_*]] / bare ev_* IDs, prompt injection directives,
+ * sycophantic openers (IRON-04), empty output, and numeric/quote drift on any line
+ * that does cite a real ledger evidence ID.
+ */
+export function verifyAdvisoryAnswer(source: string, ledger: Citation[]) {
+  const cleaned = sanitize(source);
+  const violations: string[] = [];
+  if (injected(source) || injected(cleaned)) violations.push("UNTRUSTED_INSTRUCTIONS");
+  if (/^(great|awesome|exciting|brilliant)\s+idea\b/i.test(cleaned.trim()))
+    violations.push("IRON-04 unsafe opener");
+
+  const byId = new Map(ledger.map((c) => [c.citationId, c]));
+  for (const match of cleaned.matchAll(/\[\[(ev_[\w-]+)\]\]/g)) {
+    const cid = match[1];
+    if (!cid || !byId.has(cid)) violations.push("PHANTOM_CITATION_ID");
+  }
+  for (const match of cleaned.matchAll(bareEvidenceId)) {
+    const cid = match[0];
+    if (cid && !byId.has(cid)) violations.push("PHANTOM_CITATION_ID");
+  }
+
+  const visibleText = cleaned.replace(/\[\[ev_[\w-]+\]\]/g, "");
+  if (!/\p{L}/u.test(visibleText)) violations.push("EMPTY_ANSWER");
+
+  let verifiedCount = 0;
+  let unverifiedCount = 0;
+  for (const line of cleaned.split("\n")) {
+    const tokens = [...line.matchAll(/\[\[(ev_[\w-]+)\]\]/g)].map((m) => m[1]!).filter(Boolean);
+    if (!tokens.length) continue;
+    const citedRecords = tokens.map((id) => byId.get(id)).filter((c): c is Citation => !!c);
+    if (
+      citedRecords.length === tokens.length &&
+      citedRecords.every((c) => c.sourceKind === "product_website")
+    ) {
+      const prose = line.replace(/\[\[ev_[\w-]+\]\]/g, "");
+      const lineErrors = new Set<string>();
+      const allowedNumbers = [
+        ...citedRecords.flatMap((c) =>
+          c.authoritativeNumbers.map((b) => ({
+            unit: b.unit === "bps" ? "pct" : b.unit,
+            value: b.unit === "bps" ? b.value / 100 : b.value,
+          })),
+        ),
+        ...citedRecords.flatMap((c) => numbers(c.excerpt)),
+      ];
+      for (const metric of numbers(prose)) {
+        const matched = allowedNumbers.some((allowed) => {
+          const exact = allowed.unit === "count" || allowed.unit === "days";
+          return (
+            allowed.unit === metric.unit &&
+            Math.abs(Math.abs(metric.value) - Math.abs(allowed.value)) <=
+              (exact ? 0 : Math.abs(allowed.value) * 0.01)
+          );
+        });
+        if (!matched) lineErrors.add("NUMERIC_MISMATCH");
+      }
+      for (const [, quote] of prose.matchAll(/["“]([^"”\n]+)["”]/g)) {
+        if (
+          quote &&
+          quote.split(/\s+/).length >= 6 &&
+          !citedRecords.some((c) => clean(c.excerpt).includes(clean(quote)))
+        ) {
+          lineErrors.add("UNMATCHED_VERBATIM_QUOTE");
+        }
+      }
+      if (lineErrors.size) {
+        unverifiedCount++;
+        violations.push(...lineErrors);
+      } else {
+        verifiedCount++;
+      }
+      continue;
+    }
+    const report = verifyCitations(line, ledger, undefined, false);
+    verifiedCount += report.verifiedCount;
+    unverifiedCount += report.unverifiedCount;
+    violations.push(...report.violations);
+  }
+
+  const uniqueViolations = [...new Set(violations)];
+  const totalFailed = uniqueViolations.length ? Math.max(1, unverifiedCount) : unverifiedCount;
+  return {
+    ok: uniqueViolations.length === 0,
+    violations: uniqueViolations,
+    annotatedMarkdown: cleaned,
+    verifiedCount,
+    unverifiedCount: totalFailed,
+    citationPrecision: verifiedCount + totalFailed ? verifiedCount / (verifiedCount + totalFailed) : 1,
+  };
 }

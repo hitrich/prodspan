@@ -99,6 +99,11 @@ export function cardFor(lens: Lens, f: Findings, ledger: ToolLedger, question: s
                 : "The selected sample cannot support a causal conclusion.";
     const interval = (v?: { low: number; high: number }) =>
       v ? "95% CI " + (100 * v.low).toFixed(2) + "% to " + (100 * v.high).toFixed(2) + "%" : undefined;
+    const emptyWorkspace =
+      warning === "ZERO_EVIDENCE" && sample.signals === 0 && sample.accounts === 0 && !f.issues.length;
+    const hasWebsite = f.surfaces.some(
+      (s) => typeof s.website_url === "string" && s.website_url.trim().length > 0,
+    );
     return {
       text: reason,
       warning,
@@ -113,7 +118,11 @@ export function cardFor(lens: Lens, f: Findings, ledger: ToolLedger, question: s
         citationIds: ledger.citations
           .filter((c) => c.sourceKind === "clickhouse_query")
           .map((c) => c.citationId),
-        nextStep: "Widen the time range, inspect the source and compare independent accounts.",
+        nextStep: emptyWorkspace
+          ? "Add your product website URL on a surface, connect PostHog (30-day sync) or a Local CLI, or import customer feedback."
+          : "Widen the time range, inspect the source and compare independent accounts.",
+        ...(emptyWorkspace ? { emptyWorkspace: true } : {}),
+        ...(hasWebsite ? { hasWebsite: true } : {}),
       }) as Card,
     };
   }

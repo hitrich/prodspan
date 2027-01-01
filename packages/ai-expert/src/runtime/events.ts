@@ -2,10 +2,12 @@ import { assistantIds } from "@prodspan/domain/helpers";
 import { z } from "zod";
 import { providers } from "./store.js";
 import {
+  ContextSourceSchema,
   ExpertLensSchema,
   MutableEntityTypeSchema,
   EvidenceCitationSchema,
   GenerativeCardTypeSchema,
+  GroundingBasisSchema,
   GroundingVerdictSchema,
   EpistemicClassSchema,
 } from "../schemas.js";
@@ -67,6 +69,8 @@ export const ExpertSSEEventSchema = z.discriminatedUnion("type", [
     modelId: z.string(),
     promptCacheHit: z.boolean(),
     mode: z.enum(["llm_grounded", "deterministic_fallback"]),
+    groundingBasis: GroundingBasisSchema.optional(),
+    contextSources: z.array(ContextSourceSchema).optional(),
     startedAt: z.string().datetime(),
   }),
   z.object({
@@ -131,6 +135,8 @@ export const ExpertSSEEventSchema = z.discriminatedUnion("type", [
     ui: z.string().max(256).optional(),
     uiOrigin: z.enum(["workspace", "model"]).optional(),
     modelFallback: z.boolean().optional(),
+    groundingBasis: GroundingBasisSchema.optional(),
+    contextSources: z.array(ContextSourceSchema).optional(),
     payload: z.record(z.unknown()), // Validated against strict per-card Zod schema in Section 1.7
   }),
   z.object({
@@ -173,6 +179,8 @@ export const ExpertSSEEventSchema = z.discriminatedUnion("type", [
     type: z.literal("citation_audit"),
     runId: z.string().uuid(),
     groundingVerdict: GroundingVerdictSchema,
+    groundingBasis: GroundingBasisSchema.optional(),
+    contextSources: z.array(ContextSourceSchema).optional(),
     citationPrecision: z.number().min(0).max(1),
     verifiedCount: z.number().int().nonnegative(),
     unverifiedCount: z.number().int().nonnegative(),
@@ -202,6 +210,8 @@ export const ExpertSSEEventSchema = z.discriminatedUnion("type", [
     modelId: z.string().optional(),
     ttftMs: z.number().int().nonnegative().optional(),
     stepsExecuted: z.number().int().nonnegative(),
+    groundingBasis: GroundingBasisSchema.optional(),
+    contextSources: z.array(ContextSourceSchema).optional(),
     traceId: z.string(), // Links directly to ClickHouse ai_eval_traces
     tokenUsage: z.object({
       input: z.number().int().nonnegative(),

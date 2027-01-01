@@ -12,4 +12,5 @@ export * from "./runtime/evolution.js";
 export { harvestSkills } from "./runtime/harvest.js";
 export * from "./runtime/mcp-firewall.js";
 export * from "./runtime/model-catalog.js";
+export * from "./runtime/tool-catalog.js";
 export * from "./schemas.js";
