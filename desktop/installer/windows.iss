@@ -22,6 +22,7 @@ DisableWelcomePage=yes
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 CloseApplications=yes
+CloseApplicationsFilter=ProdSpan.exe
 RestartApplications=no
 WizardStyle=modern dynamic
 SetupIconFile=..\build-icons\icon.ico

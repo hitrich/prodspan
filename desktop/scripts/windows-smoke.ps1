@@ -31,7 +31,10 @@ function Invoke-ProdSpanSetup([string] $File, [string] $Step) {
     $logFile = '{0}\prodspan-{1}.log' -f $env:TEMP, $Step
     $outLog = '{0}\prodspan-{1}.out.log' -f $env:TEMP, $Step
     $errLog = '{0}\prodspan-{1}.err.log' -f $env:TEMP, $Step
-    $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /FORCECLOSEAPPLICATIONS /LOG="{0}"' -f $logFile
+    # Skip Windows Restart Manager on installer runs in headless CI (ProdSpan.exe
+    # has already exited cleanly) so RmShutdown cannot stall or kill the runner.
+    $extra = if ($Step -eq 'uninstall') { '' } else { '/SP- /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS ' }
+    $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART {0}/LOG="{1}"' -f $extra, $logFile
     Write-Host "Running Windows setup step: $Step"
     $process = Start-Process -FilePath $File -ArgumentList $arguments -RedirectStandardOutput $outLog -RedirectStandardError $errLog -NoNewWindow -PassThru
     $null = $process.Handle
