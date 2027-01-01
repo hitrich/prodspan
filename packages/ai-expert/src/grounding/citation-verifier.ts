@@ -276,7 +276,43 @@ export function verifyAdvisoryAnswer(source: string, ledger: Citation[]) {
       citedRecords.length === tokens.length &&
       citedRecords.every((c) => c.sourceKind === "product_website")
     ) {
-      verifiedCount++;
+      const prose = line.replace(/\[\[ev_[\w-]+\]\]/g, "");
+      const lineErrors = new Set<string>();
+      const allowedNumbers = [
+        ...citedRecords.flatMap((c) =>
+          c.authoritativeNumbers.map((b) => ({
+            unit: b.unit === "bps" ? "pct" : b.unit,
+            value: b.unit === "bps" ? b.value / 100 : b.value,
+          })),
+        ),
+        ...citedRecords.flatMap((c) => numbers(c.excerpt)),
+      ];
+      for (const metric of numbers(prose)) {
+        const matched = allowedNumbers.some((allowed) => {
+          const exact = allowed.unit === "count" || allowed.unit === "days";
+          return (
+            allowed.unit === metric.unit &&
+            Math.abs(Math.abs(metric.value) - Math.abs(allowed.value)) <=
+              (exact ? 0 : Math.abs(allowed.value) * 0.01)
+          );
+        });
+        if (!matched) lineErrors.add("NUMERIC_MISMATCH");
+      }
+      for (const [, quote] of prose.matchAll(/["“]([^"”\n]+)["”]/g)) {
+        if (
+          quote &&
+          quote.split(/\s+/).length >= 6 &&
+          !citedRecords.some((c) => clean(c.excerpt).includes(clean(quote)))
+        ) {
+          lineErrors.add("UNMATCHED_VERBATIM_QUOTE");
+        }
+      }
+      if (lineErrors.size) {
+        unverifiedCount++;
+        violations.push(...lineErrors);
+      } else {
+        verifiedCount++;
+      }
       continue;
     }
     const report = verifyCitations(line, ledger, undefined, false);

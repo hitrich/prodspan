@@ -820,8 +820,7 @@ export function safeLabel(v: unknown) {
   return injected(s) ? "Untrusted text withheld" : s;
 }
 
-const externalCitationToken =
-  /\[\[ev_[\w-]+\]\]|\bev_(?:sig|surf|cust|comp|ost|bet|calc|repo|mkt)_[a-z0-9_-]{4,}\b/gi;
+const externalCitationToken = /\[\[ev_[\w-]+\]\]|\[ev_[\w-]+\]|\bev_[a-z0-9]+_[a-z0-9_-]{4,}\b/gi;
 
 /**
  * Strips prompt-injection directives, HTML, credentials, emails, URLs, and spoofed
@@ -1031,6 +1030,7 @@ export function sanitizeAndFenceWebsiteSnapshot(
     `${surfaceName}${domain ? ` (${domain})` : ""}`,
     title,
     valueProp || meta || summary,
+    pricing.length ? "Pricing: " + pricing.slice(0, 4).join(", ") : "",
   ].filter(Boolean);
   const excerpt = shortParts.join(" · ").slice(0, 560) || `${surfaceName} website snapshot`;
 

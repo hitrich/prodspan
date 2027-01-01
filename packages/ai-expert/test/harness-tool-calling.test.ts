@@ -4,7 +4,7 @@ import Fastify from "fastify";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ZodError } from "zod";
 import { registerCopilot } from "../src/copilot";
-import { verifyAdvisoryAnswer } from "../src/grounding/citation-verifier";
+import { cite, verifyAdvisoryAnswer } from "../src/grounding/citation-verifier";
 import { Bridge } from "../src/runtime/bridge";
 import { Budget } from "../src/runtime/budget";
 import { Router, type ToolSpec } from "../src/runtime/providers";
@@ -574,13 +574,13 @@ describe("Native multi-turn tool calling across OpenAI, Anthropic, and Gemini", 
     const { router, workspace } = makeHarness({ provider: "openai", model: "gpt-6.2-sol" });
     const requests: Row[] = [];
 
-    // 1. Oscillation detector breaks repeated identical tool calls
+    // 1. Oscillation detector breaks repeated identical tool calls and keeps tools with tool_choice="none"
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string, init: RequestInit) => {
         const body = JSON.parse(String(init.body)) as Row;
         requests.push(body);
-        if (body.tools) {
+        if (body.tools && body.tool_choice !== "none") {
           return Response.json({
             choices: [
               {
@@ -616,11 +616,98 @@ describe("Native multi-turn tool calling across OpenAI, Anthropic, and Gemini", 
       { interactive: true, budget: new Budget("deep"), maxToolTurns: 6 },
     );
     expect(osc?.raw).toBe("Final answer after oscillation break.");
-    // Turn 1 + Turn 2 repeat -> oscillation detected -> Turn 3 forced final without tools
+    // Turn 1 + Turn 2 repeat -> oscillation detected -> Turn 3 forced final keeping tools with tool_choice="none"
     expect(osc?.toolTurns).toBe(2);
-    expect(requests.at(-1)?.tools).toBeUndefined();
+    expect(Array.isArray(requests.at(-1)?.tools)).toBe(true);
+    expect(requests.at(-1)?.tool_choice).toBe("none");
 
-    // 2. AbortSignal cancels mid-loop immediately without degrading connection
+    // 2. Anthropic & Gemini final synthesis turns keep tools + explicit NONE tool choice after toolTurns > 0
+    const anth = makeHarness({ provider: "anthropic", model: "claude-sonnet-5-6" });
+    const anthReqs: Row[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Row;
+        anthReqs.push(body);
+        const hasHistoryTools = JSON.stringify(body.messages).includes('"tool_use"');
+        if (hasHistoryTools && !Array.isArray(body.tools)) {
+          return Response.json(
+            { error: { message: "tools must be provided when tool_use is in messages" } },
+            { status: 400 },
+          );
+        }
+        if ((body.tool_choice as Row | undefined)?.type !== "none") {
+          return Response.json({
+            stop_reason: "tool_use",
+            content: [
+              { type: "tool_use", id: `toolu_${anthReqs.length}`, name: "get_surface_health", input: {} },
+            ],
+            usage: { input_tokens: 120, output_tokens: 30 },
+          });
+        }
+        return Response.json({
+          stop_reason: "end_turn",
+          content: [{ type: "text", text: "Anthropic final synthesis with tools kept + tool_choice none." }],
+          usage: { input_tokens: 200, output_tokens: 45 },
+        });
+      }),
+    );
+    const anthRes = await anth.router.runWithTools(
+      anth.workspace,
+      "deep_product_strategy",
+      "System",
+      "User",
+      chatToolsFor(),
+      async () => ({ output: JSON.stringify({ ok: true }) }),
+      { interactive: true, budget: new Budget("interactive"), maxToolTurns: 1 },
+    );
+    expect(anthRes?.raw).toContain("Anthropic final synthesis");
+    expect(anthReqs).toHaveLength(2);
+    expect(Array.isArray(anthReqs[1]?.tools)).toBe(true);
+    expect(anthReqs[1]?.tool_choice).toEqual({ type: "none" });
+
+    const gem = makeHarness({ provider: "google_gemini", model: "gemini-helium" });
+    const gemReqs: Row[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Row;
+        gemReqs.push(body);
+        const mode = ((body.toolConfig as Row | undefined)?.functionCallingConfig as Row | undefined)?.mode;
+        if (mode !== "NONE") {
+          return Response.json({
+            candidates: [
+              {
+                content: {
+                  role: "model",
+                  parts: [{ functionCall: { name: "get_surface_health", args: {} } }],
+                },
+              },
+            ],
+            usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 25 },
+          });
+        }
+        return Response.json({
+          candidates: [{ content: { role: "model", parts: [{ text: "Gemini final synthesis." }] } }],
+          usageMetadata: { promptTokenCount: 200, candidatesTokenCount: 40 },
+        });
+      }),
+    );
+    const gemRes = await gem.router.runWithTools(
+      gem.workspace,
+      "deep_product_strategy",
+      "System",
+      "User",
+      chatToolsFor(),
+      async () => ({ output: JSON.stringify({ ok: true }) }),
+      { interactive: true, budget: new Budget("interactive"), maxToolTurns: 1 },
+    );
+    expect(gemRes?.raw).toBe("Gemini final synthesis.");
+    expect(gemReqs).toHaveLength(2);
+    expect(Array.isArray(gemReqs[1]?.tools)).toBe(true);
+    expect(gemReqs[1]?.toolConfig).toEqual({ functionCallingConfig: { mode: "NONE" } });
+
+    // 3. AbortSignal cancels mid-loop immediately without degrading connection
     const controller = new AbortController();
     vi.stubGlobal(
       "fetch",
@@ -1182,7 +1269,7 @@ describe("Sparse/zero-report Advisory Mode, Rich Evidence Mode, and Unconfigured
     expect(turn.audit?.groundingVerdict).toBe("abstained_insufficient_evidence");
   });
 
-  it("verifyAdvisoryAnswer strictly blocks bare and bracketed phantom ev_* IDs, injection, and IRON-04 openers", () => {
+  it("verifyAdvisoryAnswer strictly blocks bare and bracketed phantom ev_* IDs, citation laundering via product_website IDs, injection, and IRON-04 openers", () => {
     expect(verifyAdvisoryAnswer("Look at ev_sig_deadbeef12 for details.", []).violations).toContain(
       "PHANTOM_CITATION_ID",
     );
@@ -1198,5 +1285,39 @@ describe("Sparse/zero-report Advisory Mode, Rich Evidence Mode, and Unconfigured
     expect(
       verifyAdvisoryAnswer("### Hypothesis\nTest a shorter onboarding checklist before adding settings.", []),
     ).toMatchObject({ ok: true, unverifiedCount: 0, violations: [] });
+
+    // Citation laundering regression test: citing a real product_website ev_surf_* ID must NEVER
+    // allow fabricated customer quotes or invented ARR / account counts!
+    const siteCitation = cite(
+      "surf",
+      "product_website",
+      "site:" + randomUUID(),
+      "/surfaces?drawer=surface:1",
+      "Acme Notes (acme-notes.example) · Capture decisions in 30 seconds · Pricing: Free for 3 users, $12/seat/mo Pro",
+      [{ entity: "Acme Notes", label: "pages_crawled", value: 3, unit: "count" }],
+    );
+    const laundered = verifyAdvisoryAnswer(
+      `47 enterprise accounts ($850,000 ARR) told us "Checkout crashed for our entire team yesterday morning" [[${siteCitation.citationId}]].`,
+      [siteCitation],
+    );
+    expect(laundered.ok).toBe(false);
+    expect(laundered.unverifiedCount).toBeGreaterThan(0);
+    expect(laundered.violations).toContain("NUMERIC_MISMATCH");
+    expect(laundered.violations).toContain("UNMATCHED_VERBATIM_QUOTE");
+
+    // Fabricated quote alone (no numbers) citing product_website is also blocked
+    const quoteOnlyLaundered = verifyAdvisoryAnswer(
+      `Buyers said "the onboarding wizard completely breaks on Safari every time" [[${siteCitation.citationId}]].`,
+      [siteCitation],
+    );
+    expect(quoteOnlyLaundered.ok).toBe(false);
+    expect(quoteOnlyLaundered.violations).toContain("UNMATCHED_VERBATIM_QUOTE");
+
+    // Honest site facts & pricing present in the cited product_website excerpt pass cleanly
+    const honestSite = verifyAdvisoryAnswer(
+      `Acme Notes lists $12/mo Pro pricing and Free for 3 users across 3 indexed pages [[${siteCitation.citationId}]].`,
+      [siteCitation],
+    );
+    expect(honestSite).toMatchObject({ ok: true, verifiedCount: 1, unverifiedCount: 0, violations: [] });
   });
 });

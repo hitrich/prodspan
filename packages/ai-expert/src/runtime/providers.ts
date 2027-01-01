@@ -1047,6 +1047,7 @@ export class Router {
         if (signal?.aborted) fail("ABORTED", 499);
         const allowTools =
           turn < maxToolTurns && anthropicTools.length > 0 && !forceFinal && budget.remainingSteps > 1;
+        const includeTools = anthropicTools.length > 0 && (allowTools || toolTurns > 0);
         const promptSnapshot = system + "\n" + JSON.stringify(messages);
         const limit = budget.plan(promptSnapshot, model, estimate);
         let r: Record<string, unknown>;
@@ -1056,7 +1057,9 @@ export class Router {
             max_tokens: limit,
             system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
             messages,
-            ...(allowTools ? { tools: anthropicTools } : {}),
+            ...(includeTools
+              ? { tools: anthropicTools, ...(!allowTools ? { tool_choice: { type: "none" } } : {}) }
+              : {}),
           });
           const u = usage.parse(r.usage ?? {});
           const writes = asCount(u.cache_creation_input_tokens);
@@ -1115,6 +1118,7 @@ export class Router {
       for (let turn = 0; turn <= maxToolTurns; turn++) {
         if (signal?.aborted) fail("ABORTED", 499);
         const allowTools = turn < maxToolTurns && !!geminiTools && !forceFinal && budget.remainingSteps > 1;
+        const includeTools = !!geminiTools && (allowTools || toolTurns > 0);
         const promptSnapshot = system + "\n" + JSON.stringify(contents);
         const limit = budget.plan(promptSnapshot, model, estimate);
         let r: Record<string, unknown>;
@@ -1122,10 +1126,15 @@ export class Router {
           r = await post("/models/" + encodeURIComponent(geminiModel) + ":generateContent", {
             systemInstruction: { parts: [{ text: system }] },
             contents,
-            ...(allowTools ? { tools: geminiTools } : {}),
+            ...(includeTools
+              ? {
+                  tools: geminiTools,
+                  ...(!allowTools ? { toolConfig: { functionCallingConfig: { mode: "NONE" } } } : {}),
+                }
+              : {}),
             generationConfig: {
               maxOutputTokens: limit,
-              ...(!allowTools && options?.jsonMode ? { responseMimeType: "application/json" } : {}),
+              ...(!includeTools && options?.jsonMode ? { responseMimeType: "application/json" } : {}),
             },
           });
           const u = usage.parse(r.usageMetadata ?? {});
@@ -1201,21 +1210,23 @@ export class Router {
         !forceFinal &&
         !toolsDisabledByServer &&
         budget.remainingSteps > 1;
+      const includeTools = openaiTools.length > 0 && !toolsDisabledByServer && (allowTools || toolTurns > 0);
       const promptSnapshot = JSON.stringify(messages);
       const limit = budget.plan(promptSnapshot, model, estimate);
       const buildBody = (withTools: boolean) => ({
         model,
         messages,
         ...(usesMaxCompletionTokens(p, model) ? { max_completion_tokens: limit } : { max_tokens: limit }),
-        ...(withTools ? { tools: openaiTools, tool_choice: "auto" } : {}),
+        ...(withTools ? { tools: openaiTools, tool_choice: allowTools ? "auto" : "none" } : {}),
         ...(!withTools && options?.jsonMode ? { response_format: { type: "json_object" } } : {}),
       });
       let r: Record<string, unknown>;
       try {
-        r = await post("/chat/completions", buildBody(allowTools)).catch((error) => {
+        r = await post("/chat/completions", buildBody(includeTools)).catch((error) => {
           if (
             hosted ||
-            !allowTools ||
+            !includeTools ||
+            toolTurns > 0 ||
             !(error instanceof ProviderRejection) ||
             ![400, 422].includes(error.status)
           )
