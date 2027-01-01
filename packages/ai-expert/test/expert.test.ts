@@ -17,7 +17,7 @@ import {
   verifyCitations,
 } from "../src/index";
 import { generateDecisionPlaybook } from "../src/playbooks";
-import { Budget } from "../src/runtime/budget";
+import { Budget, modelPrice } from "../src/runtime/budget";
 import { endpoint, parseAgentOutput } from "../src/runtime/providers";
 import { RepoOperation, readRepoSpecsViaMcp, repoExcerpt } from "../src/runtime/repo";
 import { ToolLedger } from "../src/tools";
@@ -87,6 +87,16 @@ describe("statistical comparisons and provider budgets", () => {
     budget.charge({ input: 100, cachedInput: 50, output: 4080, costMicrosUsd: 0, cacheHitRate: 0.5 });
     expect(() => budget.plan("Review")).toThrow();
     expect(() => new Budget().plan("x".repeat(48000))).toThrow();
+  });
+  it("uses editable cloud estimates only on desktop and enforces them before sending", () => {
+    vi.stubEnv("PRODSPAN_MODEL_PRICES", '{"chosen":[10,1,100]}');
+    vi.stubEnv("PRODSPAN_DESKTOP", "false");
+    expect(modelPrice("chosen", [0, 0, 0])).toEqual([10, 1, 100]);
+    expect(modelPrice("custom", [0, 0, 0])).toBeUndefined();
+    vi.stubEnv("PRODSPAN_DESKTOP", "true");
+    expect(modelPrice("custom", [2, 0.5, 25])).toEqual([2, 0.5, 25]);
+    expect(() => modelPrice("custom", [-1, 0, 0])).toThrow();
+    expect(() => new Budget().plan("x".repeat(12000), "custom", [10, 1, 100])).toThrow();
   });
 });
 describe("grounding and tool boundaries", () => {

@@ -17,8 +17,8 @@ export function modelPrice(model: string, estimate?: Rates | null) {
 }
 const profiles = {
   interactive: { steps: 6, input: 48000, output: 4096, ms: 35000, micros: 150000 },
-  // Local CPU inference, especially a cold model, can take longer than an API request.
-  onDevice: { steps: 6, input: 48000, output: 4096, ms: 120000, micros: 0 },
+  // Local coding CLIs can take longer than a direct API request on interactive turns.
+  localCli: { steps: 6, input: 48000, output: 4096, ms: 120000, micros: 150000 },
   deep: { steps: 10, input: 96000, output: 8192, ms: 75000, micros: 400000 },
   briefing: { steps: 12, input: 120000, output: 8192, ms: 120000, micros: 600000 },
 } as const;

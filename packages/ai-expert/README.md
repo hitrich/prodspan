@@ -1,6 +1,6 @@
 # Product expert
 
-The expert works from workspace records in PostgreSQL and telemetry in ClickHouse. No subscription is required for the seven lenses, simulations, briefings, decision playbooks, or reviewable change drafts. Select **Settings → AI** to connect an optional provider. A question reaches an external provider only when a route is configured for its capability.
+The expert works from workspace records in PostgreSQL and telemetry in ClickHouse. No subscription is required for the seven lenses, simulations, briefings, decision playbooks, or reviewable change drafts. Select **Settings → AI** to connect a local AI CLI (Antigravity, Claude Code, Codex CLI, Gemini CLI, Cursor) or an optional model provider. On Desktop, a connected local CLI automatically powers interactive Ask expert turns when no explicit capability route is set, while unattended background tasks never invoke local CLIs. On hosted servers, a question reaches an external provider only when a route is configured for its capability.
 
 ## Configure the API
 

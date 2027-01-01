@@ -31,11 +31,10 @@ import {
   verifyDraft,
 } from "./runtime/harness.js";
 import { Budget } from "./runtime/budget.js";
-import { builtIn, desktopModelEnabled, onDeviceAnswer } from "./runtime/on-device.js";
 import { ExpertHelperSchema, ExpertSSEEventSchema } from "./runtime/events.js";
 import type { Capability, Router } from "./runtime/providers.js";
 import { type Lens, routeLens, skillFor, skills } from "./runtime/skills.js";
-import { actor, fail, id, one, type Row, routeId, rows } from "./runtime/store.js";
+import { actor, fail, id, isDesktopLocalCli, one, type Row, routeId, rows } from "./runtime/store.js";
 import { ExpertStreams } from "./runtime/streams.js";
 import { DecisionPlaybookCardPayloadSchema, ExpertLensSchema } from "./schemas.js";
 import { type Emit, gather, Screen, type ScreenContext, ToolLedger } from "./tools.js";
@@ -96,13 +95,8 @@ async function analyze(
   const deep = ["spec_eval_architect", "competitive_strategist", "cpo_skeptic"].includes(lens);
   const interactive = !a.api_key_id && !a.agent_id;
   const greeting = input.helper_id ? introduction(input.helper_id, input.content) : undefined;
-  const [configured] = greeting
-    ? []
-    : await router.chain(ws, capability, input.provider_override, interactive);
-  // Explicit workspace routes always win. A fresh desktop profile uses its
-  // installed model, without a network endpoint or a placeholder connection.
-  const onDevice = !greeting && !configured && desktopModelEnabled();
-  const provider = onDevice ? builtIn : configured;
+  const [provider] = greeting ? [] : await router.chain(ws, capability, input.provider_override, interactive);
+  const localCli = !!provider && isDesktopLocalCli(provider);
   emit("meta", {
     epochId: 1,
     threadId,
@@ -130,7 +124,7 @@ async function analyze(
   await checkpoint.start(review);
   const initial = review ? await checkpoint.gate(cancelled) : undefined;
   const ledger = new ToolLedger(emit, deep ? 20 : 12);
-  const budget = new Budget(onDevice ? "onDevice" : deep ? "deep" : "interactive");
+  const budget = new Budget(localCli ? "localCli" : deep ? "deep" : "interactive");
   const usage = budget.usage;
   if (greeting) {
     if (cancelled()) return;
@@ -375,7 +369,7 @@ async function analyze(
       JSON.stringify(charter),
       String(override?.candidate_diff_md ?? ""),
       input.helper_id,
-      !!input.helper_id,
+      !!input.helper_id || localCli,
     );
   const prompt = forEvidence(input.helper_id && focused.length ? focused : evidence);
   // Style the evidence-bound local answer before verification. It is also
@@ -429,50 +423,45 @@ async function analyze(
     attempted = true;
     const choices = layoutsForQuestion(layouts(true), input.content);
     let options =
-      (input.helper_id && focused.length) || onDevice
+      input.helper_id && focused.length
         ? {
             programs: choices.map(openUIProgram),
-            sources: (focused.length ? focused : evidence).flatMap(
-              (reading) => verifiedSources.get(reading) ?? [],
-            ),
+            sources: focused.flatMap((reading) => verifiedSources.get(reading) ?? []),
           }
         : undefined;
     const guidance = input.helper_id && options ? actionGuidance(input.helper_id, lens, hasForecast) : "";
     let user = prompt.user;
     let followup = "";
+    const knownCitationIds = new Set(ledger.citations.map((c) => c.citationId));
     const checklist = new PreCompletionChecklist(),
       loops = new OscillationDetector();
     for (;;) {
       if (cancelled()) return;
-      const response =
-        onDevice && options
-          ? await onDeviceAnswer({
-              system: prompt.system,
-              question: focus + " " + plan.guidance,
-              projected,
-              programs: options.programs,
-              sources: options.sources,
-              guidance,
-              repair: !!followup,
-              budget,
-              cancelled,
-            })
-          : await router.run(
-              ws,
-              capability,
-              prompt.system +
-                (options
-                  ? ' Return a JSON object with ui, source, answer and nextStep. Select one source ID from the current evidence. Write "answer" in under 18 words about what that source shows. No speculation. Put the citation ID in "source" only. Write "nextStep" as a concrete test, action or interview question specific to the problem. Use one sentence of at most 20 words. No numbers, IDs, quotations, headings or lists in the writing. The interactive card already shows figures and customer quotes. Never invent a cause, threshold or workaround.'
-                  : ' Return JSON with an "answer" containing one concise observation with its exact [[ev_*]] citation. Use no invented metrics.') +
-                presentationPrompt(choices) +
-                " " +
-                guidance,
-              user + followup,
-              input.provider_override,
-              budget,
-              (data) => z.string().trim().min(1).max(50000).parse(data.answer),
-              options ? { ...options, interactive } : { interactive },
-            );
+      const controller = new AbortController();
+      const poll = setInterval(() => {
+        if (cancelled()) controller.abort();
+      }, 200);
+      let response;
+      try {
+        response = await router.run(
+          ws,
+          capability,
+          prompt.system +
+            (options
+              ? ' Return a JSON object with ui, source, answer and nextStep. Select one source ID from the current evidence. Write "answer" in under 18 words about what that source shows. No speculation. Put the citation ID in "source" only. Write "nextStep" as a concrete test, action or interview question specific to the problem. Use one sentence of at most 20 words. No numbers, IDs, quotations, headings or lists in the writing. The interactive card already shows figures and customer quotes. Never invent a cause, threshold or workaround.'
+              : ' Return JSON with an "answer" containing one concise observation with its exact [[ev_*]] citation. Use no invented metrics.') +
+            presentationPrompt(choices) +
+            " " +
+            guidance,
+          user + followup,
+          input.provider_override,
+          budget,
+          (data) => z.string().trim().min(1).max(50000).parse(data.answer),
+          { ...(options ?? {}), interactive, allowPlainText: true, signal: controller.signal },
+        );
+      } finally {
+        clearInterval(poll);
+      }
       if (!response || typeof response.result.answer !== "string") break;
       // Keep older JSON-only providers working. A structured response names
       // its own evidence. Only accept IDs in this turn's projected context,
@@ -483,9 +472,20 @@ async function analyze(
           ? response.result.source.replace(/^\[\[(ev_[\w-]+)\]\]$/, "$1")
           : response.result.source;
       let draft = answer.trim();
+      if (isDesktopLocalCli(response.connection)) {
+        // Local CLIs returning plain text may emit single-bracket [ev_*] citations.
+        // Normalize only IDs present in this turn's verified ledger.
+        draft = draft.replace(/(?<!\[)\[(ev_[\w-]+)\](?!\]|\()/g, (match, cid: string) =>
+          knownCitationIds.has(cid) ? "[[" + cid + "]]" : match,
+        );
+      }
       const structured = typeof source === "string" && options?.sources.includes(source);
       if (structured && !draft.includes("[[ev_")) draft += " [[" + source + "]]";
-      if (structured && typeof nextStep === "string" && nextStep.trim()) {
+      if (
+        (structured || /\[\[ev_[\w-]+\]\]/.test(draft)) &&
+        typeof nextStep === "string" &&
+        nextStep.trim()
+      ) {
         const action = nextStep.trim().replace(/^(recommendation|question|next step)\s*:\s*/i, "");
         draft += "\n" + (action.endsWith("?") ? "Question: " : "Recommendation: ") + action;
       }
